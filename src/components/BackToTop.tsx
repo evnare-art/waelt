@@ -5,7 +5,6 @@ import { useState, useEffect } from 'react';
 export default function BackToTop() {
   const [isVisible, setIsVisible] = useState(false);
 
-  // Show button when page is scrolled down
   const toggleVisibility = () => {
     if (window.scrollY > 300) {
       setIsVisible(true);
@@ -22,23 +21,34 @@ export default function BackToTop() {
   };
 
   useEffect(() => {
-    window.addEventListener('scroll', toggleVisibility);
+    window.addEventListener('scroll', toggleVisibility, { passive: true });
     return () => window.removeEventListener('scroll', toggleVisibility);
   }, []);
 
+  if (!isVisible) return null;
+
   return (
-    <>
-      {isVisible && (
-        <button
-          onClick={scrollToTop}
-          className="fixed bottom-44 lg:bottom-24 right-6 z-40 bg-yellow-400 hover:bg-orange-500 text-gray-900 hover:text-white p-3 rounded-full shadow-lg transition-all transform hover:scale-110 flex items-center justify-center opacity-90 hover:opacity-100"
-          aria-label="Retour en haut"
-        >
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />
-          </svg>
-        </button>
-      )}
-    </>
+    <button
+      type="button"
+      onClick={scrollToTop}
+      aria-label="Retour en haut"
+      title="Retour en haut"
+      className="fixed bottom-40 lg:bottom-24 right-[30px] z-40 w-11 h-11 rounded-full bg-white/95 hover:bg-[#e11d48] text-stone-800 hover:text-white border border-stone-200/90 hover:border-[#e11d48] shadow-lg backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 flex items-center justify-center cursor-pointer group"
+    >
+      <svg
+        className="w-5 h-5 transition-transform duration-200 group-hover:-translate-y-0.5"
+        fill="none"
+        stroke="currentColor"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2.2}
+          d="M17 15l-5-5-5 5M17 10l-5-5-5 5"
+        />
+      </svg>
+    </button>
   );
 }
