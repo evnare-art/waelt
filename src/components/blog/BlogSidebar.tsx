@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { decodeHtmlEntities } from '@/lib/text';
 
 export default function BlogSidebar({ 
   recentArticles, 
@@ -38,7 +39,7 @@ export default function BlogSidebar({
             recentArticles.map(article => (
               <li key={article.id} className="border-b border-gray-100 pb-4 last:border-0 last:pb-0">
                 <Link href={`/blog/${article.slug}`} className="text-sm font-medium text-gray-700 hover:text-orange-700 transition leading-snug block">
-                  {article.title}
+                  {decodeHtmlEntities(article.title)}
                 </Link>
               </li>
             ))
@@ -57,7 +58,7 @@ export default function BlogSidebar({
               <li key={comment.id} className="border-b border-gray-100 pb-4 last:border-0 last:pb-0 text-sm text-gray-600">
                 <span className="font-semibold text-gray-900">{comment.author}</span> {t('on')}{' '}
                 <Link href={`/blog/${comment.article.slug}`} className="text-orange-700 hover:underline">
-                  {comment.article.title}
+                  {decodeHtmlEntities(comment.article.title)}
                 </Link>
               </li>
             ))

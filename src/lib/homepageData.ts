@@ -1,4 +1,7 @@
 import prisma from '@/lib/prisma';
+import { decodeHtmlEntities } from '@/lib/text';
+
+export { decodeHtmlEntities };
 
 export interface ExplorerCategoryItem {
   id: string;
@@ -42,20 +45,6 @@ export interface HomepageCatalogData {
   brandItems: BrandShowcaseItem[];
   promoProducts: HomepageProductItem[];
   featuredProducts: HomepageProductItem[];
-}
-
-export function decodeHtmlEntities(text: string): string {
-  if (!text) return '';
-  return text
-    .replace(/&rsquo;|&#8217;/gi, '’')
-    .replace(/&lsquo;|&#8216;/gi, '‘')
-    .replace(/&quot;|&#34;/gi, '"')
-    .replace(/&apos;|&#39;/gi, "'")
-    .replace(/&amp;|&#0*38;/gi, '&')
-    .replace(/&ndash;|&#8211;/gi, '–')
-    .replace(/&mdash;|&#8212;/gi, '—')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(Number(dec)));
 }
 
 export function normalizeBrandName(name: string): string {

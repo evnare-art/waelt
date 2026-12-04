@@ -17,7 +17,7 @@ export default async function AccountDashboard() {
   const t = await getTranslations('Account');
 
   // Get username from user metadata if it exists, otherwise use email
-  const username = user.user_metadata?.username || user.email?.split('@')[0] || "Cliente";
+  const username = user.user_metadata?.username || user.email?.split('@')[0] || "Client";
 
   return (
     <div className="bg-white p-5 sm:p-8 rounded-2xl shadow-sm border border-stone-200 h-full space-y-6">
@@ -26,10 +26,10 @@ export default async function AccountDashboard() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-6 border-b border-stone-100">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-stone-900">
-            Olá, <span className="text-red-600">{username}</span>!
+            Bonjour, <span className="text-red-600">{username}</span> !
           </h2>
           <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
-            Bem-vindo(a) ao painel da sua conta pessoal WÄLTI SHOP.
+            Bienvenue dans votre espace personnel WÄLTI SHOP.
           </p>
         </div>
         <div className="text-xs">
@@ -49,8 +49,8 @@ export default async function AccountDashboard() {
             </svg>
           </div>
           <div>
-            <h3 className="font-bold text-sm text-stone-900 group-hover:text-red-600 transition-colors">Encomendas</h3>
-            <p className="text-xs text-stone-500 mt-0.5">Consultar histórico e rastreio</p>
+            <h3 className="font-bold text-sm text-stone-900 group-hover:text-red-600 transition-colors">Commandes</h3>
+            <p className="text-xs text-stone-500 mt-0.5">Consulter l&rsquo;historique et le suivi</p>
           </div>
         </Link>
 
@@ -64,8 +64,8 @@ export default async function AccountDashboard() {
             </svg>
           </div>
           <div>
-            <h3 className="font-bold text-sm text-stone-900 group-hover:text-red-600 transition-colors">Moradas</h3>
-            <p className="text-xs text-stone-500 mt-0.5">Faturação e entrega</p>
+            <h3 className="font-bold text-sm text-stone-900 group-hover:text-red-600 transition-colors">Adresses</h3>
+            <p className="text-xs text-stone-500 mt-0.5">Facturation et livraison</p>
           </div>
         </Link>
 
@@ -79,25 +79,25 @@ export default async function AccountDashboard() {
             </svg>
           </div>
           <div>
-            <h3 className="font-bold text-sm text-stone-900 group-hover:text-red-600 transition-colors">Dados da Conta</h3>
-            <p className="text-xs text-stone-500 mt-0.5">Nome, e-mail e segurança</p>
+            <h3 className="font-bold text-sm text-stone-900 group-hover:text-red-600 transition-colors">Informations du compte</h3>
+            <p className="text-xs text-stone-500 mt-0.5">Nom, e-mail et sécurité</p>
           </div>
         </Link>
       </div>
 
       <div className="pt-4 border-t border-stone-100 text-xs sm:text-sm text-stone-600 leading-relaxed">
         <p>
-          A partir do painel da sua conta, pode visualizar facilmente as suas{' '}
+          Depuis le tableau de bord de votre compte, vous pouvez facilement consulter vos{' '}
           <Link href="/account/orders" className="text-red-600 hover:underline font-bold">
-            encomendas recentes
+            commandes récentes
           </Link>
-          , gerir as suas{' '}
+          , gérer vos{' '}
           <Link href="/account/addresses" className="text-red-600 hover:underline font-bold">
-            moradas de entrega e faturação
+            adresses de livraison et de facturation
           </Link>
-          , e editar a sua{' '}
+          , et modifier votre{' '}
           <Link href="/account/details" className="text-red-600 hover:underline font-bold">
-            palavra-passe e detalhes da conta
+            mot de passe et vos informations personnelles
           </Link>
           .
         </p>

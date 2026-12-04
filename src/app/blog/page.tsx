@@ -3,6 +3,7 @@ import prisma from '@/lib/prisma';
 import BlogSidebar from '@/components/blog/BlogSidebar';
 import { getRecentComments } from '@/actions/blog';
 import { getTranslations, getLocale } from 'next-intl/server';
+import { decodeHtmlEntities } from '@/lib/text';
 import Image from "next/image";
 
 export const dynamic = 'force-dynamic';
@@ -61,12 +62,12 @@ export default async function BlogIndexPage({
                     {article.category && (
                       <div className="mb-2">
                         <span className="inline-block px-3 py-1 bg-orange-50 text-orange-700 text-xs font-semibold rounded-full">
-                          {article.category}
+                          {decodeHtmlEntities(article.category)}
                         </span>
                       </div>
                     )}
                     <h2 className="text-2xl font-bold text-gray-900 mb-2 leading-tight group-hover:text-orange-700 transition">
-                      <Link href={`/blog/${article.slug}`}>{article.title}</Link>
+                      <Link href={`/blog/${article.slug}`}>{decodeHtmlEntities(article.title)}</Link>
                     </h2>
                     <div className="flex items-center text-xs text-gray-500 mb-4 gap-4">
                       <span className="flex items-center gap-1">
@@ -79,7 +80,7 @@ export default async function BlogIndexPage({
                       </span>
                     </div>
                     <p className="text-sm text-gray-600 line-clamp-3 mb-4 flex-1">
-                      {article.excerpt || article.content.replace(/<[^>]*>?/gm, '').replace(/&nbsp;/g, ' ').substring(0, 150) + '...'}
+                      {decodeHtmlEntities(article.excerpt || article.content.replace(/<[^>]*>?/gm, '').substring(0, 150) + '...')}
                     </p>
                     <Link href={`/blog/${article.slug}`} className="inline-block mt-auto bg-orange-600 hover:bg-orange-700 text-white font-bold py-2 px-6 rounded transition self-start">
                       {t('read_more')}

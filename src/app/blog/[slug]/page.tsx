@@ -10,6 +10,7 @@ import { getTranslations, getLocale } from 'next-intl/server';
 import { Metadata } from 'next';
 import { safeJsonLd } from '@/lib/security';
 import { SITE_URL } from '@/lib/site';
+import { decodeHtmlEntities } from '@/lib/text';
 import Image from "next/image";
 
 export const dynamic = 'force-dynamic';
@@ -23,17 +24,18 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     return { title: t('article_not_found') };
   }
   
-  const description = article.metaDescription || article.excerpt || article.content.replace(/<[^>]*>?/gm, '').replace(/&nbsp;/g, ' ').substring(0, 160);
+  const description = decodeHtmlEntities(article.metaDescription || article.excerpt || article.content.replace(/<[^>]*>?/gm, '').substring(0, 160));
+  const cleanTitle = decodeHtmlEntities(article.metaTitle || article.title);
   
   return {
-    title: article.metaTitle || article.title,
+    title: cleanTitle,
     description: description,
     keywords: article.metaKeywords || undefined,
     alternates: {
       canonical: `/blog/${slug}`,
     },
     openGraph: {
-      title: article.metaTitle || article.title,
+      title: cleanTitle,
       description: description,
       images: article.image ? [{ url: article.image }] : [],
       type: 'article',
@@ -41,7 +43,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     },
     twitter: {
       card: 'summary_large_image',
-      title: article.metaTitle || article.title,
+      title: cleanTitle,
       description: description,
       images: article.image ? [article.image] : [],
     }
@@ -82,11 +84,12 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
   const baseUrl = SITE_URL;
   const storeName = process.env.NEXT_PUBLIC_STORE_NAME || 'WÄLTI SHOP';
 
+  const cleanArticleTitle = decodeHtmlEntities(article.title);
   const articleSchema = {
     '@context': 'https://schema.org',
     '@type': 'Article',
-    headline: article.title,
-    description: article.metaDescription || article.excerpt || article.content.replace(/<[^>]*>?/gm, '').replace(/&nbsp;/g, ' ').substring(0, 160),
+    headline: cleanArticleTitle,
+    description: decodeHtmlEntities(article.metaDescription || article.excerpt || article.content.replace(/<[^>]*>?/gm, '').substring(0, 160)),
     image: article.image || undefined,
     datePublished: article.createdAt.toISOString(),
     dateModified: article.updatedAt.toISOString(),
@@ -123,7 +126,7 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
       {
         '@type': 'ListItem',
         position: 3,
-        name: article.title,
+        name: cleanArticleTitle,
         item: `${baseUrl}/blog/${article.slug}`,
       },
     ],
@@ -149,12 +152,12 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
               {/* Header */}
               {article.category && (
                 <span className="inline-block px-3 py-1 bg-orange-50 text-orange-700 text-xs font-semibold rounded-full mb-4">
-                  {article.category}
+                  {decodeHtmlEntities(article.category)}
                 </span>
               )}
               
               <h1 className="text-3xl md:text-4xl font-bold text-gray-900 mb-6 leading-tight">
-                {article.title}
+                {cleanArticleTitle}
               </h1>
               
               <div className="flex items-center text-sm text-gray-500 mb-8 pb-8 border-b border-gray-100 flex-wrap gap-4">
@@ -202,7 +205,7 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
                     <div className="text-right">
                       <div className="text-xs text-gray-500 uppercase tracking-wider mb-1">{t('next_article')}</div>
                       <Link href={`/blog/${nextPost.slug}`} className="font-semibold text-gray-900 hover:text-orange-700 transition">
-                        {nextPost.title}
+                        {decodeHtmlEntities(nextPost.title)}
                       </Link>
                     </div>
                   )}
@@ -224,15 +227,15 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
                       {post.category && (
                         <div className="mb-3">
                           <span className="inline-block px-3 py-1 bg-orange-50 text-orange-700 text-[10px] uppercase font-bold rounded-full">
-                            {post.category}
+                            {decodeHtmlEntities(post.category)}
                           </span>
                         </div>
                       )}
                       <h4 className="font-bold text-gray-900 mb-3 group-hover:text-orange-700 transition line-clamp-2">
-                        {post.title}
+                        {decodeHtmlEntities(post.title)}
                       </h4>
                       <p className="text-sm text-gray-600 line-clamp-2 flex-1 mb-4">
-                        {post.excerpt || post.content.replace(/<[^>]*>?/gm, '').replace(/&nbsp;/g, ' ').substring(0, 100) + '...'}
+                        {decodeHtmlEntities(post.excerpt || post.content.replace(/<[^>]*>?/gm, '').substring(0, 100) + '...')}
                       </p>
                       <div className="flex items-center text-xs text-gray-500 gap-4 mt-auto">
                         <span className="flex items-center gap-1">

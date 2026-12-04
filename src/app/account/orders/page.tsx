@@ -63,7 +63,7 @@ export default async function OrdersPage() {
       <div className="px-5 sm:px-6 py-4 sm:py-5 border-b border-stone-100 flex items-center justify-between">
         <h2 className="text-lg sm:text-xl font-bold text-stone-900">{t('orders_title')}</h2>
         <span className="text-xs font-semibold text-stone-500 bg-stone-100 px-2.5 py-1 rounded-full">
-          {orders.length} {orders.length === 1 ? 'encomenda' : 'encomendas'}
+          {orders.length} {orders.length === 1 ? 'commande' : 'commandes'}
         </span>
       </div>
       
@@ -97,7 +97,7 @@ export default async function OrdersPage() {
                     })}
                   </span>
                   <span>
-                    {totalItems} {totalItems === 1 ? 'artigo' : 'artigos'}
+                    {totalItems} {totalItems === 1 ? 'article' : 'articles'}
                   </span>
                 </div>
 
@@ -109,7 +109,7 @@ export default async function OrdersPage() {
                     href={`/account/orders/${order.id}`} 
                     className="inline-flex items-center gap-1 px-3 py-1.5 bg-red-600 hover:bg-red-700 active:scale-95 text-white rounded-lg text-xs font-bold transition-all shadow-xs"
                   >
-                    <span>Ver Encomenda</span>
+                    <span>Voir la commande</span>
                     <span aria-hidden="true">&rarr;</span>
                   </Link>
                 </div>

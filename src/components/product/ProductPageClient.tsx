@@ -103,7 +103,7 @@ export default function ProductPageClient({ product, enableBuyNow = false, store
             </>
           )}
           <span>
-            {t?.sold ?? 'Vendido'} <span className="font-semibold text-gray-900">24</span>
+            {t?.sold ?? 'Vendus'} <span className="font-semibold text-gray-900">24</span>
           </span>
         </div>
 
@@ -123,7 +123,7 @@ export default function ProductPageClient({ product, enableBuyNow = false, store
             {product.id.split('-')[0].toUpperCase()}
           </p>
           <p>
-            <span className="font-semibold text-gray-900">{t?.categories ?? 'Categorias:'} </span>
+            <span className="font-semibold text-gray-900">{t?.categories ?? 'Catégories :'} </span>
             {product.categories && product.categories.length > 0
               ? product.categories.map((c: any, index: number) => (
                   <span key={c.id}>
@@ -133,10 +133,10 @@ export default function ProductPageClient({ product, enableBuyNow = false, store
                     {index < product.categories!.length - 1 ? ', ' : ''}
                   </span>
                 ))
-              : (t?.uncategorized ?? 'Sem categoria')}
+              : (t?.uncategorized ?? 'Sans catégorie')}
           </p>
           {product.brand && !product.brand.logo && (
-            <p><span className="font-semibold text-gray-900">{t?.brand ?? 'Marca:'} </span>{product.brand.name}</p>
+            <p><span className="font-semibold text-gray-900">{t?.brand ?? 'Marque :'} </span>{product.brand.name}</p>
           )}
           {product.tags && product.tags.length > 0 && (
             <p>

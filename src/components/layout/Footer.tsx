@@ -39,20 +39,20 @@ type FooterProps = {
 };
 
 export default function Footer({ 
-  supportPhone = '+351 253 000 000', 
+  supportPhone = '+41 44 000 00 00', 
   supportEmail = 'info@waeltishop.com',
   footerBgColor = '#1C1917',
   footerTextColor = '#ffffff',
   footerHeadingColor = '#ffffff',
   footerAddress1 = 'Steinstrasse 52, 8106 Adlikon b. Regensdorf',
-  footerNewsletterTitle = 'A Nossa Newsletter',
-  footerNewsletterText = 'Subscreva para receber ofertas sazonais exclusivas e conselhos úteis sobre pellets e biomassa.',
-  footerNewsletterPlaceholder = 'O seu endereço de e-mail...',
-  footerCopyright = '© 2026 WÄLTI SHOP. Todos os direitos reservados.',
+  footerNewsletterTitle = 'Notre Newsletter',
+  footerNewsletterText = 'Inscrivez-vous pour recevoir nos offres exclusives et actualités High-Tech en avant-première.',
+  footerNewsletterPlaceholder = 'Votre adresse e-mail...',
+  footerCopyright = '© 2026 WÄLTI SHOP. Tous droits réservés.',
   footerColumns = [],
   categories = [],
   footerLogoImage = '',
-  footerDescription = 'Especialistas em biomassa, pellets certificados ENplus A1, lenha seca e equipamentos térmicos de alta eficiência (salamandras, recuperadores de calor e climatização) com entregas em Portugal Continental.',
+  footerDescription = 'Votre boutique suisse dédiée aux smartphones, montres connectées, ordinateurs portables et tablettes de grandes marques avec livraison rapide et suivie.',
   footerShowAddress = true,
   footerShowEmail = true,
   footerShowPhone = true,
@@ -154,7 +154,7 @@ export default function Footer({
             ))
           ) : (
             <>
-              {/* Column 2: Informações Legais & Entregas */}
+              {/* Column 2: Informations & Assistance */}
               <div className="lg:col-span-1 border-t border-stone-800 pt-4 md:border-none md:pt-0">
                 <button 
                   type="button" 
@@ -162,23 +162,23 @@ export default function Footer({
                   className="w-full flex md:hidden items-center justify-between font-bold text-sm sm:text-base mb-2 cursor-pointer"
                   style={{ color: footerHeadingColor }}
                 >
-                  <span>Informações &amp; Apoio</span>
+                  <span>Informations &amp; Assistance</span>
                   <svg className={`w-4 h-4 transition-transform ${openSection === 'legal' ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                   </svg>
                 </button>
-                <h3 className="hidden md:block font-bold text-base mb-5" style={{ color: footerHeadingColor }}>Informações &amp; Apoio</h3>
+                <h3 className="hidden md:block font-bold text-base mb-5" style={{ color: footerHeadingColor }}>Informations &amp; Assistance</h3>
                 <ul className={`space-y-3 text-xs sm:text-sm text-stone-300 ${openSection === 'legal' ? 'block pb-3' : 'hidden md:block'}`}>
-                  <li><Link href="/order-tracking" className="hover:text-red-400 transition">Rastrear Encomenda</Link></li>
-                  <li><Link href="/devolucoes" className="hover:text-red-400 transition">Política de Devolução</Link></li>
-                  <li><Link href="/envios-e-entregas" className="hover:text-red-400 transition">Expedição com Plataforma</Link></li>
-                  <li><Link href="/termos-e-condicoes" className="hover:text-red-400 transition">Termos e Condições</Link></li>
-                  <li><Link href="/privacidade" className="hover:text-red-400 transition">Política de Privacidade</Link></li>
-                  <li><Link href={`/${contactSlug}`} className="hover:text-red-400 transition">Contacte-nos</Link></li>
+                  <li><Link href="/order-tracking" className="hover:text-red-400 transition">Suivre ma commande</Link></li>
+                  <li><Link href="/politique-de-retour-et-remboursement" className="hover:text-red-400 transition">Politique de retour</Link></li>
+                  <li><Link href="/politique-dexpedition" className="hover:text-red-400 transition">Politique d&rsquo;expédition</Link></li>
+                  <li><Link href="/conditions-generales-de-vente-cgv" className="hover:text-red-400 transition">Conditions générales (CGV)</Link></li>
+                  <li><Link href="/politique-de-confidentialite" className="hover:text-red-400 transition">Politique de confidentialité</Link></li>
+                  <li><Link href={`/${contactSlug}`} className="hover:text-red-400 transition">Contactez-nous</Link></li>
                 </ul>
               </div>
 
-              {/* Column 3: A Minha Conta */}
+              {/* Column 3: Mon Compte */}
               <div className="lg:col-span-1 border-t border-stone-800 pt-4 md:border-none md:pt-0">
                 <button 
                   type="button" 
@@ -186,22 +186,22 @@ export default function Footer({
                   className="w-full flex md:hidden items-center justify-between font-bold text-sm sm:text-base mb-2 cursor-pointer"
                   style={{ color: footerHeadingColor }}
                 >
-                  <span>A Minha Conta</span>
+                  <span>Mon Compte</span>
                   <svg className={`w-4 h-4 transition-transform ${openSection === 'account' ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                   </svg>
                 </button>
-                <h3 className="hidden md:block font-bold text-base mb-5" style={{ color: footerHeadingColor }}>A Minha Conta</h3>
+                <h3 className="hidden md:block font-bold text-base mb-5" style={{ color: footerHeadingColor }}>Mon Compte</h3>
                 <ul className={`space-y-3 text-xs sm:text-sm text-stone-300 ${openSection === 'account' ? 'block pb-3' : 'hidden md:block'}`}>
-                  <li><Link href="/account" className="hover:text-red-400 transition">Painel do Cliente</Link></li>
-                  <li><Link href="/cart" className="hover:text-red-400 transition">Ver Carrinho de Compras</Link></li>
-                  <li><Link href="/account/orders" className="hover:text-red-400 transition">Histórico de Encomendas</Link></li>
-                  <li><Link href="/checkout" className="hover:text-red-400 transition">Finalizar Compra</Link></li>
-                  <li><Link href="/#simulador-envio" className="hover:text-red-400 transition">Simulador de Envio</Link></li>
+                  <li><Link href="/account" className="hover:text-red-400 transition">Espace Client</Link></li>
+                  <li><Link href="/cart" className="hover:text-red-400 transition">Voir mon panier</Link></li>
+                  <li><Link href="/account/orders" className="hover:text-red-400 transition">Historique des commandes</Link></li>
+                  <li><Link href="/checkout" className="hover:text-red-400 transition">Passer à la caisse</Link></li>
+                  <li><Link href="/wishlist" className="hover:text-red-400 transition">Liste d&rsquo;envies</Link></li>
                 </ul>
               </div>
 
-              {/* Column 4: Categorias */}
+              {/* Column 4: Catégories */}
               <div className="lg:col-span-1 border-t border-stone-800 pt-4 md:border-none md:pt-0">
                 <button 
                   type="button" 
@@ -209,12 +209,12 @@ export default function Footer({
                   className="w-full flex md:hidden items-center justify-between font-bold text-sm sm:text-base mb-2 cursor-pointer"
                   style={{ color: footerHeadingColor }}
                 >
-                  <span>Categorias</span>
+                  <span>Catégories</span>
                   <svg className={`w-4 h-4 transition-transform ${openSection === 'categories' ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                   </svg>
                 </button>
-                <h3 className="hidden md:block font-bold text-base mb-5" style={{ color: footerHeadingColor }}>Categorias</h3>
+                <h3 className="hidden md:block font-bold text-base mb-5" style={{ color: footerHeadingColor }}>Catégories</h3>
                 <ul className={`space-y-3 text-xs sm:text-sm text-stone-300 ${openSection === 'categories' ? 'block pb-3' : 'hidden md:block'}`}>
                   {categories && categories.length > 0 ? (
                     categories.slice(0, 7).map((cat) => (
@@ -226,12 +226,11 @@ export default function Footer({
                     ))
                   ) : (
                     <>
-                      <li><Link href="/combustiveis/lenha-e-pellets" className="hover:text-red-400 transition">Pellets &amp; Lenha</Link></li>
-                      <li><Link href="/climatizacao-e-aquecimento/aquecimento" className="hover:text-red-400 transition">Salamandras</Link></li>
-                      <li><Link href="/climatizacao-e-aquecimento/aquecimento/recuperadores-de-calor" className="hover:text-red-400 transition">Recuperadores de Calor</Link></li>
-                      <li><Link href="/climatizacao-e-aquecimento/aquecimento/fogoes-a-lenha" className="hover:text-red-400 transition">Fogões a Lenha</Link></li>
-                      <li><Link href="/climatizacao-e-aquecimento/climatizacao" className="hover:text-red-400 transition">Climatização</Link></li>
-                      <li><Link href="/termoacumulador" className="hover:text-red-400 transition">Termoacumuladores</Link></li>
+                      <li><Link href="/product-category/smartphones" className="hover:text-red-400 transition">Smartphones</Link></li>
+                      <li><Link href="/product-category/smartwatches-montres-de-sport" className="hover:text-red-400 transition">Smartwatches &amp; Montres</Link></li>
+                      <li><Link href="/product-category/ordinateur-portable" className="hover:text-red-400 transition">Ordinateurs Portables</Link></li>
+                      <li><Link href="/product-category/macbook" className="hover:text-red-400 transition">MacBook</Link></li>
+                      <li><Link href="/product-category/tablette-2" className="hover:text-red-400 transition">Tablettes</Link></li>
                     </>
                   )}
                 </ul>

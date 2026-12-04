@@ -52,7 +52,7 @@ export default function CookieConsent() {
         <button
           type="button"
           onClick={handleDecline}
-          aria-label="Fechar"
+          aria-label="Fermer"
           className="text-stone-400 hover:text-stone-600 p-1 -mr-1 -mt-1 rounded-lg transition-colors"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -67,7 +67,7 @@ export default function CookieConsent() {
 
       <div className="mt-2">
         <Link 
-          href="/privacidade" 
+          href="/politique-de-confidentialite" 
           className="inline-flex items-center gap-1 text-[11px] font-semibold text-stone-500 hover:text-red-600 underline transition-colors"
         >
           <span>{t('privacy_policy')}</span>

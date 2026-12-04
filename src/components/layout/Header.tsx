@@ -54,13 +54,13 @@ type HeaderProps = {
 };
 
 export default function Header({ 
-  announcement = 'Welcome to WÄLTI SHOP', 
+  announcement = 'Livraison rapide et assurée en Suisse et en Europe', 
   logoImage = '',
   headerLogoHeight = '80',
   mobileLogoHeight = '64',
   menuLinks = [],
   topBarLinks = [
-    { label: 'Rastrear Encomenda', icon: 'truck', url: '/order-tracking' }
+    { label: 'Suivre ma commande', icon: 'truck', url: '/order-tracking' }
   ],
   loginText,
   myAccountText,
@@ -251,8 +251,8 @@ export default function Header({
               {topBarLinks
                 .filter(link => !link.label.toLowerCase().includes('store') && !link.url.includes('store-locator'))
                 .map(link => {
-                  if (link.label.toLowerCase().includes('order') || link.label.toLowerCase().includes('track') || link.url.includes('order-tracking')) {
-                    return { ...link, label: 'Rastrear Encomenda' };
+                  if (link.label.toLowerCase().includes('order') || link.label.toLowerCase().includes('track') || link.label.toLowerCase().includes('rastrear') || link.url.includes('order-tracking')) {
+                    return { ...link, label: 'Suivre ma commande' };
                   }
                   return link;
                 })
@@ -494,7 +494,7 @@ export default function Header({
               <svg className="w-5 h-5 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 6h16M4 12h16M4 18h16" />
               </svg>
-              <span>CATEGORIAS</span>
+              <span>CATÉGORIES</span>
               <svg className={`w-3.5 h-3.5 ml-1 transition-transform duration-200 ${isBottomCategoryOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
               </svg>
@@ -517,16 +517,12 @@ export default function Header({
                   ))
                 ) : (
                   [
-                    { name: 'Aquecimento', slug: 'aquecimento', icon: '🔥' },
-                    { name: 'Fogões a Lenha', slug: 'fogoes-a-lenha', icon: '🍳' },
-                    { name: 'Lareiras a Lenha', slug: 'lareira-a-lenha', icon: '🪵' },
-                    { name: 'Ar Condicionado', slug: 'ar-condicionado', icon: '❄️' },
-                    { name: 'Climatização', slug: 'climatizacao', icon: '💨' },
-                    { name: 'Desumidificadores', slug: 'desumidificador', icon: '💧' },
-                    { name: 'Pellets & Lenha', slug: 'combustiveis', icon: '🌲' },
-                    { name: 'Fornos a Lenha', slug: 'fornos-a-lenha', icon: '🍕' },
-                    { name: 'Recuperadores de Calor', slug: 'recuperadores-de-calor', icon: '🏠' },
-                    { name: 'Salamandras a Pellets', slug: 'salamandras-a-pellets', icon: '⚡' },
+                    { name: 'Smartphones', slug: 'smartphones', icon: '📱' },
+                    { name: 'Smartwatches', slug: 'smartwatches-montres-de-sport', icon: '⌚' },
+                    { name: 'Ordinateurs Portables', slug: 'ordinateur-portable', icon: '💻' },
+                    { name: 'MacBook', slug: 'macbook', icon: '🖥️' },
+                    { name: 'Tablettes', slug: 'tablette-2', icon: '📲' },
+                    { name: 'Smartphone Gaming', slug: 'smartphone-gaming', icon: '🎮' },
                   ].map((cat, idx) => (
                     <Link
                       key={idx}
@@ -562,19 +558,19 @@ export default function Header({
             ) : (
               <>
                 <Link href="/" className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
-                  <span>INÍCIO</span>
+                  <span>ACCUEIL</span>
                 </Link>
                 <Link href="/shop" className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
-                  <span>SHOP</span>
+                  <span>BOUTIQUE</span>
                 </Link>
-                <Link href="/devolucoes" className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
-                  <span>DEVOLUÇÃO E REEMBOLSO</span>
+                <Link href="/politique-de-retour-et-remboursement" className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
+                  <span>RETOUR &amp; REMBOURSEMENT</span>
                 </Link>
-                <Link href="/envios-e-entregas" className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
-                  <span>EXPEDIÇÃO</span>
+                <Link href="/politique-dexpedition" className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
+                  <span>EXPÉDITION</span>
                 </Link>
                 <Link href="/contact" className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
-                  <span>CONTACTAR NOS</span>
+                  <span>CONTACT</span>
                 </Link>
               </>
             )}

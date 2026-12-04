@@ -100,13 +100,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     taxIncludedInPrice: settingsMap.TAX_INCLUDED_IN_PRICE === 'true',
     defaultVatRate: Number(settingsMap.DEFAULT_VAT_RATE) || 20,
   };
-  const contactSlug = settingsMap.CONTACT_SLUG || 'contactar-nos';
+  const contactSlug = settingsMap.CONTACT_SLUG || 'contact';
   const defaultMenuLinks = [
-    { label: 'Início', url: '/' },
-    { label: 'Loja', url: '/shop' },
-    { label: 'Devoluções', url: '/politica-de-devolucao-e-reembolso' },
-    { label: 'Expedição', url: '/politica-de-expedicao' },
-    { label: 'Contacto', url: `/${contactSlug}` },
+    { label: 'Accueil', url: '/' },
+    { label: 'Boutique', url: '/shop' },
+    { label: 'Retour & Remboursement', url: '/politique-de-retour-et-remboursement' },
+    { label: 'Expédition', url: '/politique-dexpedition' },
+    { label: 'Contact', url: `/${contactSlug}` },
   ];
 
   let menuLinks = defaultMenuLinks;
@@ -130,7 +130,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   } catch (e) {}
 
   const defaultTopBarLinks = [
-    { label: 'Rastrear Encomenda', icon: 'truck', url: '/order-tracking' },
+    { label: 'Suivre ma commande', icon: 'truck', url: '/order-tracking' },
   ];
   let topBarLinks = defaultTopBarLinks;
   try {
@@ -139,12 +139,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     }
   } catch (e) {}
 
-  // Remove Store location and ensure Order Tracking is in Portuguese
+  // Remove Store location and ensure Order Tracking is in French
   topBarLinks = (topBarLinks || [])
     .filter((link: any) => !link.label?.toLowerCase().includes('store') && !link.url?.includes('store-locator'))
     .map((link: any) => {
-      if (link.label?.toLowerCase().includes('order') || link.label?.toLowerCase().includes('track') || link.url?.includes('order-tracking')) {
-        return { ...link, label: 'Rastrear Encomenda' };
+      if (link.label?.toLowerCase().includes('order') || link.label?.toLowerCase().includes('track') || link.label?.toLowerCase().includes('rastrear') || link.url?.includes('order-tracking')) {
+        return { ...link, label: 'Suivre ma commande' };
       }
       return link;
     });
@@ -153,10 +153,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "WÄLTI SHOP";
 
+  const rawFooterCopyright = settingsMap.FOOTER_COPYRIGHT || '';
+  const cleanFooterCopyright = rawFooterCopyright
+    ? rawFooterCopyright.replace(/Todos os direitos reservados\.?/gi, 'Tous droits réservés.')
+    : `© 2026 ${storeName}. Tous droits réservés.`;
+
+  const rawMobileAboutDesc = settingsMap.MOBILE_ABOUT_DESC || '';
+  const cleanMobileAboutDesc =
+    rawMobileAboutDesc && !/biomassa|aquecimento|portugal/i.test(rawMobileAboutDesc)
+      ? rawMobileAboutDesc
+      : 'Votre boutique suisse High-Tech : smartphones, montres connectées, ordinateurs portables et tablettes.';
+
   const storeSettings = {
-    announcement: settingsMap.HEADER_ANNOUNCEMENT_TEXT || settingsMap.HEADER_ANNOUNCEMENT || 'Envios para todo o Portugal Continental com descarga por plataforma elevatória',
+    announcement: settingsMap.HEADER_ANNOUNCEMENT_TEXT || settingsMap.HEADER_ANNOUNCEMENT || 'Livraison rapide et assurée en Suisse et en Europe',
     logoImage: settingsMap.HEADER_LOGO_IMAGE && settingsMap.HEADER_LOGO_IMAGE !== '/logo.png' ? settingsMap.HEADER_LOGO_IMAGE : '',
-    supportPhone: settingsMap.FOOTER_SUPPORT_PHONE ?? settingsMap.HEADER_SUPPORT_PHONE ?? '+351 253 000 000',
+    supportPhone: settingsMap.FOOTER_SUPPORT_PHONE ?? settingsMap.HEADER_SUPPORT_PHONE ?? '+41 44 000 00 00',
     supportEmail: settingsMap.FOOTER_SUPPORT_EMAIL ?? settingsMap.HEADER_SUPPORT_EMAIL ?? 'info@waeltishop.com',
     menuLinks: menuLinks,
     topBarLinks: topBarLinks,
@@ -169,20 +180,20 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     footerTextColor: settingsMap.FOOTER_TEXT_COLOR || '#d1d5db',
     footerHeadingColor: settingsMap.FOOTER_HEADING_COLOR || '#ffffff',
     footerAddress1: settingsMap.FOOTER_ADDRESS_1 ?? 'Steinstrasse 52, 8106 Adlikon b. Regensdorf',
-    footerAddress2: settingsMap.FOOTER_ADDRESS_2 ?? 'Entregas regulares com camião plataforma em todo o território continental',
-    footerLocationsTitle: settingsMap.FOOTER_LOCATIONS_TITLE || 'Área de Entrega',
-    footerNewsletterTitle: settingsMap.FOOTER_NEWSLETTER_TITLE || 'Newsletter WÄLTI SHOP',
-    footerNewsletterText: settingsMap.FOOTER_NEWSLETTER_TEXT || 'Receba dicas sazonais de poupança térmica, novidades em biomassa e ofertas exclusivas antes do inverno.',
-    footerNewsletterPlaceholder: settingsMap.FOOTER_NEWSLETTER_PLACEHOLDER || 'O seu endereço de email...',
-    footerCallUsText: settingsMap.FOOTER_CALL_US_TEXT || 'Apoio ao Cliente',
-    footerCopyright: settingsMap.FOOTER_COPYRIGHT || `© 2026 ${storeName}. Todos os direitos reservados.`,
+    footerAddress2: settingsMap.FOOTER_ADDRESS_2 ?? 'Expédition suivie et assurée en Suisse et en Europe',
+    footerLocationsTitle: settingsMap.FOOTER_LOCATIONS_TITLE || 'Zone de livraison',
+    footerNewsletterTitle: settingsMap.FOOTER_NEWSLETTER_TITLE || `Newsletter ${storeName}`,
+    footerNewsletterText: settingsMap.FOOTER_NEWSLETTER_TEXT || 'Recevez nos offres exclusives, promotions flash et nouveautés High-Tech.',
+    footerNewsletterPlaceholder: settingsMap.FOOTER_NEWSLETTER_PLACEHOLDER || 'Votre adresse e-mail...',
+    footerCallUsText: settingsMap.FOOTER_CALL_US_TEXT || 'Service Client',
+    footerCopyright: cleanFooterCopyright,
     footerSocialFacebook: settingsMap.FOOTER_SOCIAL_FACEBOOK || '#',
     footerSocialTwitter: settingsMap.FOOTER_SOCIAL_TWITTER || '#',
     footerSocialInstagram: settingsMap.FOOTER_SOCIAL_INSTAGRAM || '#',
     footerSocialLinkedin: settingsMap.FOOTER_SOCIAL_LINKEDIN || '#',
     footerColumns: footerColumns,
     footerLogoImage: settingsMap.FOOTER_LOGO_IMAGE || '',
-    footerDescription: settingsMap.FOOTER_DESCRIPTION || 'A WÄLTI SHOP é especialista em soluções de aquecimento a biomassa, pellets certificados ENplus A1, lenha selecionada, recuperadores de calor e salamandras de alto rendimento. Entregamos em todo o Portugal Continental com camião plataforma e serviço personalizado.',
+    footerDescription: settingsMap.FOOTER_DESCRIPTION || `Votre boutique suisse dédiée aux smartphones, montres connectées, ordinateurs portables et tablettes de grandes marques avec livraison rapide et suivie.`,
     footerShowAddress: settingsMap.FOOTER_SHOW_ADDRESS !== 'false',
     footerShowEmail: settingsMap.FOOTER_SHOW_EMAIL !== 'false',
     footerShowPhone: settingsMap.FOOTER_SHOW_PHONE !== 'false',
@@ -194,19 +205,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     footerPaymentOpay: settingsMap.FOOTER_PAYMENT_OPAY !== 'false',
     categories: await getCachedCategoriesTree(),
     maintenanceMode: settingsMap.MAINTENANCE_MODE === 'true',
-    maintenanceTitle: settingsMap.MAINTENANCE_TITLE || 'Loja em Manutenção',
-    maintenanceMessage: settingsMap.MAINTENANCE_MESSAGE || 'Estamos a atualizar o catálogo de aquecimento. Voltamos em breve!',
+    maintenanceTitle: settingsMap.MAINTENANCE_TITLE || 'Boutique en maintenance',
+    maintenanceMessage: settingsMap.MAINTENANCE_MESSAGE || 'Nous mettons à jour notre catalogue. Nous revenons très vite !',
     maintenanceImage: settingsMap.MAINTENANCE_IMAGE || '',
     searchBorderColor: settingsMap.SEARCH_BORDER_COLOR || '#d1d5db',
-    searchPlaceholder: settingsMap.SEARCH_PLACEHOLDER || 'Pesquisar pellets, lenha, salamandras, recuperadores...',
-    searchBtnText: settingsMap.SEARCH_BTN_TEXT || 'Pesquisar',
+    searchPlaceholder: settingsMap.SEARCH_PLACEHOLDER || 'Rechercher un smartphone, smartwatch, MacBook, tablette...',
+    searchBtnText: settingsMap.SEARCH_BTN_TEXT || 'Rechercher',
     searchBtnBgColor: settingsMap.SEARCH_BTN_BG_COLOR || '#c2410c',
     searchBtnTextColor: settingsMap.SEARCH_BTN_TEXT_COLOR || '#111827',
     showNew: newProductsCount > 0,
     showHot: hotProductsCount >= 3,
     showSale: saleProductsCount > 0,
     mobileAboutTitle: settingsMap.MOBILE_ABOUT_TITLE || 'WÄLTI SHOP',
-    mobileAboutDesc: settingsMap.MOBILE_ABOUT_DESC || 'Especialistas em biomassa, lenha de qualidade superior, recuperadores e soluções térmicas sustentáveis em Portugal.',
+    mobileAboutDesc: cleanMobileAboutDesc,
     mobileMenuLinks: (() => {
       try {
         return settingsMap.MOBILE_MENU_LINKS ? JSON.parse(settingsMap.MOBILE_MENU_LINKS) : menuLinks;
