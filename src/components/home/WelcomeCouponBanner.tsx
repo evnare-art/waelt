@@ -21,9 +21,13 @@ export interface WelcomeCouponConfig {
 
 interface WelcomeCouponBannerProps {
   config?: WelcomeCouponConfig;
+  embedded?: boolean;
 }
 
-export default function WelcomeCouponBanner({ config }: WelcomeCouponBannerProps) {
+export default function WelcomeCouponBanner({
+  config,
+  embedded = false,
+}: WelcomeCouponBannerProps) {
   const [copied, setCopied] = useState(false);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -87,163 +91,197 @@ export default function WelcomeCouponBanner({ config }: WelcomeCouponBannerProps
     }
   };
 
+  const cardContent = (
+    <div
+      className={`relative rounded-xl border-2 border-dashed shadow-[0_2px_12px_-4px_rgba(15,23,42,0.06)] transition-shadow hover:shadow-[0_6px_22px_-6px_rgba(225,29,72,0.14)] ${
+        embedded
+          ? 'w-full h-full flex items-center px-5 py-4 sm:px-6 sm:py-5'
+          : 'px-5 py-6 sm:px-8 sm:py-7 lg:px-10 lg:py-8'
+      }`}
+      style={{
+        backgroundColor: bgColor,
+        borderColor: accentColor,
+      }}
+    >
+      {/* Subtle coupon-ticket side cutout notches (md+) */}
+      <span
+        aria-hidden="true"
+        className="hidden md:block absolute -left-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-white border-r-2 border-dashed"
+        style={{ borderColor: accentColor }}
+      />
+      <span
+        aria-hidden="true"
+        className="hidden md:block absolute -right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-white border-l-2 border-dashed"
+        style={{ borderColor: accentColor }}
+      />
+
+      <div
+        className={`w-full flex flex-col lg:flex-row lg:items-center lg:justify-between ${
+          embedded ? 'gap-4 lg:gap-5' : 'gap-5 lg:gap-8'
+        }`}
+      >
+        {/* Left Zone: Badge + Title + Subtitle */}
+        <div className="flex-1 text-center lg:text-left min-w-0">
+          {(badgeText || discountPill) && (
+            <div className="inline-flex flex-wrap items-center justify-center lg:justify-start gap-2 mb-2">
+              {badgeText && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/90 border border-stone-200 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-stone-700">
+                  <svg
+                    className="w-3.5 h-3.5 shrink-0"
+                    style={{ color: accentColor }}
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
+                    />
+                  </svg>
+                  {badgeText}
+                </span>
+              )}
+              {discountPill && (
+                <span
+                  className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider text-white shadow-xs"
+                  style={{ backgroundColor: accentColor }}
+                >
+                  {discountPill}
+                </span>
+              )}
+            </div>
+          )}
+
+          <h2
+            className={`font-extrabold uppercase tracking-[0.02em] text-stone-900 leading-snug ${
+              embedded
+                ? 'text-base sm:text-lg xl:text-[19px]'
+                : 'text-lg sm:text-xl lg:text-[22px]'
+            }`}
+          >
+            {titlePrefix && <span>{titlePrefix} </span>}
+            {titleHighlight && <span style={{ color: accentColor }}>{titleHighlight}</span>}
+          </h2>
+
+          <p
+            className={`mt-1 text-stone-600 leading-relaxed ${
+              embedded ? 'text-xs sm:text-[13.5px]' : 'text-sm sm:text-[15px]'
+            }`}
+          >
+            {subtitleBefore && <span>{subtitleBefore} </span>}
+            {couponCode && (
+              <strong
+                className="font-mono font-bold tracking-wider px-1.5 py-0.5 rounded bg-white/80 border border-stone-200/80"
+                style={{ color: accentColor }}
+              >
+                {couponCode}
+              </strong>
+            )}
+            {subtitleAfter && <span> {subtitleAfter}</span>}
+          </p>
+        </div>
+
+        {/* Right Zone: Interactive Copy Pill + Optional CTA */}
+        <div
+          className={`flex flex-col sm:flex-row items-center justify-center lg:justify-end gap-2.5 sm:gap-3 lg:border-l lg:border-dashed lg:border-stone-300 shrink-0 ${
+            embedded ? 'lg:pl-5' : 'lg:pl-8'
+          }`}
+        >
+          {couponCode && (
+            <button
+              type="button"
+              onClick={handleCopy}
+              aria-label={`Copier le code promo ${couponCode}`}
+              className={`group/copy inline-flex items-center justify-between gap-2.5 rounded-lg border text-left transition-all duration-200 cursor-pointer select-none shadow-xs ${
+                embedded ? 'px-3 py-2' : 'px-4 py-2.5'
+              } ${
+                copied
+                  ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
+                  : 'bg-white border-stone-300 hover:border-stone-400 text-stone-900 hover:shadow-sm'
+              }`}
+            >
+              <div className="flex flex-col">
+                <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-stone-400 leading-none mb-1">
+                  Code promo
+                </span>
+                <span
+                  className={`font-mono font-extrabold tracking-[0.12em] ${
+                    embedded ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'
+                  }`}
+                  style={{ color: copied ? '#047857' : accentColor }}
+                >
+                  {couponCode}
+                </span>
+              </div>
+
+              <span
+                aria-live="polite"
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold transition-colors ${
+                  copied
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-stone-100 text-stone-700 group-hover/copy:bg-stone-200'
+                }`}
+              >
+                {copied ? (
+                  <>
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>Copié !</span>
+                  </>
+                ) : (
+                  <>
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
+                      />
+                    </svg>
+                    <span>Copier</span>
+                  </>
+                )}
+              </span>
+            </button>
+          )}
+
+          {showCta && ctaText && (
+            <Link
+              href={ctaLink}
+              className={`group/cta inline-flex items-center justify-center gap-1.5 rounded-full font-bold uppercase tracking-[0.08em] text-white shadow-sm transition-all duration-200 hover:opacity-90 hover:scale-[1.02] whitespace-nowrap ${
+                embedded ? 'px-4 py-2.5 text-[11px] sm:text-xs' : 'px-6 py-3 text-xs sm:text-[13px]'
+              }`}
+              style={{ backgroundColor: accentColor }}
+            >
+              <span>{ctaText}</span>
+              <svg
+                className="w-3.5 h-3.5 transition-transform duration-200 group-hover/cta:translate-x-0.5"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </Link>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  if (embedded) {
+    return cardContent;
+  }
+
   return (
     <section
       aria-label="Offre de bienvenue et code promo"
       className="max-w-7xl mx-auto px-4 w-full py-5 sm:py-6"
     >
-      <div
-        className="relative rounded-xl border-2 border-dashed px-5 py-6 sm:px-8 sm:py-7 lg:px-10 lg:py-8 shadow-[0_2px_12px_-4px_rgba(15,23,42,0.06)] transition-shadow hover:shadow-[0_6px_22px_-6px_rgba(225,29,72,0.14)]"
-        style={{
-          backgroundColor: bgColor,
-          borderColor: accentColor,
-        }}
-      >
-        {/* Subtle coupon-ticket side cutout notches (md+) */}
-        <span
-          aria-hidden="true"
-          className="hidden md:block absolute -left-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-white border-r-2 border-dashed"
-          style={{ borderColor: accentColor }}
-        />
-        <span
-          aria-hidden="true"
-          className="hidden md:block absolute -right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-white border-l-2 border-dashed"
-          style={{ borderColor: accentColor }}
-        />
-
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 lg:gap-8">
-          {/* Left Zone: Badge + Title + Subtitle */}
-          <div className="flex-1 text-center lg:text-left">
-            {(badgeText || discountPill) && (
-              <div className="inline-flex flex-wrap items-center justify-center lg:justify-start gap-2 mb-2.5">
-                {badgeText && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/90 border border-stone-200 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-stone-700">
-                    <svg
-                      className="w-3.5 h-3.5 shrink-0"
-                      style={{ color: accentColor }}
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
-                      />
-                    </svg>
-                    {badgeText}
-                  </span>
-                )}
-                {discountPill && (
-                  <span
-                    className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider text-white shadow-xs"
-                    style={{ backgroundColor: accentColor }}
-                  >
-                    {discountPill}
-                  </span>
-                )}
-              </div>
-            )}
-
-            <h2 className="text-lg sm:text-xl lg:text-[22px] font-extrabold uppercase tracking-[0.02em] text-stone-900 leading-snug">
-              {titlePrefix && <span>{titlePrefix} </span>}
-              {titleHighlight && (
-                <span style={{ color: accentColor }}>{titleHighlight}</span>
-              )}
-            </h2>
-
-            <p className="mt-1.5 text-sm sm:text-[15px] text-stone-600 leading-relaxed">
-              {subtitleBefore && <span>{subtitleBefore} </span>}
-              {couponCode && (
-                <strong
-                  className="font-mono font-bold tracking-wider px-1.5 py-0.5 rounded bg-white/80 border border-stone-200/80"
-                  style={{ color: accentColor }}
-                >
-                  {couponCode}
-                </strong>
-              )}
-              {subtitleAfter && <span> {subtitleAfter}</span>}
-            </p>
-          </div>
-
-          {/* Right Zone: Interactive Copy Pill + Optional CTA */}
-          <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-end gap-3 lg:pl-8 lg:border-l lg:border-dashed lg:border-stone-300 shrink-0">
-            {couponCode && (
-              <button
-                type="button"
-                onClick={handleCopy}
-                aria-label={`Copier le code promo ${couponCode}`}
-                className={`group/copy inline-flex items-center justify-between gap-3 rounded-lg border px-4 py-2.5 text-left transition-all duration-200 cursor-pointer select-none shadow-xs ${
-                  copied
-                    ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
-                    : 'bg-white border-stone-300 hover:border-stone-400 text-stone-900 hover:shadow-sm'
-                }`}
-              >
-                <div className="flex flex-col">
-                  <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-stone-400 leading-none mb-1">
-                    Code promo
-                  </span>
-                  <span
-                    className="font-mono text-sm sm:text-base font-extrabold tracking-[0.12em]"
-                    style={{ color: copied ? '#047857' : accentColor }}
-                  >
-                    {couponCode}
-                  </span>
-                </div>
-
-                <span
-                  aria-live="polite"
-                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-bold transition-colors ${
-                    copied
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-stone-100 text-stone-700 group-hover/copy:bg-stone-200'
-                  }`}
-                >
-                  {copied ? (
-                    <>
-                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                      </svg>
-                      <span>Copié !</span>
-                    </>
-                  ) : (
-                    <>
-                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"
-                        />
-                      </svg>
-                      <span>Copier</span>
-                    </>
-                  )}
-                </span>
-              </button>
-            )}
-
-            {showCta && ctaText && (
-              <Link
-                href={ctaLink}
-                className="group/cta inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-xs sm:text-[13px] font-bold uppercase tracking-[0.08em] text-white shadow-sm transition-all duration-200 hover:opacity-90 hover:scale-[1.02] whitespace-nowrap"
-                style={{ backgroundColor: accentColor }}
-              >
-                <span>{ctaText}</span>
-                <svg
-                  className="w-4 h-4 transition-transform duration-200 group-hover/cta:translate-x-0.5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                </svg>
-              </Link>
-            )}
-          </div>
-        </div>
-      </div>
+      {cardContent}
     </section>
   );
 }

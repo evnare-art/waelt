@@ -10,10 +10,12 @@ import PromoBannersEditor from '@/components/admin/settings/PromoBannersEditor';
 import LatestBlogsEditor from '@/components/admin/settings/LatestBlogsEditor';
 import FullWidthBannerEditor from '@/components/admin/settings/FullWidthBannerEditor';
 import WelcomeCouponBannerEditor from '@/components/admin/settings/WelcomeCouponBannerEditor';
+import WaeltPromoBentoEditor from '@/components/admin/settings/WaeltPromoBentoEditor';
 import Cookies from 'js-cookie';
 
 export type SectionType =
   | 'Hero'
+  | 'WaeltPromoBento'
   | 'WelcomeCouponBanner'
   | 'CategoryExplorer'
   | 'PromoProductsSection'
@@ -38,7 +40,7 @@ export interface SectionConfig {
 
 const DEFAULT_SECTIONS: SectionConfig[] = [
   { id: 'sec_1', type: 'Hero', name: 'Slider Hero & Réassurance', enabled: true, settings: {} },
-  { id: 'sec_welcome_coupon', type: 'WelcomeCouponBanner', name: 'Bannière Code Promo (-20 CHF)', enabled: true, settings: {} },
+  { id: 'sec_promo_bento', type: 'WaeltPromoBento', name: 'Mosaïque Promo & Code Bienvenue', enabled: true, settings: {} },
   { id: 'sec_categories', type: 'CategoryExplorer', name: 'Explorer par Catégorie', enabled: true, settings: {} },
   { id: 'sec_promos', type: 'PromoProductsSection', name: 'Articles en Promotion', enabled: true, settings: {} },
   { id: 'sec_featured', type: 'FeaturedProductTabs', name: 'Produits en Vedette', enabled: true, settings: { title: 'Produits en Vedette' } },
@@ -156,8 +158,10 @@ export default function LandingForm({ initialSettings, categories }: { initialSe
     newSections.splice(index, 1);
 
     if (
-      removed?.type === 'WelcomeCouponBanner' &&
-      !newSections.some((s) => s.type === 'WelcomeCouponBanner')
+      (removed?.type === 'WelcomeCouponBanner' || removed?.type === 'WaeltPromoBento') &&
+      !newSections.some(
+        (s) => s.type === 'WelcomeCouponBanner' || s.type === 'WaeltPromoBento'
+      )
     ) {
       for (let i = 0; i < newSections.length; i++) {
         if (newSections[i].type === 'Hero') {
@@ -211,6 +215,7 @@ export default function LandingForm({ initialSettings, categories }: { initialSe
   const addSection = (type: SectionType) => {
     const sectionLabels: Partial<Record<SectionType, string>> = {
       Hero: 'Slider Hero & Réassurance',
+      WaeltPromoBento: 'Mosaïque Promo & Code Bienvenue',
       WelcomeCouponBanner: 'Bannière Code Promo (-20 CHF)',
       CategoryExplorer: 'Explorer par Catégorie',
       PromoProductsSection: 'Articles en Promotion',
@@ -311,6 +316,17 @@ export default function LandingForm({ initialSettings, categories }: { initialSe
         <FullWidthBannerEditor
           section={section}
           previewMode={previewMode}
+          updateSectionSettings={updateSectionSettings}
+          handleUpload={handleUpload}
+          goBack={() => setEditingId(null)}
+        />
+      );
+    }
+
+    if (section.type === 'WaeltPromoBento') {
+      return (
+        <WaeltPromoBentoEditor
+          section={section}
           updateSectionSettings={updateSectionSettings}
           handleUpload={handleUpload}
           goBack={() => setEditingId(null)}
@@ -467,6 +483,10 @@ export default function LandingForm({ initialSettings, categories }: { initialSe
                   <button onClick={() => addSection('FullWidthBanner')} className="border rounded bg-gray-50 hover:bg-gray-100 p-1.5 text-center text-[10px] flex flex-col items-center gap-1 transition text-gray-600 hover:text-gray-900 hover:border-gray-300">
                     <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2zM3 9h18M3 15h18" /></svg>
                     Large Banner
+                  </button>
+                  <button onClick={() => addSection('WaeltPromoBento')} className="border rounded bg-gray-50 hover:bg-gray-100 p-1.5 text-center text-[10px] flex flex-col items-center gap-1 transition text-gray-600 hover:text-gray-900 hover:border-gray-300">
+                    <svg className="w-5 h-5 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 5a1 1 0 011-1h5v14H5a1 1 0 01-1-1V5zM13 5h6a1 1 0 011 1v5h-7V5zM13 14h7v5a1 1 0 01-1 1h-6v-6z" /></svg>
+                    Mosaïque Promo
                   </button>
                   <button onClick={() => addSection('WelcomeCouponBanner')} className="border rounded bg-gray-50 hover:bg-gray-100 p-1.5 text-center text-[10px] flex flex-col items-center gap-1 transition text-gray-600 hover:text-gray-900 hover:border-gray-300">
                     <svg className="w-5 h-5 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" /></svg>

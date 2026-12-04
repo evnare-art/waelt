@@ -1,4 +1,5 @@
 import WaeltHeroSlider from '@/components/home/WaeltHeroSlider';
+import WaeltPromoBento from '@/components/home/WaeltPromoBento';
 import WelcomeCouponBanner from '@/components/home/WelcomeCouponBanner';
 import TrustBar from '@/components/home/TrustBar';
 import CategoryExplorer from '@/components/home/CategoryExplorer';
@@ -49,7 +50,9 @@ export default async function PreviewPage() {
   }
 
   const activeSections = layout.filter((s) => s.enabled);
-  const hasExplicitWelcomeCoupon = layout.some((s) => s.type === 'WelcomeCouponBanner');
+  const hasExplicitWelcomeCoupon = layout.some(
+    (s) => s.type === 'WelcomeCouponBanner' || s.type === 'WaeltPromoBento'
+  );
 
   const renderSection = (section: SectionConfig) => {
     let content = null;
@@ -64,6 +67,9 @@ export default async function PreviewPage() {
             )}
           </div>
         );
+        break;
+      case 'WaeltPromoBento':
+        content = <WaeltPromoBento config={section.settings} />;
         break;
       case 'WelcomeCouponBanner':
         content = <WelcomeCouponBanner config={section.settings} />;

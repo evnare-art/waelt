@@ -3,11 +3,11 @@ import React from 'react';
 const TRUST_PILLARS = [
   {
     title: 'Livraison rapide en Suisse',
-    subtitle: 'Expédition suivie & assurée (CH & Europe)',
+    subtitle: 'Suivie & assurée (CH & Europe)',
     accentBg: 'bg-rose-50',
     accentText: 'text-[#e11d48]',
     icon: (
-      <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -23,7 +23,7 @@ const TRUST_PILLARS = [
     accentBg: 'bg-stone-100',
     accentText: 'text-stone-900',
     icon: (
-      <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -35,11 +35,11 @@ const TRUST_PILLARS = [
   },
   {
     title: 'Paiement Sécurisé (CHF)',
-    subtitle: 'Cartes bancaires, PayPal & protection acheteur',
+    subtitle: 'Cartes, PayPal & paiement protégé',
     accentBg: 'bg-emerald-50',
     accentText: 'text-emerald-700',
     icon: (
-      <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -51,11 +51,11 @@ const TRUST_PILLARS = [
   },
   {
     title: 'Service Client Suisse',
-    subtitle: 'Équipe dédiée à Adlikon b. Regensdorf',
+    subtitle: 'Équipe à Adlikon b. Regensdorf',
     accentBg: 'bg-rose-50',
     accentText: 'text-[#e11d48]',
     icon: (
-      <svg className="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -71,21 +71,24 @@ export default function TrustBar() {
   return (
     <section
       aria-label="Engagements WÄLTY SHOP"
-      className="bg-white border-y border-stone-200 py-5 sm:py-6"
+      className="bg-white border-y border-stone-200 py-4 sm:py-5"
     >
-      <div className="max-w-7xl mx-auto px-4 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {TRUST_PILLARS.map((pillar) => (
-          <div key={pillar.title} className="flex items-center gap-2.5 sm:gap-3.5">
+          <div
+            key={pillar.title}
+            className="flex items-center gap-3 rounded-xl border border-stone-200/90 bg-stone-50/60 hover:bg-white hover:border-[#e11d48]/35 hover:shadow-sm px-3.5 py-3 transition-all"
+          >
             <div
-              className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl ${pillar.accentBg} ${pillar.accentText} flex items-center justify-center shrink-0 border border-stone-200/60`}
+              className={`w-10 h-10 rounded-xl ${pillar.accentBg} ${pillar.accentText} flex items-center justify-center shrink-0 border border-stone-200/60`}
             >
               {pillar.icon}
             </div>
             <div className="min-w-0">
-              <h4 className="font-bold text-xs sm:text-sm text-stone-900 leading-tight">
+              <h4 className="font-bold text-xs sm:text-[13px] text-stone-900 leading-tight">
                 {pillar.title}
               </h4>
-              <p className="text-[11px] sm:text-xs text-stone-500 mt-0.5 line-clamp-1">
+              <p className="text-[11px] sm:text-xs text-stone-500 mt-0.5 leading-snug">
                 {pillar.subtitle}
               </p>
             </div>

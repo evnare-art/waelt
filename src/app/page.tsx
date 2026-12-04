@@ -1,4 +1,5 @@
 import WaeltHeroSlider from '@/components/home/WaeltHeroSlider';
+import WaeltPromoBento from '@/components/home/WaeltPromoBento';
 import WelcomeCouponBanner from '@/components/home/WelcomeCouponBanner';
 import TrustBar from '@/components/home/TrustBar';
 import CategoryExplorer from '@/components/home/CategoryExplorer';
@@ -16,7 +17,7 @@ export const dynamic = 'force-dynamic';
 
 const DEFAULT_LAYOUT: SectionConfig[] = [
   { id: 'sec_1', type: 'Hero', name: 'Slider Hero & Réassurance', enabled: true, settings: {} },
-  { id: 'sec_welcome_coupon', type: 'WelcomeCouponBanner', name: 'Bannière Code Promo (-20 CHF)', enabled: true, settings: {} },
+  { id: 'sec_promo_bento', type: 'WaeltPromoBento', name: 'Mosaïque Promo & Code Bienvenue', enabled: true, settings: {} },
   { id: 'sec_categories', type: 'CategoryExplorer', name: 'Explorer par Catégorie', enabled: true, settings: {} },
   { id: 'sec_promos', type: 'PromoProductsSection', name: 'Articles en Promotion', enabled: true, settings: {} },
   { id: 'sec_featured', type: 'FeaturedProductTabs', name: 'Produits en Vedette', enabled: true, settings: {} },
@@ -43,7 +44,9 @@ export default async function Home() {
   }
 
   const activeSections = layout.filter((s) => s.enabled);
-  const hasExplicitWelcomeCoupon = layout.some((s) => s.type === 'WelcomeCouponBanner');
+  const hasExplicitWelcomeCoupon = layout.some(
+    (s) => s.type === 'WelcomeCouponBanner' || s.type === 'WaeltPromoBento'
+  );
 
   const renderSection = (section: SectionConfig) => {
     switch (section.type) {
@@ -57,6 +60,8 @@ export default async function Home() {
             )}
           </div>
         );
+      case 'WaeltPromoBento':
+        return <WaeltPromoBento key={section.id} config={section.settings} />;
       case 'WelcomeCouponBanner':
         return <WelcomeCouponBanner key={section.id} config={section.settings} />;
       case 'CategoryExplorer':
