@@ -119,14 +119,9 @@ export default function PromoProductsSection({
             <span className="text-[#e11d48] font-extrabold text-xs uppercase tracking-[0.14em] block">
               Offres Spéciales
             </span>
-            <div className="flex items-center gap-3 mt-1 flex-wrap">
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">
-                Articles en Promotion
-              </h2>
-              <span className="inline-flex px-2.5 py-0.5 rounded-full bg-rose-100 text-[#e11d48] text-xs font-bold border border-rose-200">
-                {products.length} offres
-              </span>
-            </div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight mt-1">
+              Articles en Promotion
+            </h2>
           </div>
 
           <div className="flex items-center gap-3">
