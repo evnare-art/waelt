@@ -1,13 +1,17 @@
 import Link from 'next/link';
 import prisma from '@/lib/prisma';
+import { getTranslations } from 'next-intl/server';
 
 export default async function NotFound() {
-  const settingsDb = await prisma.setting.findMany();
+  const [settingsDb, t] = await Promise.all([
+    prisma.setting.findMany(),
+    getTranslations('Common'),
+  ]);
   const settings = settingsDb.reduce((acc, s) => ({ ...acc, [s.key]: s.value }), {} as Record<string, string>);
   
-  const title = settings.NOT_FOUND_TITLE || "Oops! Cette page est introuvable.";
-  const text = settings.NOT_FOUND_TEXT || "It seems we cannot find the page you are looking for. It may have been moved or deleted.";
-  const cta = settings.NOT_FOUND_CTA || "Back to Home";
+  const title = t('not_found_title');
+  const text = t('not_found_text');
+  const cta = t('not_found_cta');
   const bgImage = settings.NOT_FOUND_BG_IMAGE || '';
   const bgColor = settings.NOT_FOUND_BG_COLOR || '#000000';
 

@@ -2,35 +2,38 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import type { ExplorerCategoryItem } from '@/lib/homepageData';
+import { getTranslations } from 'next-intl/server';
 
 interface CategoryExplorerProps {
   categories?: ExplorerCategoryItem[];
 }
 
-export default function CategoryExplorer({ categories = [] }: CategoryExplorerProps) {
+export default async function CategoryExplorer({ categories = [] }: CategoryExplorerProps) {
   if (!categories || categories.length === 0) {
     return null;
   }
 
+  const t = await getTranslations('Home.category_explorer');
+
   return (
     <section
-      aria-label="Explorer par catégorie"
+      aria-label={t('aria_label')}
       className="py-10 sm:py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
     >
       <div className="flex items-end justify-between gap-3 mb-6 sm:mb-8">
         <div className="min-w-0">
           <span className="text-[#e11d48] font-bold text-[11px] sm:text-xs uppercase tracking-[0.14em] block">
-            Univers Produits
+            {t('eyebrow')}
           </span>
           <h2 className="text-lg sm:text-2xl lg:text-3xl font-extrabold text-stone-900 tracking-tight leading-tight mt-0.5">
-            Explorer par catégorie
+            {t('title')}
           </h2>
         </div>
         <Link
           href="/shop"
           className="text-xs sm:text-sm font-bold text-[#e11d48] hover:text-rose-700 flex items-center gap-1 shrink-0 transition-colors group pb-0.5 whitespace-nowrap"
         >
-          <span>Voir tout le catalogue</span>
+          <span>{t('view_all')}</span>
           <span className="group-hover:translate-x-0.5 transition-transform">&rarr;</span>
         </Link>
       </div>
@@ -44,7 +47,7 @@ export default function CategoryExplorer({ categories = [] }: CategoryExplorerPr
           >
             {/* Count Badge */}
             <span className="self-end mb-1 px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 group-hover:bg-rose-50 group-hover:text-[#e11d48] text-[10px] font-bold transition-colors">
-              {cat.count} {cat.count > 1 ? 'produits' : 'produit'}
+              {cat.count} {cat.count > 1 ? t('product_plural') : t('product_singular')}
             </span>
 
             {/* Real Product Image Container */}

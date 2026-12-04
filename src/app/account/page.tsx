@@ -26,10 +26,13 @@ export default async function AccountDashboard() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-6 border-b border-stone-100">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-stone-900">
-            Bonjour, <span className="text-red-600">{username}</span> !
+            {t.rich('hello_simple', {
+              username,
+              str: (chunks) => <span className="text-red-600">{chunks}</span>,
+            })}
           </h2>
           <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
-            Bienvenue dans votre espace personnel WÄLTI SHOP.
+            {t('welcome_subtitle')}
           </p>
         </div>
         <div className="text-xs">
@@ -49,8 +52,8 @@ export default async function AccountDashboard() {
             </svg>
           </div>
           <div>
-            <h3 className="font-bold text-sm text-stone-900 group-hover:text-red-600 transition-colors">Commandes</h3>
-            <p className="text-xs text-stone-500 mt-0.5">Consulter l&rsquo;historique et le suivi</p>
+            <h3 className="font-bold text-sm text-stone-900 group-hover:text-red-600 transition-colors">{t('card_orders_title')}</h3>
+            <p className="text-xs text-stone-500 mt-0.5">{t('card_orders_desc')}</p>
           </div>
         </Link>
 
@@ -64,8 +67,8 @@ export default async function AccountDashboard() {
             </svg>
           </div>
           <div>
-            <h3 className="font-bold text-sm text-stone-900 group-hover:text-red-600 transition-colors">Adresses</h3>
-            <p className="text-xs text-stone-500 mt-0.5">Facturation et livraison</p>
+            <h3 className="font-bold text-sm text-stone-900 group-hover:text-red-600 transition-colors">{t('card_addresses_title')}</h3>
+            <p className="text-xs text-stone-500 mt-0.5">{t('card_addresses_desc')}</p>
           </div>
         </Link>
 
@@ -79,27 +82,31 @@ export default async function AccountDashboard() {
             </svg>
           </div>
           <div>
-            <h3 className="font-bold text-sm text-stone-900 group-hover:text-red-600 transition-colors">Informations du compte</h3>
-            <p className="text-xs text-stone-500 mt-0.5">Nom, e-mail et sécurité</p>
+            <h3 className="font-bold text-sm text-stone-900 group-hover:text-red-600 transition-colors">{t('card_details_title')}</h3>
+            <p className="text-xs text-stone-500 mt-0.5">{t('card_details_desc')}</p>
           </div>
         </Link>
       </div>
 
       <div className="pt-4 border-t border-stone-100 text-xs sm:text-sm text-stone-600 leading-relaxed">
         <p>
-          Depuis le tableau de bord de votre compte, vous pouvez facilement consulter vos{' '}
-          <Link href="/account/orders" className="text-red-600 hover:underline font-bold">
-            commandes récentes
-          </Link>
-          , gérer vos{' '}
-          <Link href="/account/addresses" className="text-red-600 hover:underline font-bold">
-            adresses de livraison et de facturation
-          </Link>
-          , et modifier votre{' '}
-          <Link href="/account/details" className="text-red-600 hover:underline font-bold">
-            mot de passe et vos informations personnelles
-          </Link>
-          .
+          {t.rich('dashboard_desc', {
+            orders_link: (chunks) => (
+              <Link href="/account/orders" className="text-red-600 hover:underline font-bold">
+                {chunks}
+              </Link>
+            ),
+            addresses_link: (chunks) => (
+              <Link href="/account/addresses" className="text-red-600 hover:underline font-bold">
+                {chunks}
+              </Link>
+            ),
+            details_link: (chunks) => (
+              <Link href="/account/details" className="text-red-600 hover:underline font-bold">
+                {chunks}
+              </Link>
+            ),
+          })}
         </p>
       </div>
     </div>

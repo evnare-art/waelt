@@ -393,7 +393,7 @@ export default function ProductActions({ product, enableBuyNow = false, onVariat
       {/* Mobile Sticky Bottom Add-to-Cart Bar */}
       {showStickyBar && (
         <aside 
-          aria-label="Ações rápidas de compra"
+          aria-label={t('quick_actions_aria')}
           className="lg:hidden fixed bottom-[52px] left-0 right-0 bg-white/95 backdrop-blur-md border-t border-stone-200 z-50 p-2.5 px-4 shadow-[0_-4px_15px_rgba(0,0,0,0.1)] flex items-center justify-between gap-3 animate-in slide-in-from-bottom duration-200 pb-safe"
         >
           <div className="flex items-center gap-2.5 min-w-0 flex-1">

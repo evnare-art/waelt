@@ -159,8 +159,8 @@ export default function ChatWidget({ enabled, storeName, storeIcon }: ChatWidget
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          aria-label={t('open_chat') || 'Ouvrir le chat'}
-          title={t('open_chat') || 'Ouvrir le chat'}
+          aria-label={t('open_chat')}
+          title={t('open_chat')}
           className="relative w-14 h-14 rounded-full bg-[#e11d48] hover:bg-rose-700 text-white shadow-[0_10px_25px_-5px_rgba(225,29,72,0.45)] ring-2 ring-white transition-all duration-200 hover:scale-105 flex items-center justify-center cursor-pointer group"
         >
           <span
@@ -210,7 +210,7 @@ export default function ChatWidget({ enabled, storeName, storeIcon }: ChatWidget
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              aria-label="Fermer le chat"
+              aria-label={t('close_chat')}
               className="text-stone-300 hover:text-white hover:bg-white/10 rounded-full p-1 transition cursor-pointer"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -293,7 +293,7 @@ export default function ChatWidget({ enabled, storeName, storeIcon }: ChatWidget
                   <button
                     type="submit"
                     disabled={!newMessage.trim()}
-                    aria-label="Envoyer le message"
+                    aria-label={t('send_message')}
                     className="bg-[#e11d48] hover:bg-rose-700 text-white p-2.5 rounded-full disabled:opacity-50 disabled:hover:bg-[#e11d48] transition flex items-center justify-center cursor-pointer shrink-0"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

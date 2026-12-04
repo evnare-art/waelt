@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import { decodeHtmlEntities } from '@/lib/text';
+import { localizeCategoryName, localizeProductTitle, isGerman } from '@/lib/catalogTranslation';
 
 export { decodeHtmlEntities };
 
@@ -200,37 +201,51 @@ function pickProductSubKey(p: HomepageProductItem, excludeSlugs: string[] = []):
 const PRIORITY_CATEGORY_SPECS: Array<{
   slugs: string[];
   label: string;
+  labelDe: string;
   desc: string;
+  descDe: string;
 }> = [
   {
     slugs: ['smartphones'],
     label: 'Smartphones',
+    labelDe: 'Smartphones',
     desc: 'Apple, Samsung, Xiaomi...',
+    descDe: 'Apple, Samsung, Xiaomi...',
   },
   {
     slugs: ['smartwatches-montres-de-sport', 'smartwatches'],
     label: 'Smartwatches',
+    labelDe: 'Smartwatches',
     desc: 'Apple Watch & Sport',
+    descDe: 'Apple Watch & Sportuhren',
   },
   {
     slugs: ['notebook'],
     label: 'Notebooks',
+    labelDe: 'Notebooks',
     desc: 'PC Portables HP, Lenovo...',
+    descDe: 'HP, Lenovo Laptops...',
   },
   {
     slugs: ['macbook'],
     label: 'MacBook',
+    labelDe: 'MacBook',
     desc: 'MacBook Air & Pro',
+    descDe: 'MacBook Air & Pro',
   },
   {
     slugs: ['smartphone-gaming'],
     label: 'Smartphone Gaming',
+    labelDe: 'Gaming-Smartphones',
     desc: 'Red Magic & Performance',
+    descDe: 'Red Magic & Performance',
   },
   {
     slugs: ['tablette-2'],
     label: 'Tablettes',
+    labelDe: 'Tablets',
     desc: 'iPad Pro, Galaxy Tab, TCL',
+    descDe: 'iPad Pro, Galaxy Tab, TCL',
   },
 ];
 
@@ -245,7 +260,8 @@ const PRIORITY_BRAND_SPECS: Array<{ slug: string; label: string }> = [
   { slug: 'crosscall', label: 'Crosscall' },
 ];
 
-export async function getHomepageCatalogData(): Promise<HomepageCatalogData> {
+export async function getHomepageCatalogData(locale: string = 'fr'): Promise<HomepageCatalogData> {
+  const de = isGerman(locale);
   try {
     const [rawCategories, allDbProds] = await Promise.all([
       prisma.category.findMany({
@@ -309,10 +325,10 @@ export async function getHomepageCatalogData(): Promise<HomepageCatalogData> {
         usedCategoryIds.add(matched.id);
         explorerCategories.push({
           id: matched.id,
-          name: spec.label,
+          name: de ? spec.labelDe : spec.label,
           slug: matched.slug,
           href: `/product-category/${matched.slug}`,
-          desc: spec.desc,
+          desc: de ? spec.descDe : spec.desc,
           image: resolveCategoryImage(matched),
           count: matched._count.products,
         });
@@ -329,10 +345,10 @@ export async function getHomepageCatalogData(): Promise<HomepageCatalogData> {
         usedCategoryIds.add(cat.id);
         explorerCategories.push({
           id: cat.id,
-          name: normalizeBrandName(cat.name),
+          name: localizeCategoryName(cat.name, cat.slug, locale),
           slug: cat.slug,
           href: `/product-category/${cat.slug}`,
-          desc: `${cat._count.products} produits`,
+          desc: de ? `${cat._count.products} Produkte` : `${cat._count.products} produits`,
           image: resolveCategoryImage(cat),
           count: cat._count.products,
         });
@@ -365,13 +381,13 @@ export async function getHomepageCatalogData(): Promise<HomepageCatalogData> {
       const isPromo = Boolean(hasDiscountPrice || computedLabel);
 
       const normalizedCats = p.categories.map((c) => ({
-        name: normalizeBrandName(c.name),
+        name: localizeCategoryName(normalizeBrandName(c.name), c.slug, locale),
         slug: c.slug || '',
       }));
 
       return {
         id: p.id,
-        title: decodeHtmlEntities(p.title),
+        title: localizeProductTitle(p.title, locale),
         slug: p.slug,
         price: p.price,
         compareAtPrice: p.compareAtPrice,

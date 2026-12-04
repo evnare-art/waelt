@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 type MobileSearchOverlayProps = {
   isOpen: boolean;
@@ -9,10 +10,11 @@ type MobileSearchOverlayProps = {
   placeholder?: string;
 };
 
-export default function MobileSearchOverlay({ isOpen, onClose, placeholder = 'Rechercher un produit...' }: MobileSearchOverlayProps) {
+export default function MobileSearchOverlay({ isOpen, onClose, placeholder }: MobileSearchOverlayProps) {
   const router = useRouter();
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const t = useTranslations('Header');
 
   useEffect(() => {
     if (isOpen && inputRef.current) {
@@ -60,7 +62,7 @@ export default function MobileSearchOverlay({ isOpen, onClose, placeholder = 'Re
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={placeholder}
+            placeholder={placeholder || t('search_placeholder')}
             className="flex-1 w-full h-14 pl-4 pr-16 bg-white border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent text-lg shadow-sm"
           />
           <button 

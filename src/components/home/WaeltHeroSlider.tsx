@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import HeroPreviewEditButton from '@/components/admin/HeroPreviewEditButton';
+import { useTranslations, useLocale } from 'next-intl';
 
 export interface WaeltHeroConfig {
   slide1Image?: string;
@@ -46,16 +47,26 @@ export default function WaeltHeroSlider({ config, isPreview, sectionId }: WaeltH
   const [activeSlide, setActiveSlide] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const touchStartX = useRef<number | null>(null);
+  const t = useTranslations('Home.waelt_hero');
+  const locale = useLocale();
+  const isDe = locale === 'de';
+
+  const pickText = (customVal: string | undefined, frDefault: string, translatedVal: string) => {
+    if (!customVal || (isDe && customVal.trim() === frDefault.trim())) {
+      return translatedVal;
+    }
+    return customVal;
+  };
 
   const slides: HeroSlide[] = useMemo(() => [
     {
       id: 'slide-1',
       image: config?.slide1Image || '/hero-slide-1.png',
-      scriptTitle: config?.slide1Script ?? 'Promo!',
-      titleLine1: config?.slide1TitleLine1 ?? 'SMARTPHONE',
-      titleLine2: config?.slide1TitleLine2 ?? '& SMARTWATCH',
-      subtitle: config?.slide1Subtitle ?? "JUSQU'À -35% SUR VOS GRANDES MARQUES",
-      ctaText: config?.slide1CtaText ?? 'VOIR LES OFFRES',
+      scriptTitle: pickText(config?.slide1Script, 'Promo!', t('slide1_script')),
+      titleLine1: pickText(config?.slide1TitleLine1, 'SMARTPHONE', t('slide1_title1')),
+      titleLine2: pickText(config?.slide1TitleLine2, '& SMARTWATCH', t('slide1_title2')),
+      subtitle: pickText(config?.slide1Subtitle, "JUSQU'À -35% SUR VOS GRANDES MARQUES", t('slide1_subtitle')),
+      ctaText: pickText(config?.slide1CtaText, 'VOIR LES OFFRES', t('slide1_cta')),
       ctaLink: config?.slide1CtaLink || '/shop',
       align: 'left',
       fallbackBg: '#cccccc',
@@ -63,16 +74,16 @@ export default function WaeltHeroSlider({ config, isPreview, sectionId }: WaeltH
     {
       id: 'slide-2',
       image: config?.slide2Image || '/hero-slide-2.png',
-      scriptTitle: config?.slide2Script ?? 'Promo!',
-      titleLine1: config?.slide2TitleLine1 ?? 'NOTEBOOK & MACBOOK',
+      scriptTitle: pickText(config?.slide2Script, 'Promo!', t('slide2_script')),
+      titleLine1: pickText(config?.slide2TitleLine1, 'NOTEBOOK & MACBOOK', t('slide2_title1')),
       titleLine2: config?.slide2TitleLine2 ?? '',
-      subtitle: config?.slide2Subtitle ?? 'LES MEILLEURES OFFRES SUR NOTRE SÉLECTION',
-      ctaText: config?.slide2CtaText ?? 'VOIR LES OFFRES',
+      subtitle: pickText(config?.slide2Subtitle, 'LES MEILLEURES OFFRES SUR NOTRE SÉLECTION', t('slide2_subtitle')),
+      ctaText: pickText(config?.slide2CtaText, 'VOIR LES OFFRES', t('slide2_cta')),
       ctaLink: config?.slide2CtaLink || '/shop',
       align: 'right',
       fallbackBg: '#f2f2f2',
     },
-  ], [config]);
+  ], [config, t, isDe]);
 
   useEffect(() => {
     if (slides.length <= 1 || isHovered) return;
@@ -107,7 +118,7 @@ export default function WaeltHeroSlider({ config, isPreview, sectionId }: WaeltH
 
   return (
     <section
-      aria-label="Promotions principales"
+      aria-label={t('aria_label')}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       onTouchStart={handleTouchStart}
@@ -213,7 +224,7 @@ export default function WaeltHeroSlider({ config, isPreview, sectionId }: WaeltH
           <button
             type="button"
             onClick={goToPrev}
-            aria-label="Slide précédent"
+            aria-label={t('prev_slide')}
             className="hidden sm:flex items-center justify-center absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/75 hover:bg-white text-stone-800 shadow-md border border-stone-200/80 opacity-0 group-hover:opacity-100 transition-all duration-200"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -223,7 +234,7 @@ export default function WaeltHeroSlider({ config, isPreview, sectionId }: WaeltH
           <button
             type="button"
             onClick={goToNext}
-            aria-label="Slide suivant"
+            aria-label={t('next_slide')}
             className="hidden sm:flex items-center justify-center absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/75 hover:bg-white text-stone-800 shadow-md border border-stone-200/80 opacity-0 group-hover:opacity-100 transition-all duration-200"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -243,7 +254,7 @@ export default function WaeltHeroSlider({ config, isPreview, sectionId }: WaeltH
                 key={slide.id}
                 type="button"
                 onClick={() => setActiveSlide(idx)}
-                aria-label={`Aller au slide ${idx + 1}`}
+                aria-label={t('go_to_slide', { num: idx + 1 })}
                 aria-current={isActive ? 'true' : 'false'}
                 className={`w-3 h-3 rounded-full border-[1.5px] border-[#e11d48] transition-all cursor-pointer ${
                   isActive ? 'bg-[#e11d48]' : 'bg-transparent hover:bg-[#e11d48]/25'

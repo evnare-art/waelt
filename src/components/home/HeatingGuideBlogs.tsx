@@ -2,7 +2,8 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import prisma from '@/lib/prisma';
-import { decodeHtmlEntities } from '@/lib/homepageData';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { localizeArticle } from '@/lib/catalogTranslation';
 
 function getArticleTopicIcon(slug?: string, title?: string) {
   const s = `${slug || ''} ${title || ''}`.toLowerCase();
@@ -90,10 +91,15 @@ export default async function HeatingGuideBlogs() {
     return null;
   }
 
+  const [locale, t] = await Promise.all([
+    getLocale(),
+    getTranslations('Home.tech_blog'),
+  ]);
+
   return (
     <section
       id="blog-tech"
-      aria-label="Guides d'achat et conseils tech"
+      aria-label={t('aria_label')}
       className="py-12 sm:py-14 bg-white border-t border-stone-200"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -101,27 +107,28 @@ export default async function HeatingGuideBlogs() {
         <div className="flex items-end justify-between gap-3 mb-6 sm:mb-8">
           <div className="min-w-0">
             <span className="text-[#e11d48] font-bold text-[11px] sm:text-xs uppercase tracking-[0.14em] block">
-              Guides &amp; Actualités Tech
+              {t('eyebrow')}
             </span>
             <h2 className="text-lg sm:text-2xl lg:text-3xl font-extrabold text-stone-900 tracking-tight leading-tight mt-0.5">
-              Guides d&apos;Achat &amp; Conseils Tech
+              {t('title')}
             </h2>
           </div>
           <Link
             href="/blog"
             className="text-xs sm:text-sm font-bold text-[#e11d48] hover:text-rose-700 flex items-center gap-1 shrink-0 transition-colors group pb-0.5 whitespace-nowrap"
           >
-            <span>Voir tous les articles</span>
+            <span>{t('view_all')}</span>
             <span className="group-hover:translate-x-0.5 transition-transform">&rarr;</span>
           </Link>
         </div>
 
         {/* 3 Articles Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {articles.map((art) => {
-            const cleanTitle = decodeHtmlEntities(art.title);
-            const cleanExcerpt = decodeHtmlEntities(art.excerpt || '');
-            const cleanCategory = decodeHtmlEntities(art.category || 'Tech & Conseils');
+          {articles.map((rawArt) => {
+            const art = localizeArticle(rawArt, locale);
+            const cleanTitle = art.title;
+            const cleanExcerpt = art.excerpt || '';
+            const cleanCategory = art.category || t('default_category');
 
             return (
               <article
@@ -176,7 +183,7 @@ export default async function HeatingGuideBlogs() {
                     href={`/blog/${art.slug}`}
                     className="inline-flex items-center text-xs font-bold text-stone-900 hover:text-[#e11d48] transition-colors gap-1"
                   >
-                    <span>Lire l&apos;article</span>
+                    <span>{t('read_article')}</span>
                     <span>&rarr;</span>
                   </Link>
                 </div>

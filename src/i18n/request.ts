@@ -1,5 +1,5 @@
 import { getRequestConfig } from 'next-intl/server';
-import { headers } from 'next/headers';
+import { headers, cookies } from 'next/headers';
 import prisma from '@/lib/prisma';
 
 export default getRequestConfig(async () => {
@@ -7,35 +7,52 @@ export default getRequestConfig(async () => {
   try {
     const headersList = await headers();
     pathname = headersList.get('x-pathname') || '/';
-  } catch (error) {
+  } catch {
     pathname = '/';
   }
 
   const isAdminRoute = pathname.startsWith('/admin');
 
-  // Fetch settings from DB
-  let activeLanguage = 'pt';
-  let translationScope = 'all'; // 'frontend_only', 'admin_only', 'all'
-
+  let cookieLocale: string | undefined;
   try {
-    const langSetting = await prisma.setting.findUnique({ where: { key: 'active_language' } });
-    const scopeSetting = await prisma.setting.findUnique({ where: { key: 'translation_scope' } });
-    
-    if (langSetting) activeLanguage = langSetting.value;
-    if (scopeSetting) translationScope = scopeSetting.value;
-  } catch (error) {
-    console.error("Failed to fetch i18n settings", error);
+    const cookieStore = await cookies();
+    cookieLocale = cookieStore.get('NEXT_LOCALE')?.value;
+  } catch {
+    cookieLocale = undefined;
   }
 
-  // Determine locale based on scope options
-  let locale = 'pt'; // default fallback for Lenha & Carvao Silva Dias
+  // Prioritize customer language selection cookie on storefront routes
+  let locale: string | null = null;
+  if (!isAdminRoute && (cookieLocale === 'fr' || cookieLocale === 'de')) {
+    locale = cookieLocale;
+  }
 
-  if (translationScope === 'all') {
-    locale = activeLanguage;
-  } else if (translationScope === 'frontend_only') {
-    locale = isAdminRoute ? 'pt' : activeLanguage;
-  } else if (translationScope === 'admin_only') {
-    locale = isAdminRoute ? activeLanguage : 'pt';
+  if (!locale) {
+    // Fetch settings from DB
+    let activeLanguage = 'fr';
+    let translationScope = 'all'; // 'frontend_only', 'admin_only', 'all'
+
+    try {
+      const langSetting = await prisma.setting.findUnique({ where: { key: 'active_language' } });
+      const scopeSetting = await prisma.setting.findUnique({ where: { key: 'translation_scope' } });
+
+      if (langSetting?.value) activeLanguage = langSetting.value;
+      if (scopeSetting?.value) translationScope = scopeSetting.value;
+    } catch (error) {
+      console.error('Failed to fetch i18n settings', error);
+    }
+
+    const defaultFallback = isAdminRoute ? 'pt' : 'fr';
+
+    if (translationScope === 'all') {
+      locale = activeLanguage || defaultFallback;
+    } else if (translationScope === 'frontend_only') {
+      locale = isAdminRoute ? 'pt' : (activeLanguage || 'fr');
+    } else if (translationScope === 'admin_only') {
+      locale = isAdminRoute ? (activeLanguage || 'pt') : 'fr';
+    } else {
+      locale = defaultFallback;
+    }
   }
 
   let messages;
@@ -50,11 +67,12 @@ export default getRequestConfig(async () => {
   } else if (locale === 'en') {
     messages = (await import('../../messages/en.json')).default;
   } else {
-    messages = (await import('../../messages/pt.json')).default;
+    locale = 'fr';
+    messages = (await import('../../messages/fr.json')).default;
   }
 
   return {
     locale,
-    messages
+    messages,
   };
 });

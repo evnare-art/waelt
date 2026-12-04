@@ -11,21 +11,28 @@ import { Metadata } from 'next';
 import { safeJsonLd } from '@/lib/security';
 import { SITE_URL } from '@/lib/site';
 import { decodeHtmlEntities } from '@/lib/text';
+import { localizeArticle } from '@/lib/catalogTranslation';
 import Image from "next/image";
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const article = await getArticleBySlug(slug);
+  const [rawArticle, locale] = await Promise.all([
+    getArticleBySlug(slug),
+    getLocale(),
+  ]);
   
-  if (!article || !article.isPublished) {
+  if (!rawArticle || !rawArticle.isPublished) {
     const t = await getTranslations('Blog');
     return { title: t('article_not_found') };
   }
-  
-  const description = decodeHtmlEntities(article.metaDescription || article.excerpt || article.content.replace(/<[^>]*>?/gm, '').substring(0, 160));
-  const cleanTitle = decodeHtmlEntities(article.metaTitle || article.title);
+
+  const article = localizeArticle(rawArticle, locale);
+  const description = decodeHtmlEntities(
+    (locale !== 'de' && article.metaDescription) || article.excerpt || article.content.replace(/<[^>]*>?/gm, '').substring(0, 160)
+  );
+  const cleanTitle = decodeHtmlEntities((locale !== 'de' && article.metaTitle) || article.title);
   
   return {
     title: cleanTitle,
@@ -51,35 +58,40 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 export default async function BlogDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const article = await getArticleBySlug(slug);
+  const rawArticle = await getArticleBySlug(slug);
   const t = await getTranslations('Blog');
   const locale = await getLocale();
   
-  if (!article || !article.isPublished) {
+  if (!rawArticle || !rawArticle.isPublished) {
     notFound();
   }
 
-  const recentArticles = await prisma.article.findMany({
+  const article = localizeArticle(rawArticle, locale);
+
+  const rawRecentArticles = await prisma.article.findMany({
     where: { isPublished: true, id: { not: article.id } },
     orderBy: { createdAt: 'desc' },
     take: 5,
     select: { id: true, title: true, slug: true }
   });
+  const recentArticles = rawRecentArticles.map((a) => localizeArticle(a, locale));
 
   const recentComments = await getRecentComments(5);
 
-  const relatedPosts = await prisma.article.findMany({
+  const rawRelatedPosts = await prisma.article.findMany({
     where: { isPublished: true, id: { not: article.id } },
     orderBy: { createdAt: 'desc' },
     take: 2,
     include: { _count: { select: { comments: { where: { isApproved: true } } } } }
   });
+  const relatedPosts = rawRelatedPosts.map((a) => localizeArticle(a, locale));
 
   // Calculate next post
-  const nextPost = await prisma.article.findFirst({
+  const rawNextPost = await prisma.article.findFirst({
     where: { isPublished: true, createdAt: { gt: article.createdAt } },
     orderBy: { createdAt: 'asc' }
   });
+  const nextPost = rawNextPost ? localizeArticle(rawNextPost, locale) : null;
 
   const baseUrl = SITE_URL;
   const storeName = process.env.NEXT_PUBLIC_STORE_NAME || 'WÄLTI SHOP';

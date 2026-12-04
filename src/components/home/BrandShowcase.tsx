@@ -2,29 +2,32 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import type { BrandShowcaseItem } from '@/lib/homepageData';
+import { getTranslations } from 'next-intl/server';
 
 interface BrandShowcaseProps {
   brands?: BrandShowcaseItem[];
 }
 
-export default function BrandShowcase({ brands = [] }: BrandShowcaseProps) {
+export default async function BrandShowcase({ brands = [] }: BrandShowcaseProps) {
   if (!brands || brands.length === 0) {
     return null;
   }
 
+  const t = await getTranslations('Home.brand_showcase');
+
   return (
     <section
-      aria-label="Acheter par marque"
+      aria-label={t('aria_label')}
       className="py-10 sm:py-12 bg-white border-t border-stone-200"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-end justify-between gap-3 mb-6 sm:mb-8">
           <div className="min-w-0">
             <span className="text-[#e11d48] font-bold text-[11px] sm:text-xs uppercase tracking-[0.14em] block">
-              Nos Grandes Marques
+              {t('eyebrow')}
             </span>
             <h2 className="text-lg sm:text-2xl lg:text-3xl font-extrabold text-stone-900 tracking-tight leading-tight mt-0.5">
-              Acheter par marque
+              {t('title')}
             </h2>
           </div>
 
@@ -32,7 +35,7 @@ export default function BrandShowcase({ brands = [] }: BrandShowcaseProps) {
             href="/shop"
             className="text-xs sm:text-sm font-bold text-[#e11d48] hover:text-rose-700 flex items-center gap-1 shrink-0 transition-colors group pb-0.5 whitespace-nowrap"
           >
-            <span>Voir toutes les marques</span>
+            <span>{t('view_all')}</span>
             <span className="group-hover:translate-x-0.5 transition-transform">&rarr;</span>
           </Link>
         </div>
@@ -66,7 +69,7 @@ export default function BrandShowcase({ brands = [] }: BrandShowcaseProps) {
                 {brand.name}
               </h3>
               <span className="text-[11px] font-medium text-stone-500 mt-0.5">
-                {brand.count} {brand.count > 1 ? 'modèles' : 'modèle'}
+                {brand.count} {brand.count > 1 ? t('model_plural') : t('model_singular')}
               </span>
             </Link>
           ))}

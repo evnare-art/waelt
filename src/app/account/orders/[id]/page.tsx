@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { getTranslations, getLocale } from 'next-intl/server';
 import Price from '@/components/Price';
 import Image from 'next/image';
+import { localizeProductTitle, localizeAttributeName, localizeAttributeValue } from '@/lib/catalogTranslation';
 
 export const dynamic = 'force-dynamic';
 
@@ -193,38 +194,43 @@ export default async function OrderDetailsPage({
           <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
             <h2 className="text-lg font-bold text-gray-900 mb-4">{t('product')}</h2>
             <div className="space-y-4">
-              {order.orderItems.map(item => (
+              {order.orderItems.map(item => {
+                const localizedTitle = localizeProductTitle(item.product.title, locale);
+                return (
                 <div key={item.id} className="flex justify-between items-center py-3 border-b last:border-0">
                   <div className="flex items-center space-x-4">
                     {item.product.images && item.product.images[0] ? (
-                      <Image width={800} height={800} src={item.product.images[0]} alt={item.product.title} className="w-16 h-16 object-cover rounded border border-gray-100" />
+                      <Image width={800} height={800} src={item.product.images[0]} alt={localizedTitle} className="w-16 h-16 object-cover rounded border border-gray-100" />
                     ) : (
                       <div className="w-16 h-16 bg-gray-100 rounded border border-gray-200 flex items-center justify-center">
-                        <span className="text-gray-500 text-xs">No image</span>
+                        <span className="text-gray-500 text-xs">{t('no_image')}</span>
                       </div>
                     )}
                     <div>
                       <Link href={`/produto/${item.product.slug}`} className="font-semibold text-sm text-gray-900 hover:text-orange-700 transition-colors">
-                        {item.product.title}
+                        {localizedTitle}
                       </Link>
                       {item.attributes && (
                         <p className="text-xs text-orange-700 font-medium mt-1">
                           {(() => {
                             try {
                               const attrs = typeof item.attributes === 'string' ? JSON.parse(item.attributes) : item.attributes;
-                              return Object.entries(attrs).map(([k, v]) => `${k}: ${v}`).join(', ');
+                              return Object.entries(attrs)
+                                .map(([k, v]) => `${localizeAttributeName(k, locale)}: ${localizeAttributeValue(String(v), locale)}`)
+                                .join(', ');
                             } catch (e) {
                               return '';
                             }
                           })()}
                         </p>
                       )}
-                      <p className="text-xs text-gray-500 mt-1">Quantité: {item.quantity}</p>
+                      <p className="text-xs text-gray-500 mt-1">{t('quantity')}: {item.quantity}</p>
                     </div>
                   </div>
                   <p className="font-bold text-sm text-gray-900"><Price amount={item.price * item.quantity} showTax={false} /></p>
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             {/* Price breakdown */}
@@ -252,10 +258,10 @@ export default async function OrderDetailsPage({
         {/* Infos client — 1/3 */}
         <div className="lg:col-span-1">
           <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200 h-full">
-            <h2 className="text-lg font-bold text-gray-900 mb-4">👤 Informations client</h2>
+            <h2 className="text-lg font-bold text-gray-900 mb-4">👤 {t('customer_info')}</h2>
 
             {/* Adresse de facturation */}
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">ADRESSE DE FACTURATION</p>
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">{t('billing_address_caps')}</p>
             <div className="space-y-2 text-sm text-gray-700 mb-5">
               <div className="flex items-center gap-2">
                 <span className="text-gray-500 w-4 shrink-0">👤</span>
@@ -306,7 +312,7 @@ export default async function OrderDetailsPage({
               ) : (
                 <>
                   <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">🚚 {t('shipping_address')}</p>
-                  <p className="text-sm text-gray-500 italic">Identique à l'adresse de facturation</p>
+                  <p className="text-sm text-gray-500 italic">{t('same_as_billing')}</p>
                 </>
               )}
             </div>

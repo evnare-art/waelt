@@ -19,13 +19,15 @@ import PreviewSectionWrapper from '@/components/admin/PreviewSectionWrapper';
 import { getSettings } from '@/actions/settings';
 import { getHomepageCatalogData } from '@/lib/homepageData';
 import prisma from '@/lib/prisma';
+import { getLocale } from 'next-intl/server';
 
 export const dynamic = 'force-dynamic';
 
 export default async function PreviewPage() {
+  const locale = await getLocale();
   const [draftLayoutSetting, catalogData] = await Promise.all([
     prisma.setting.findUnique({ where: { key: 'PREVIEW_LAYOUT_DRAFT' } }),
-    getHomepageCatalogData(),
+    getHomepageCatalogData(locale),
   ]);
 
   const { explorerCategories, brandItems, promoProducts, featuredProducts } = catalogData;

@@ -12,6 +12,7 @@ import PromoBanners from '@/components/home/PromoBanners';
 import FullWidthBanner from '@/components/home/FullWidthBanner';
 import { getHomepageCatalogData } from '@/lib/homepageData';
 import { SectionConfig } from '@/app/admin/(dashboard)/landing/LandingForm';
+import { getLocale } from 'next-intl/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,9 +28,10 @@ const DEFAULT_LAYOUT: SectionConfig[] = [
 ];
 
 export default async function Home() {
+  const locale = await getLocale();
   const [settings, catalogData] = await Promise.all([
     import('@/lib/cache').then((m) => m.getCachedSettings()),
-    getHomepageCatalogData(),
+    getHomepageCatalogData(locale),
   ]);
 
   const { explorerCategories, brandItems, promoProducts, featuredProducts } = catalogData;

@@ -4,6 +4,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useCartStore } from '@/store/cartStore';
+import { useTranslations, useLocale } from 'next-intl';
+import LanguageSwitcher from '@/components/layout/LanguageSwitcher';
+import { localizeCategoryName } from '@/lib/catalogTranslation';
 
 type MobileSidebarProps = {
   isOpen: boolean;
@@ -43,6 +46,8 @@ export default function MobileSidebar({
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(true);
   const cartStore = useCartStore();
   const [mounted, setMounted] = useState(false);
+  const t = useTranslations('MobileNav');
+  const locale = useLocale();
 
   useEffect(() => {
     setMounted(true);
@@ -62,13 +67,17 @@ export default function MobileSidebar({
 
   if (!isOpen) return null;
 
-  const displayCategories = categories && categories.length > 0 ? categories : defaultCategories;
+  const localizedDefaultCategories = defaultCategories.map((c) => ({
+    ...c,
+    name: localizeCategoryName(c.name, c.slug, locale),
+  }));
+  const displayCategories = categories && categories.length > 0 ? categories : localizedDefaultCategories;
 
-  // Filter out Home / Accueil / Início from the rest of the desktop menu so it's not duplicated
+  // Filter out Home / Accueil / Startseite from the rest of the desktop menu so it's not duplicated
   const isHomeLink = (url: string, label: string) => {
     const u = (url || '').trim().toLowerCase();
     const l = (label || '').trim().toLowerCase();
-    return u === '/' || l === 'início' || l === 'inicio' || l === 'accueil' || l === 'home';
+    return u === '/' || l === 'início' || l === 'inicio' || l === 'accueil' || l === 'home' || l === 'startseite';
   };
 
   const otherDesktopLinks = (menuLinks || []).filter(link => !isHomeLink(link.url, link.label));
@@ -125,7 +134,7 @@ export default function MobileSidebar({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer le menu"
+            aria-label={t('close_menu')}
             className="w-9 h-9 flex items-center justify-center text-stone-500 hover:text-stone-900 bg-white hover:bg-stone-200 border border-stone-200 rounded-full transition-colors cursor-pointer"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -144,7 +153,7 @@ export default function MobileSidebar({
             <svg className="w-4 h-4 text-red-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
             </svg>
-            <span className="truncate">Mon compte</span>
+            <span className="truncate">{t('my_account')}</span>
           </Link>
 
           <button
@@ -159,7 +168,7 @@ export default function MobileSidebar({
               <svg className="w-4 h-4 text-red-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
               </svg>
-              <span>Panier</span>
+              <span>{t('cart')}</span>
             </span>
             {mounted && cartStore.getTotalItems() > 0 && (
               <span className="bg-red-600 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full">
@@ -168,6 +177,9 @@ export default function MobileSidebar({
             )}
           </button>
         </div>
+
+        {/* Language Switcher (FR / DE) */}
+        <LanguageSwitcher variant="drawer" onSwitched={onClose} />
 
         {/* Navigation Section */}
         <nav className="p-3.5 flex-1 overflow-y-auto">
@@ -179,7 +191,7 @@ export default function MobileSidebar({
                 onClick={onClose}
                 className="flex items-center justify-between px-3.5 py-2.5 text-sm font-bold text-stone-800 hover:bg-red-50 hover:text-red-600 rounded-xl transition-colors"
               >
-                <span>Accueil</span>
+                <span>{t('home')}</span>
                 <span className="text-stone-400 text-xs">&rarr;</span>
               </Link>
             </li>
@@ -193,7 +205,7 @@ export default function MobileSidebar({
               >
                 <span className="flex items-center gap-2">
                   <span>📂</span>
-                  <span>Catégories de produits</span>
+                  <span>{t('product_categories')}</span>
                 </span>
                 <svg className={`w-4 h-4 text-stone-500 transition-transform duration-200 ${isCategoriesOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
@@ -242,7 +254,7 @@ export default function MobileSidebar({
         {/* Contact & Support Details at the bottom - ONLY DISPLAY WHAT IS DEFINED */}
         {hasAnyContact && (
           <div className="p-4 bg-stone-50 border-t border-stone-200 mt-auto text-xs space-y-2.5">
-            <p className="font-bold text-stone-900 uppercase tracking-wider text-[11px]">Service client</p>
+            <p className="font-bold text-stone-900 uppercase tracking-wider text-[11px]">{t('customer_service')}</p>
 
             {hasPhone && (
               <a href={`tel:${contactPhone.replace(/\s+/g, '')}`} className="flex items-center gap-2 text-stone-600 hover:text-red-600 transition">

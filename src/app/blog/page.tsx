@@ -4,6 +4,7 @@ import BlogSidebar from '@/components/blog/BlogSidebar';
 import { getRecentComments } from '@/actions/blog';
 import { getTranslations, getLocale } from 'next-intl/server';
 import { decodeHtmlEntities } from '@/lib/text';
+import { localizeArticle } from '@/lib/catalogTranslation';
 import Image from "next/image";
 
 export const dynamic = 'force-dynamic';
@@ -17,7 +18,7 @@ export default async function BlogIndexPage({
   const t = await getTranslations('Blog');
   const locale = await getLocale();
   
-  const articles = await prisma.article.findMany({
+  const rawArticles = await prisma.article.findMany({
     where: {
       isPublished: true,
       ...(query ? { title: { contains: query, mode: 'insensitive' } } : {})
@@ -25,13 +26,15 @@ export default async function BlogIndexPage({
     orderBy: { createdAt: 'desc' },
     include: { _count: { select: { comments: { where: { isApproved: true } } } } }
   });
+  const articles = rawArticles.map((a) => localizeArticle(a, locale));
 
-  const recentArticles = await prisma.article.findMany({
+  const rawRecentArticles = await prisma.article.findMany({
     where: { isPublished: true },
     orderBy: { createdAt: 'desc' },
     take: 5,
     select: { id: true, title: true, slug: true }
   });
+  const recentArticles = rawRecentArticles.map((a) => localizeArticle(a, locale));
 
   const recentComments = await getRecentComments(5);
 

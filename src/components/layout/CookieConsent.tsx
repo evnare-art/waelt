@@ -52,7 +52,7 @@ export default function CookieConsent() {
         <button
           type="button"
           onClick={handleDecline}
-          aria-label="Fermer"
+          aria-label={t('close')}
           className="text-stone-400 hover:text-stone-600 p-1 -mr-1 -mt-1 rounded-lg transition-colors"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">

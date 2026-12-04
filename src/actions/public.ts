@@ -2,6 +2,8 @@
 
 import prisma from '@/lib/prisma';
 import { unstable_cache } from 'next/cache';
+import { getLocale } from 'next-intl/server';
+import { localizeProductTitle, localizeProduct } from '@/lib/catalogTranslation';
 
 export const getBestDeals = unstable_cache(
   async () => {
@@ -87,18 +89,26 @@ export async function searchProducts(query: string, categoryId?: string, limit: 
     where.categories = { some: { id: categoryId } };
   }
 
-  return await prisma.product.findMany({
-    where,
-    select: {
-      id: true,
-      title: true,
-      price: true,
-      compareAtPrice: true,
-      images: true,
-      slug: true,
-    },
-    take: safeLimit,
-  });
+  const [rows, locale] = await Promise.all([
+    prisma.product.findMany({
+      where,
+      select: {
+        id: true,
+        title: true,
+        price: true,
+        compareAtPrice: true,
+        images: true,
+        slug: true,
+      },
+      take: safeLimit,
+    }),
+    getLocale(),
+  ]);
+
+  return rows.map((p) => ({
+    ...p,
+    title: localizeProductTitle(p.title, locale),
+  }));
 }
 
 export async function getProductsByIds(ids: string[]) {
@@ -106,23 +116,28 @@ export async function getProductsByIds(ids: string[]) {
   const safeIds = ids.slice(0, 50).filter(id => typeof id === 'string' && UUID_REGEX.test(id));
   if (safeIds.length === 0) return [];
   
-  return await prisma.product.findMany({
-    where: {
-      id: { in: safeIds },
-      isDeleted: false,
-    },
-    include: {
-      categories: true,
-      reviews: {
-        where: { isApproved: true },
-        select: {
-          id: true,
-          rating: true,
-          comment: true,
-          reviewerName: true,
-          createdAt: true,
+  const [rows, locale] = await Promise.all([
+    prisma.product.findMany({
+      where: {
+        id: { in: safeIds },
+        isDeleted: false,
+      },
+      include: {
+        categories: true,
+        reviews: {
+          where: { isApproved: true },
+          select: {
+            id: true,
+            rating: true,
+            comment: true,
+            reviewerName: true,
+            createdAt: true,
+          }
         }
       }
-    }
-  });
+    }),
+    getLocale(),
+  ]);
+
+  return rows.map((p) => localizeProduct(p, locale));
 }

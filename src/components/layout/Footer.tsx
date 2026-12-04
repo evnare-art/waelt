@@ -3,6 +3,8 @@ import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import NewsletterFooterForm from './NewsletterFooterForm';
+import { useTranslations, useLocale } from 'next-intl';
+import { localizeCategoryName } from '@/lib/catalogTranslation';
 
 type FooterProps = {
   supportPhone?: string;
@@ -58,6 +60,8 @@ export default function Footer({
   footerShowPhone = true,
   contactSlug = 'contact'
 }: FooterProps) {
+  const t = useTranslations('Footer');
+  const locale = useLocale();
   // Mobile accordion state for collapsible footer sections on small screens
   const [openSection, setOpenSection] = useState<string | null>(null);
 
@@ -162,19 +166,19 @@ export default function Footer({
                   className="w-full flex md:hidden items-center justify-between font-bold text-sm sm:text-base mb-2 cursor-pointer"
                   style={{ color: footerHeadingColor }}
                 >
-                  <span>Informations &amp; Assistance</span>
+                  <span>{t('info_assistance')}</span>
                   <svg className={`w-4 h-4 transition-transform ${openSection === 'legal' ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                   </svg>
                 </button>
-                <h3 className="hidden md:block font-bold text-base mb-5" style={{ color: footerHeadingColor }}>Informations &amp; Assistance</h3>
+                <h3 className="hidden md:block font-bold text-base mb-5" style={{ color: footerHeadingColor }}>{t('info_assistance')}</h3>
                 <ul className={`space-y-3 text-xs sm:text-sm text-stone-300 ${openSection === 'legal' ? 'block pb-3' : 'hidden md:block'}`}>
-                  <li><Link href="/order-tracking" className="hover:text-red-400 transition">Suivre ma commande</Link></li>
-                  <li><Link href="/politique-de-retour-et-remboursement" className="hover:text-red-400 transition">Politique de retour</Link></li>
-                  <li><Link href="/politique-dexpedition" className="hover:text-red-400 transition">Politique d&rsquo;expédition</Link></li>
-                  <li><Link href="/conditions-generales-de-vente-cgv" className="hover:text-red-400 transition">Conditions générales (CGV)</Link></li>
-                  <li><Link href="/politique-de-confidentialite" className="hover:text-red-400 transition">Politique de confidentialité</Link></li>
-                  <li><Link href={`/${contactSlug}`} className="hover:text-red-400 transition">Contactez-nous</Link></li>
+                  <li><Link href="/order-tracking" className="hover:text-red-400 transition">{t('track_order')}</Link></li>
+                  <li><Link href="/politique-de-retour-et-remboursement" className="hover:text-red-400 transition">{t('return_policy')}</Link></li>
+                  <li><Link href="/politique-dexpedition" className="hover:text-red-400 transition">{t('shipping_policy')}</Link></li>
+                  <li><Link href="/conditions-generales-de-vente-cgv" className="hover:text-red-400 transition">{t('terms')}</Link></li>
+                  <li><Link href="/politique-de-confidentialite" className="hover:text-red-400 transition">{t('privacy')}</Link></li>
+                  <li><Link href={`/${contactSlug}`} className="hover:text-red-400 transition">{t('contact_us')}</Link></li>
                 </ul>
               </div>
 
@@ -186,18 +190,18 @@ export default function Footer({
                   className="w-full flex md:hidden items-center justify-between font-bold text-sm sm:text-base mb-2 cursor-pointer"
                   style={{ color: footerHeadingColor }}
                 >
-                  <span>Mon Compte</span>
+                  <span>{t('my_account')}</span>
                   <svg className={`w-4 h-4 transition-transform ${openSection === 'account' ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                   </svg>
                 </button>
-                <h3 className="hidden md:block font-bold text-base mb-5" style={{ color: footerHeadingColor }}>Mon Compte</h3>
+                <h3 className="hidden md:block font-bold text-base mb-5" style={{ color: footerHeadingColor }}>{t('my_account')}</h3>
                 <ul className={`space-y-3 text-xs sm:text-sm text-stone-300 ${openSection === 'account' ? 'block pb-3' : 'hidden md:block'}`}>
-                  <li><Link href="/account" className="hover:text-red-400 transition">Espace Client</Link></li>
-                  <li><Link href="/cart" className="hover:text-red-400 transition">Voir mon panier</Link></li>
-                  <li><Link href="/account/orders" className="hover:text-red-400 transition">Historique des commandes</Link></li>
-                  <li><Link href="/checkout" className="hover:text-red-400 transition">Passer à la caisse</Link></li>
-                  <li><Link href="/wishlist" className="hover:text-red-400 transition">Liste d&rsquo;envies</Link></li>
+                  <li><Link href="/account" className="hover:text-red-400 transition">{t('client_space')}</Link></li>
+                  <li><Link href="/cart" className="hover:text-red-400 transition">{t('view_cart')}</Link></li>
+                  <li><Link href="/account/orders" className="hover:text-red-400 transition">{t('order_history')}</Link></li>
+                  <li><Link href="/checkout" className="hover:text-red-400 transition">{t('checkout')}</Link></li>
+                  <li><Link href="/wishlist" className="hover:text-red-400 transition">{t('wishlist')}</Link></li>
                 </ul>
               </div>
 
@@ -209,12 +213,12 @@ export default function Footer({
                   className="w-full flex md:hidden items-center justify-between font-bold text-sm sm:text-base mb-2 cursor-pointer"
                   style={{ color: footerHeadingColor }}
                 >
-                  <span>Catégories</span>
+                  <span>{t('categories')}</span>
                   <svg className={`w-4 h-4 transition-transform ${openSection === 'categories' ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                   </svg>
                 </button>
-                <h3 className="hidden md:block font-bold text-base mb-5" style={{ color: footerHeadingColor }}>Catégories</h3>
+                <h3 className="hidden md:block font-bold text-base mb-5" style={{ color: footerHeadingColor }}>{t('categories')}</h3>
                 <ul className={`space-y-3 text-xs sm:text-sm text-stone-300 ${openSection === 'categories' ? 'block pb-3' : 'hidden md:block'}`}>
                   {categories && categories.length > 0 ? (
                     categories.slice(0, 7).map((cat) => (
@@ -227,10 +231,10 @@ export default function Footer({
                   ) : (
                     <>
                       <li><Link href="/product-category/smartphones" className="hover:text-red-400 transition">Smartphones</Link></li>
-                      <li><Link href="/product-category/smartwatches-montres-de-sport" className="hover:text-red-400 transition">Smartwatches &amp; Montres</Link></li>
-                      <li><Link href="/product-category/ordinateur-portable" className="hover:text-red-400 transition">Ordinateurs Portables</Link></li>
+                      <li><Link href="/product-category/smartwatches-montres-de-sport" className="hover:text-red-400 transition">{localizeCategoryName('Smartwatches & Montres de sport', 'smartwatches-montres-de-sport', locale)}</Link></li>
+                      <li><Link href="/product-category/ordinateur-portable" className="hover:text-red-400 transition">{localizeCategoryName('Ordinateurs Portables', 'ordinateur-portable', locale)}</Link></li>
                       <li><Link href="/product-category/macbook" className="hover:text-red-400 transition">MacBook</Link></li>
-                      <li><Link href="/product-category/tablette-2" className="hover:text-red-400 transition">Tablettes</Link></li>
+                      <li><Link href="/product-category/tablette-2" className="hover:text-red-400 transition">{localizeCategoryName('Tablettes', 'tablette-2', locale)}</Link></li>
                     </>
                   )}
                 </ul>
@@ -259,7 +263,7 @@ export default function Footer({
           <div className="bg-white rounded-lg px-2.5 py-1.5 shadow-sm border border-stone-200/80 flex items-center justify-center">
             <Image
               src="/payment-methods-switz.png"
-              alt="Moyens de paiement acceptés : Visa, PayPal, Mastercard, Klarna, SEPA, TWINT"
+              alt={t('payment_alt')}
               width={869}
               height={132}
               className="h-7 sm:h-8 w-auto object-contain"

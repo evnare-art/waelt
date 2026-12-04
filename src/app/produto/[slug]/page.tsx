@@ -5,8 +5,9 @@ import ProductPageClient from '@/components/product/ProductPageClient';
 import Price from '@/components/Price';
 import ProductReviews from '@/components/product/ProductReviews';
 import { createClient } from '@/utils/supabase/server';
-import { getTranslations } from 'next-intl/server';
+import { getTranslations, getLocale } from 'next-intl/server';
 import { safeJsonLd } from '@/lib/security';
+import { localizeProduct, localizeCategoryName, localizeProductTitle } from '@/lib/catalogTranslation';
 
 import { Metadata } from 'next';
 
@@ -18,15 +19,21 @@ import Image from "next/image";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   
-  const product = await getCachedProductBySlug(slug);
+  const [rawProduct, locale, t] = await Promise.all([
+    getCachedProductBySlug(slug),
+    getLocale(),
+    getTranslations('Product'),
+  ]);
   
   const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "WÄLTI SHOP";
 
-  if (!product) {
+  if (!rawProduct) {
     return {
-      title: `Produto não encontrado - ${storeName}`,
+      title: `${t('not_found')} - ${storeName}`,
     };
   }
+
+  const product = localizeProduct(rawProduct, locale);
 
   return {
     title: product.metaTitle ? product.metaTitle : `${product.title} | ${storeName}`,
@@ -40,35 +47,54 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   
-  const product = await getCachedProductBySlug(slug);
+  const rawProduct = await getCachedProductBySlug(slug);
 
-  if (!product) {
+  if (!rawProduct) {
     return notFound();
   }
 
   // SEO Fallback: If URL slug differs from canonical product slug (e.g. without numeric suffix), 301/308 redirect
-  if (slug !== product.slug) {
-    permanentRedirect(`/produto/${product.slug}`);
+  if (slug !== rawProduct.slug) {
+    permanentRedirect(`/produto/${rawProduct.slug}`);
   }
 
-  const t = await getTranslations('Product');
+  const [t, locale] = await Promise.all([
+    getTranslations('Product'),
+    getLocale(),
+  ]);
+
+  const product = localizeProduct(rawProduct, locale);
 
   const settingsMap = await getCachedSettings();
   const enableBuyNow = settingsMap.ENABLE_BUY_NOW_BUTTON === 'true';
+  const pickShippingLine = (val: string | undefined, fallback: string) => {
+    if (!val || locale === 'de' || /Portugal|continental|plataforma|Devolu/i.test(val)) {
+      return fallback;
+    }
+    return val;
+  };
   const shippingInfo = [
-    settingsMap.SHIPPING_INFO_1 || '3-5 dias úteis em Portugal Continental',
-    settingsMap.SHIPPING_INFO_2 || '5-7 dias úteis para envios internacionais',
-    settingsMap.SHIPPING_INFO_3 || 'Descarga por plataforma elevatória incluída',
-    settingsMap.SHIPPING_INFO_4 || 'Devolução legal até 14 dias',
+    pickShippingLine(settingsMap.SHIPPING_INFO_1, t('shipping_1')),
+    pickShippingLine(settingsMap.SHIPPING_INFO_2, t('shipping_2')),
+    pickShippingLine(settingsMap.SHIPPING_INFO_3, t('shipping_3')),
+    pickShippingLine(settingsMap.SHIPPING_INFO_4, t('shipping_4')),
   ];
 
   // Related products (same category)
   const categoryIds = (product as any).categories?.map((c: any) => c.id) || [];
-  const relatedProducts = await getCachedRelatedProducts(categoryIds, product.id);
+  const rawRelatedProducts = await getCachedRelatedProducts(categoryIds, product.id);
+  const relatedProducts = rawRelatedProducts.map((rp: any) => ({
+    ...rp,
+    title: localizeProductTitle(rp.title, locale),
+    categories: (rp.categories || []).map((c: any) => ({
+      ...c,
+      name: localizeCategoryName(c.name, c.slug, locale),
+    })),
+  }));
 
-  // Lowest shipping rate for PT (default)
+  // Lowest shipping rate for CH / DE (default)
   const ptZone = await prisma.shippingZone.findFirst({
-    where: { name: { in: ['PT', 'Portugal', 'DE'] }, isActive: true },
+    where: { name: { in: ['SUISSE', 'CH', 'Suisse', 'ALLEMAGNE', 'DE'] }, isActive: true },
     include: { methods: { where: { isActive: true }, orderBy: { rate: 'asc' } } }
   });
   const lowestShippingRate = ptZone?.methods?.[0]?.rate ?? 0;
@@ -161,7 +187,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       },
       author: {
         '@type': 'Person',
-        name: r.reviewerName || 'Cliente',
+        name: r.reviewerName || t('default_customer'),
       },
       reviewBody: r.comment || '',
       datePublished: r.createdAt ? new Date(r.createdAt).toISOString().split('T')[0] : undefined,
@@ -199,7 +225,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                 {
                   '@type': 'ListItem',
                   position: 1,
-                  name: 'Início',
+                  name: t('home'),
                   item: SITE_URL,
                 },
                 ...(primaryCat ? [{
@@ -254,7 +280,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                 sold: t('sold'),
                 customer_reviews: t('customer_reviews', { count: (product as any).reviews?.length || 0 }),
                 uncategorized: t('uncategorized'),
-                brand: t('brand')
+                brand: t('brand'),
+                gtin_label: t('gtin_label')
               }}
             />
           </div>

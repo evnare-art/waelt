@@ -4,6 +4,7 @@ import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import Price from '@/components/Price';
+import { useCurrency } from '@/components/CurrencyProvider';
 
 interface Category {
   id: string;
@@ -36,6 +37,8 @@ export default function ShopFilters({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const t = useTranslations('Shop');
+  const { options } = useCurrency();
+  const currencySymbol = options.currencySymbol || 'CHF';
 
   // Detect category from URL path if on /product-category/[slug]
   const pathCategorySlug = pathname.includes('/product-category/')
@@ -347,7 +350,7 @@ export default function ShopFilters({
           <div className="flex-1">
             <label className="text-[11px] text-gray-500 block mb-1">{t('min_price')}</label>
             <div className="relative">
-              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs">€</span>
+              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-[10px] font-semibold">{currencySymbol}</span>
               <input
                 type="number"
                 min={globalMinPrice}
@@ -362,7 +365,7 @@ export default function ShopFilters({
                 }}
                 onKeyDown={handlePriceKeyDown}
                 placeholder={globalMinPrice.toString()}
-                className="w-full pl-6 pr-2 py-1.5 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
+                className="w-full pl-10 pr-2 py-1.5 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
               />
             </div>
           </div>
@@ -370,7 +373,7 @@ export default function ShopFilters({
           <div className="flex-1">
             <label className="text-[11px] text-gray-500 block mb-1">{t('max_price')}</label>
             <div className="relative">
-              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs">€</span>
+              <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-[10px] font-semibold">{currencySymbol}</span>
               <input
                 type="number"
                 min={sliderMin}
@@ -385,7 +388,7 @@ export default function ShopFilters({
                 }}
                 onKeyDown={handlePriceKeyDown}
                 placeholder={globalMaxPrice.toString()}
-                className="w-full pl-6 pr-2 py-1.5 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
+                className="w-full pl-10 pr-2 py-1.5 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
               />
             </div>
           </div>

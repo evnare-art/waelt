@@ -6,6 +6,7 @@ import Image from 'next/image';
 import WelcomeCouponBanner, {
   WelcomeCouponConfig,
 } from '@/components/home/WelcomeCouponBanner';
+import { useTranslations, useLocale } from 'next-intl';
 
 export interface WaeltPromoBentoConfig extends WelcomeCouponConfig {
   watchImage?: string;
@@ -26,28 +27,34 @@ interface WaeltPromoBentoProps {
 }
 
 export default function WaeltPromoBento({ config }: WaeltPromoBentoProps) {
+  const t = useTranslations('Home.promo_bento');
+  const isDe = useLocale() === 'de';
+  const pickText = (val: string | undefined, frDefault: string, translated: string) => {
+    if (!val || (isDe && val.trim() === frDefault.trim())) return translated;
+    return val;
+  };
+
   const accentColor = config?.accentColor || '#e11d48';
 
   const watchImage = config?.watchImage || '/promo-smartwatch.png';
-  const watchBadge = config?.watchBadge ?? 'AUX PRIX JUSTES !';
+  const watchBadge = pickText(config?.watchBadge, 'AUX PRIX JUSTES !', t('watch_badge'));
   const watchLink =
     config?.watchLink || '/product-category/smartwatches-montres-de-sport';
 
   const laptopImage = config?.laptopImage || '/promo-laptops.png';
-  const laptopSubtitle = config?.laptopSubtitle ?? 'MACBOOK & NOTEBOOK';
-  const laptopBadge = config?.laptopBadge ?? 'À PRIX CASSÉS';
+  const laptopSubtitle = pickText(config?.laptopSubtitle, 'MACBOOK & NOTEBOOK', t('laptop_subtitle'));
+  const laptopBadge = pickText(config?.laptopBadge, 'À PRIX CASSÉS', t('laptop_badge'));
   const laptopLink =
     config?.laptopLink || '/product-category/ordinateur-portable';
 
   const phoneImage = config?.phoneImage || '/promo-smartphones.png';
-  const phoneSubtitle =
-    config?.phoneSubtitle ?? 'PROFITEZ DES MEILLEURES OFFRES';
-  const phoneBadge = config?.phoneBadge ?? "JUSQU'À 30% DE RÉDUCTION";
+  const phoneSubtitle = pickText(config?.phoneSubtitle, 'PROFITEZ DES MEILLEURES OFFRES', t('phone_subtitle'));
+  const phoneBadge = pickText(config?.phoneBadge, "JUSQU'À 30% DE RÉDUCTION", t('phone_badge'));
   const phoneLink = config?.phoneLink || '/product-category/smartphones';
 
   return (
     <section
-      aria-label="Offres par univers et code promo"
+      aria-label={t('aria_label')}
       className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-6 sm:py-8"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
@@ -60,7 +67,7 @@ export default function WaeltPromoBento({ config }: WaeltPromoBentoProps) {
           >
             <Image
               src={watchImage}
-              alt="Smartwatch — Aux prix justes"
+              alt={t('watch_alt')}
               fill
               sizes="(max-width: 1024px) 100vw, 25vw"
               unoptimized={watchImage.startsWith('http')}
@@ -84,12 +91,12 @@ export default function WaeltPromoBento({ config }: WaeltPromoBentoProps) {
             {/* Card 2: Ordinateurs Portables */}
             <Link
               href={laptopLink}
-              aria-label={`Ordinateurs portables — ${laptopSubtitle} ${laptopBadge}`}
+              aria-label={t('laptop_alt')}
               className="group relative block rounded-2xl overflow-hidden border border-stone-200/90 bg-[#f6f6f7] aspect-[460/251] w-full shadow-xs hover:shadow-xl hover:border-[#e11d48]/50 transition-all duration-300"
             >
               <Image
                 src={laptopImage}
-                alt="Ordinateurs Portables — MacBook & Notebook"
+                alt={t('laptop_alt')}
                 fill
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 37vw"
                 unoptimized={laptopImage.startsWith('http')}
@@ -118,12 +125,12 @@ export default function WaeltPromoBento({ config }: WaeltPromoBentoProps) {
             {/* Card 3: Smartphones */}
             <Link
               href={phoneLink}
-              aria-label={`Smartphones — ${phoneSubtitle} ${phoneBadge}`}
+              aria-label={t('phone_alt')}
               className="group relative block rounded-2xl overflow-hidden border border-stone-200/90 bg-[#eaeaea] aspect-[460/251] w-full shadow-xs hover:shadow-xl hover:border-[#e11d48]/50 transition-all duration-300"
             >
               <Image
                 src={phoneImage}
-                alt="Smartphones — Jusqu'à 30% de réduction"
+                alt={t('phone_alt')}
                 fill
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 37vw"
                 unoptimized={phoneImage.startsWith('http')}

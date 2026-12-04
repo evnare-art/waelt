@@ -9,18 +9,20 @@ import { SITE_URL } from '@/lib/site';
 import { getCategoryByPathSegments, getCategoryCanonicalPath } from '@/lib/categories';
 import { decodeHtmlEntities } from '@/lib/text';
 import { Metadata } from 'next';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { localizeCategoryName, localizePageTitle } from '@/lib/catalogTranslation';
 
 export const dynamic = 'force-dynamic';
 
-const LEGAL_NAV = [
-  { slug: 'politique-de-retour-et-remboursement', label: 'Retours & Remboursement', icon: '🔄' },
-  { slug: 'conditions-generales-de-vente-cgv', label: 'Conditions Générales (CGV)', icon: '📜' },
-  { slug: 'politique-de-confidentialite', label: 'Confidentialité', icon: '🔒' },
-  { slug: 'politique-dexpedition', label: 'Expédition & Livraison', icon: '🚚' },
-  { slug: 'politique-de-garantie', label: 'Garantie', icon: '🛡️' },
-  { slug: 'politique-de-facturation', label: 'Facturation', icon: '🧾' },
-  { slug: 'mentions-legales', label: 'Mentions légales', icon: '⚖️' },
-];
+const LEGAL_NAV_SPECS = [
+  { slug: 'politique-de-retour-et-remboursement', key: 'nav_returns', icon: '🔄' },
+  { slug: 'conditions-generales-de-vente-cgv', key: 'nav_cgv', icon: '📜' },
+  { slug: 'politique-de-confidentialite', key: 'nav_privacy', icon: '🔒' },
+  { slug: 'politique-dexpedition', key: 'nav_shipping', icon: '🚚' },
+  { slug: 'politique-de-garantie', key: 'nav_warranty', icon: '🛡️' },
+  { slug: 'politique-de-facturation', key: 'nav_billing', icon: '🧾' },
+  { slug: 'mentions-legales', key: 'nav_legal_notice', icon: '⚖️' },
+] as const;
 
 export async function generateMetadata({
   params,
@@ -30,9 +32,10 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const storeName = process.env.NEXT_PUBLIC_STORE_NAME || 'WÄLTI SHOP';
+  const [locale, t] = await Promise.all([getLocale(), getTranslations('LegalPages')]);
 
   if (!slug || slug.length === 0) {
-    return { title: `Page introuvable - ${storeName}` };
+    return { title: `${t('page_not_found')} - ${storeName}` };
   }
 
   // 1. Single-segment: Check Contact and CMS Pages first
@@ -41,15 +44,17 @@ export async function generateMetadata({
 
     const contactSettings = await getContactSettings();
     if (singleSlug === contactSettings.slug) {
-      return { title: decodeHtmlEntities(contactSettings.title) };
+      return { title: locale === 'de' ? 'Kontakt' : decodeHtmlEntities(contactSettings.title) };
     }
 
     const { data: page } = await getPageBySlug(singleSlug);
     if (page && page.isPublished) {
-      const cleanTitle = decodeHtmlEntities(page.metaTitle || page.title);
+      const cleanTitle = page.metaTitle && locale !== 'de'
+        ? decodeHtmlEntities(page.metaTitle)
+        : localizePageTitle(page.slug, page.title, locale);
       const cleanDesc = page.metaDescription ? decodeHtmlEntities(page.metaDescription) : undefined;
       return {
-        title: page.metaTitle ? cleanTitle : `${cleanTitle} - ${storeName}`,
+        title: page.metaTitle && locale !== 'de' ? cleanTitle : `${cleanTitle} - ${storeName}`,
         description: cleanDesc,
         keywords: page.metaKeywords || undefined,
         openGraph: {
@@ -67,20 +72,20 @@ export async function generateMetadata({
   const category = await getCategoryByPathSegments(slug);
   if (category) {
     const canonicalPath = await getCategoryCanonicalPath(category);
+    const catName = localizeCategoryName(category.name, category.slug, locale);
+    const metaDesc =
+      (locale !== 'de' && category.metaDescription) ||
+      t('category_meta_desc', { category: catName, storeName });
     return {
-      title: category.metaTitle ? category.metaTitle : `${category.name} | ${storeName}`,
-      description:
-        category.metaDescription ||
-        `Découvrez notre sélection ${category.name} aux meilleurs prix et livraison rapide sur ${storeName}.`,
+      title: category.metaTitle && locale !== 'de' ? category.metaTitle : `${catName} | ${storeName}`,
+      description: metaDesc,
       keywords: category.metaKeywords || undefined,
       alternates: {
         canonical: canonicalPath,
       },
       openGraph: {
-        title: category.metaTitle || `${category.name} | ${storeName}`,
-        description:
-          category.metaDescription ||
-          `Découvrez notre sélection ${category.name} sur ${storeName}.`,
+        title: (locale !== 'de' && category.metaTitle) || `${catName} | ${storeName}`,
+        description: metaDesc,
         url: `${SITE_URL}${canonicalPath}`,
         siteName: storeName,
         type: 'website',
@@ -89,7 +94,7 @@ export async function generateMetadata({
   }
 
   return {
-    title: `Page introuvable - ${storeName}`,
+    title: `${t('page_not_found')} - ${storeName}`,
   };
 }
 
@@ -116,11 +121,12 @@ export default async function CatchAllPage({
 
     const { data: page, success } = await getPageBySlug(singleSlug);
     if (success && page && page.isPublished) {
+      const [locale, t] = await Promise.all([getLocale(), getTranslations('LegalPages')]);
       const currentSlug = singleSlug;
-      const cleanPageTitle = decodeHtmlEntities(page.title);
+      const cleanPageTitle = localizePageTitle(page.slug, page.title, locale);
 
       const isLegalSlug =
-        LEGAL_NAV.some(
+        LEGAL_NAV_SPECS.some(
           (item) =>
             item.slug === currentSlug ||
             (currentSlug.startsWith('politica-de-') &&
@@ -147,12 +153,12 @@ export default async function CatchAllPage({
             {/* Breadcrumbs */}
             <nav className="flex items-center gap-2 text-xs text-stone-500 mb-6 font-medium overflow-x-auto whitespace-nowrap">
               <Link href="/" className="hover:text-red-600 transition-colors">
-                Accueil
+                {t('home')}
               </Link>
               <span>/</span>
               {isLegalSlug && (
                 <>
-                  <span className="text-stone-600">Informations Légales</span>
+                  <span className="text-stone-600">{t('legal_info')}</span>
                   <span>/</span>
                 </>
               )}
@@ -167,15 +173,15 @@ export default async function CatchAllPage({
                   <span>{isLegalSlug ? '⚖️' : '📄'}</span>
                   <span>
                     {isLegalSlug
-                      ? 'Conditions Officielles & Transparence WÄLTI SHOP'
-                      : 'Informations Officielles'}
+                      ? t('official_badge_legal')
+                      : t('official_badge_info')}
                   </span>
                 </div>
                 <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight mb-3">
                   {cleanPageTitle}
                 </h1>
                 <p className="text-stone-300 text-xs sm:text-sm leading-relaxed">
-                  WÄLTI SHOP • Steinstrasse 52, 8106 Adlikon b. Regensdorf • Commandes sécurisées avec suivi et livraison rapide en Suisse &amp; Europe.
+                  {t('hero_subtitle')}
                 </p>
               </div>
             </div>
@@ -184,7 +190,7 @@ export default async function CatchAllPage({
             {isLegalSlug && (
               <div className="mb-8">
                 <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-                  {LEGAL_NAV.map((item) => {
+                  {LEGAL_NAV_SPECS.map((item) => {
                     const isActive =
                       currentSlug === item.slug ||
                       ((currentSlug === 'devolucoes' ||
@@ -218,7 +224,7 @@ export default async function CatchAllPage({
                         }`}
                       >
                         <span className="text-sm sm:text-base">{item.icon}</span>
-                        <span>{item.label}</span>
+                        <span>{t(item.key)}</span>
                       </Link>
                     );
                   })}
@@ -242,13 +248,13 @@ export default async function CatchAllPage({
             <div className="bg-gradient-to-r from-stone-900 via-stone-900 to-stone-950 rounded-3xl p-6 sm:p-8 text-white border border-stone-800 shadow-xl flex flex-col lg:flex-row items-center justify-between gap-6">
               <div className="space-y-2 text-center lg:text-left flex-1">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-red-400">
-                  <span>💬</span> Service Client &amp; Facturation
+                  <span>💬</span> {t('support_eyebrow')}
                 </span>
                 <h3 className="text-xl sm:text-2xl font-bold text-white">
-                  Des questions sur les retours, garanties ou factures ?
+                  {t('support_title')}
                 </h3>
                 <p className="text-stone-300 text-xs sm:text-sm max-w-2xl leading-relaxed">
-                  Notre équipe WÄLTI SHOP est à votre écoute pour répondre rapidement à toutes vos questions concernant vos commandes.
+                  {t('support_desc')}
                 </p>
               </div>
 
@@ -260,7 +266,7 @@ export default async function CatchAllPage({
                   <svg className="w-4 h-4 shrink-0 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                   </svg>
-                  <span>Envoyer un e-mail</span>
+                  <span>{t('send_email')}</span>
                 </a>
                 <Link
                   href={`/${contactSettings.slug}`}
@@ -269,7 +275,7 @@ export default async function CatchAllPage({
                   <svg className="w-4 h-4 shrink-0 text-stone-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
                   </svg>
-                  <span>Page de contact</span>
+                  <span>{t('contact_page')}</span>
                 </Link>
               </div>
             </div>
@@ -277,14 +283,14 @@ export default async function CatchAllPage({
             {/* Bottom Legal Bar */}
             <div className="mt-8 pt-6 border-t border-stone-200/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500 text-center sm:text-left">
               <div>
-                <span>© {new Date().getFullYear()} WÄLTI SHOP. Tous droits réservés.</span>
+                <span>{t('copyright', { year: new Date().getFullYear() })}</span>
               </div>
               <div className="flex items-center gap-4">
                 <Link
                   href="/mentions-legales"
                   className="inline-flex items-center gap-1.5 text-stone-700 hover:text-red-600 font-semibold transition-colors"
                 >
-                  <span>Mentions légales</span>
+                  <span>{t('legal_notice_link')}</span>
                 </Link>
               </div>
             </div>

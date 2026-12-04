@@ -1,14 +1,18 @@
 import prisma from '@/lib/prisma';
 import Link from 'next/link';
-import { getTranslations } from 'next-intl/server';
+import { getTranslations, getLocale } from 'next-intl/server';
 import ProductCard from '@/components/shop/ProductCard';
+import { localizeProduct } from '@/lib/catalogTranslation';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HotProductsPage() {
-  const t = await getTranslations('HotProducts');
+  const [t, locale] = await Promise.all([
+    getTranslations('HotProducts'),
+    getLocale(),
+  ]);
 
-  const products = await prisma.product.findMany({
+  const rawProducts = await prisma.product.findMany({
     include: { categories: true, reviews: { select: { rating: true } } },
     orderBy: {
       orderItems: {
@@ -17,6 +21,7 @@ export default async function HotProductsPage() {
     },
     take: 40 // Fetch hot products
   });
+  const products = rawProducts.map((p) => localizeProduct(p, locale));
 
   return (
     <div className="bg-gray-50 min-h-screen py-8 font-sans">

@@ -3,16 +3,18 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { submitNewsletter } from '@/actions/contact';
+import { useTranslations } from 'next-intl';
 
 interface Props {
   placeholder?: string;
 }
 
-export default function NewsletterFooterForm({ placeholder = 'Votre adresse e-mail...' }: Props) {
+export default function NewsletterFooterForm({ placeholder }: Props) {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
+  const t = useTranslations('Footer');
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -39,7 +41,7 @@ export default function NewsletterFooterForm({ placeholder = 'Votre adresse e-ma
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder={placeholder}
+          placeholder={placeholder || t('default_newsletter_placeholder')}
           required
           disabled={isPending}
           className="flex-grow px-4 py-3 rounded-l-md bg-gray-50 text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#e11d48]/40 disabled:opacity-60"
@@ -48,7 +50,7 @@ export default function NewsletterFooterForm({ placeholder = 'Votre adresse e-ma
           type="submit"
           disabled={isPending}
           className="bg-[#e11d48] hover:bg-rose-700 text-white px-4 py-3 rounded-r-md transition-colors flex items-center justify-center disabled:opacity-60 cursor-pointer"
-          aria-label="S'inscrire à la newsletter"
+          aria-label={t('newsletter_submit_aria')}
         >
           {isPending ? (
             <svg className="w-5 h-5 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">

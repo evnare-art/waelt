@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useCurrency } from '@/components/CurrencyProvider';
+import { useTranslations } from 'next-intl';
 
 export type TechTabBucket = 'smartphones' | 'smartwatches' | 'laptops' | 'tablets';
 
@@ -89,6 +90,7 @@ export default function ProductCarouselCard({
   onAddToCart,
 }: ProductCarouselCardProps) {
   const { formatPrice } = useCurrency();
+  const t = useTranslations('Home.carousel_card');
 
   return (
     <div className="w-[84vw] max-w-[320px] sm:max-w-none sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] shrink-0 snap-start bg-white rounded-2xl border border-stone-200 hover:border-[#e11d48] hover:shadow-xl hover:-translate-y-1 transition-all duration-300 p-3.5 sm:p-4 flex flex-col justify-between group">
@@ -103,7 +105,7 @@ export default function ProductCarouselCard({
               </span>
             ) : null}
             <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 font-semibold text-[10px] rounded border border-emerald-200 shadow-xs">
-              En stock
+              {t('in_stock')}
             </span>
           </div>
 
@@ -117,8 +119,8 @@ export default function ProductCarouselCard({
                   ? 'bg-[#e11d48] text-white shadow-rose-500/30 ring-2 ring-rose-300'
                   : 'bg-white/95 text-stone-700 hover:bg-[#e11d48] hover:text-white border border-stone-200/80 hover:border-[#e11d48]'
               }`}
-              title={isWishlisted ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-              aria-label={isWishlisted ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+              title={isWishlisted ? t('remove_wishlist') : t('add_wishlist')}
+              aria-label={isWishlisted ? t('remove_wishlist') : t('add_wishlist')}
             >
               <svg
                 className="w-4 h-4"
@@ -139,8 +141,8 @@ export default function ProductCarouselCard({
               type="button"
               onClick={(e) => onOpenQuickView(e, product)}
               className="w-8 h-8 rounded-full bg-white/95 text-stone-700 hover:bg-[#e11d48] hover:text-white border border-stone-200/80 hover:border-[#e11d48] flex items-center justify-center transition-all shadow-md cursor-pointer"
-              title="Aperçu rapide"
-              aria-label="Aperçu rapide"
+              title={t('quick_view')}
+              aria-label={t('quick_view')}
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -219,7 +221,7 @@ export default function ProductCarouselCard({
           type="button"
           onClick={() => onAddToCart(product)}
           className="px-3.5 py-2 bg-stone-900 hover:bg-[#e11d48] text-white rounded-xl text-xs font-bold transition-all shadow-xs active:scale-95 cursor-pointer flex items-center gap-1.5 shrink-0"
-          title={`Ajouter ${product.title} au panier`}
+          title={t('add_title', { title: product.title })}
         >
           <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
@@ -229,7 +231,7 @@ export default function ProductCarouselCard({
               d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"
             />
           </svg>
-          <span>Ajouter</span>
+          <span>{t('add')}</span>
         </button>
       </div>
     </div>

@@ -4,7 +4,8 @@ import ShopFilters from '@/components/shop/ShopFilters';
 import ShopSort from '@/components/shop/ShopSort';
 import ShopPagination from '@/components/shop/ShopPagination';
 import Link from 'next/link';
-import { getTranslations } from 'next-intl/server';
+import { getTranslations, getLocale } from 'next-intl/server';
+import { localizeProduct, localizeCategoryName } from '@/lib/catalogTranslation';
 
 const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "WÄLTI SHOP";
 
@@ -17,6 +18,7 @@ export async function generateMetadata({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
   const params = await searchParams;
+  const locale = await getLocale();
   const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "WÄLTI SHOP";
   
   // Extract category
@@ -35,9 +37,14 @@ export async function generateMetadata({
     });
     
     if (category) {
+      const catName = localizeCategoryName(category.name, category.slug, locale);
+      const fallbackCatDesc =
+        locale === 'de'
+          ? `Kaufen Sie ${catName} günstig online bei ${storeName}.`
+          : `Découvrez notre sélection ${catName} aux meilleurs prix sur ${storeName}.`;
       return {
-        title: category.metaTitle ? category.metaTitle : `${category.name} | ${storeName}`,
-        description: category.metaDescription || `Kaufen Sie ${category.name} günstig online bei ${storeName}.`,
+        title: category.metaTitle ? category.metaTitle : `${catName} | ${storeName}`,
+        description: category.metaDescription || fallbackCatDesc,
         alternates: {
           canonical: `/shop?category=${category.slug}`,
         },
@@ -46,8 +53,11 @@ export async function generateMetadata({
   }
 
   return {
-    title: `Shop | ${storeName}`,
-    description: 'Entdecken Sie unser großes Sortiment an Kaminöfen, Pelletöfen, Brennholz und Holzbriketts.',
+    title: `${locale === 'de' ? 'Shop' : 'Boutique'} | ${storeName}`,
+    description:
+      locale === 'de'
+        ? 'Entdecken Sie unser großes Sortiment an Smartphones, Smartwatches, Laptops und Tablets bei WÄLTI SHOP.'
+        : 'Découvrez notre vaste catalogue de smartphones, montres connectées, ordinateurs portables et tablettes sur WÄLTI SHOP.',
     alternates: {
       canonical: '/shop',
     },
@@ -60,7 +70,10 @@ export default async function ShopPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
   const params = await searchParams;
-  const t = await getTranslations('Shop');
+  const [t, locale] = await Promise.all([
+    getTranslations('Shop'),
+    getLocale(),
+  ]);
   
   // Extract query params
   const categoryParams = params.category;
@@ -200,7 +213,9 @@ export default async function ShopPage({
   const endIndex = Math.min(startIndex + limit, totalResults);
   
   // Paginate in memory (since we might have filtered in memory)
-  const paginatedProducts = filteredProducts.slice(startIndex, startIndex + limit);
+  const paginatedProducts = filteredProducts
+    .slice(startIndex, startIndex + limit)
+    .map((p) => localizeProduct(p, locale));
 
   const currentRange = `${totalResults > 0 ? startIndex + 1 : 0}-${endIndex}`;
 
@@ -208,7 +223,7 @@ export default async function ShopPage({
     .filter(c => c.slug !== null)
     .map(c => ({
       id: c.id,
-      name: c.name,
+      name: localizeCategoryName(c.name, c.slug, locale),
       slug: c.slug as string,
       _count: c._count
     }));
@@ -228,7 +243,7 @@ export default async function ShopPage({
     const rawCat = categories[0];
     const selectedCategory = allCategories.find(c => c.slug === rawCat || (isUuid(rawCat) && c.id === rawCat));
     if (selectedCategory) {
-      pageTitle = selectedCategory.name;
+      pageTitle = localizeCategoryName(selectedCategory.name, selectedCategory.slug, locale);
     }
   }
 

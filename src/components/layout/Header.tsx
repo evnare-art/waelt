@@ -15,9 +15,11 @@ import MobileBottomNav from '@/components/layout/MobileBottomNav';
 const MobileSidebar = dynamic(() => import('@/components/layout/MobileSidebar'), { ssr: false });
 const MobileSearchOverlay = dynamic(() => import('@/components/layout/MobileSearchOverlay'), { ssr: false });
 const NotificationBell = dynamic(() => import('@/components/layout/NotificationBell'), { ssr: false });
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import Price from '@/components/Price';
 import { getUserRole } from '@/actions/auth';
+import LanguageSwitcher from '@/components/layout/LanguageSwitcher';
+import { localizeCategoryName } from '@/lib/catalogTranslation';
 
 type HeaderProps = {
   announcement?: string;
@@ -112,6 +114,7 @@ export default function Header({
   }, []);
   
   const t = useTranslations('Header');
+  const locale = useLocale();
 
   // Search state
   const [searchQuery, setSearchQuery] = useState('');
@@ -245,14 +248,14 @@ export default function Header({
         <div className="flex items-center space-x-2">
           <span>{announcement || ''}</span>
         </div>
-        <div className="flex items-center space-x-6 text-xs">
+        <div className="flex items-center space-x-5 text-xs">
           {topBarLinks && topBarLinks.length > 0 && (
             <div className="hidden lg:flex items-center space-x-5">
               {topBarLinks
                 .filter(link => !link.label.toLowerCase().includes('store') && !link.url.includes('store-locator'))
                 .map(link => {
-                  if (link.label.toLowerCase().includes('order') || link.label.toLowerCase().includes('track') || link.label.toLowerCase().includes('rastrear') || link.url.includes('order-tracking')) {
-                    return { ...link, label: 'Suivre ma commande' };
+                  if (link.label.toLowerCase().includes('order') || link.label.toLowerCase().includes('track') || link.label.toLowerCase().includes('rastrear') || link.label.toLowerCase().includes('suivre') || link.label.toLowerCase().includes('bestellung') || link.url.includes('order-tracking')) {
+                    return { ...link, label: t('track_order') };
                   }
                   return link;
                 })
@@ -268,6 +271,7 @@ export default function Header({
                 ))}
             </div>
           )}
+          <LanguageSwitcher variant="topbar" />
         </div>
       </div>
 
@@ -395,8 +399,8 @@ export default function Header({
               }
             }}
             className="hidden sm:flex items-center justify-center w-11 h-11 rounded-md border border-gray-200 text-gray-700 hover:text-gray-900 hover:border-gray-300 transition"
-            title="Account"
-            aria-label="Account"
+            title={t('account_label')}
+            aria-label={t('account_label')}
           >
             <svg className="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -407,8 +411,8 @@ export default function Header({
           <button 
             onClick={() => wishlistStore.setIsOpen(true)}
             className="hidden sm:flex items-center justify-center w-11 h-11 rounded-md border border-gray-200 text-gray-700 hover:text-gray-900 hover:border-gray-300 transition relative"
-            title="Wishlist"
-            aria-label="Wishlist"
+            title={t('wishlist_label')}
+            aria-label={t('wishlist_label')}
           >
             <svg className="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
@@ -469,6 +473,9 @@ export default function Header({
             </div>
           </div>
 
+          {/* Mobile Compact FR/DE Switcher */}
+          <LanguageSwitcher variant="compact" />
+
           {/* Mobile menu toggle */}
           <button 
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -494,7 +501,7 @@ export default function Header({
               <svg className="w-5 h-5 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M4 6h16M4 12h16M4 18h16" />
               </svg>
-              <span>CATÉGORIES</span>
+              <span>{t('categories_btn')}</span>
               <svg className={`w-3.5 h-3.5 ml-1 transition-transform duration-200 ${isBottomCategoryOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M19 9l-7 7-7-7" />
               </svg>
@@ -519,10 +526,10 @@ export default function Header({
                   [
                     { name: 'Smartphones', slug: 'smartphones', icon: '📱' },
                     { name: 'Smartwatches', slug: 'smartwatches-montres-de-sport', icon: '⌚' },
-                    { name: 'Ordinateurs Portables', slug: 'ordinateur-portable', icon: '💻' },
+                    { name: localizeCategoryName('Ordinateurs Portables', 'ordinateur-portable', locale), slug: 'ordinateur-portable', icon: '💻' },
                     { name: 'MacBook', slug: 'macbook', icon: '🖥️' },
-                    { name: 'Tablettes', slug: 'tablette-2', icon: '📲' },
-                    { name: 'Smartphone Gaming', slug: 'smartphone-gaming', icon: '🎮' },
+                    { name: localizeCategoryName('Tablettes', 'tablette-2', locale), slug: 'tablette-2', icon: '📲' },
+                    { name: localizeCategoryName('Smartphone Gaming', 'smartphone-gaming', locale), slug: 'smartphone-gaming', icon: '🎮' },
                   ].map((cat, idx) => (
                     <Link
                       key={idx}
@@ -558,19 +565,19 @@ export default function Header({
             ) : (
               <>
                 <Link href="/" className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
-                  <span>ACCUEIL</span>
+                  <span>{t('nav_home')}</span>
                 </Link>
                 <Link href="/shop" className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
-                  <span>BOUTIQUE</span>
+                  <span>{t('nav_shop')}</span>
                 </Link>
                 <Link href="/politique-de-retour-et-remboursement" className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
-                  <span>RETOUR &amp; REMBOURSEMENT</span>
+                  <span>{t('nav_returns')}</span>
                 </Link>
                 <Link href="/politique-dexpedition" className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
-                  <span>EXPÉDITION</span>
+                  <span>{t('nav_shipping')}</span>
                 </Link>
                 <Link href="/contact" className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
-                  <span>CONTACT</span>
+                  <span>{t('nav_contact')}</span>
                 </Link>
               </>
             )}

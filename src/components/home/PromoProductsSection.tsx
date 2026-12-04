@@ -6,6 +6,7 @@ import { useCartStore } from '@/store/cartStore';
 import { useWishlistStore } from '@/store/wishlistStore';
 import QuickViewModal from '@/components/product/QuickViewModal';
 import ProductCarouselCard, { ProductItem } from '@/components/home/ProductCarouselCard';
+import { useTranslations } from 'next-intl';
 
 interface PromoProductsSectionProps {
   initialProducts?: ProductItem[];
@@ -22,6 +23,7 @@ export default function PromoProductsSection({
   const wishlistStore = useWishlistStore();
   const [quickViewProduct, setQuickViewProduct] = useState<any | null>(null);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
+  const t = useTranslations('Home.promo_section');
 
   const products = initialProducts;
 
@@ -98,7 +100,7 @@ export default function PromoProductsSection({
     });
     cartStore.setIsOpen(true);
 
-    setToastMessage(`✓ ${product.title} ajouté au panier !`);
+    setToastMessage(t('added_toast', { title: product.title }));
     setTimeout(() => {
       setToastMessage(null);
     }, 3500);
@@ -109,7 +111,7 @@ export default function PromoProductsSection({
   return (
     <section
       id="promotions"
-      aria-label="Articles en promotion"
+      aria-label={t('aria_label')}
       className="py-12 sm:py-14 bg-gradient-to-b from-rose-50/55 via-white to-white border-t border-stone-200 relative"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -117,10 +119,10 @@ export default function PromoProductsSection({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
             <span className="text-[#e11d48] font-extrabold text-xs uppercase tracking-[0.14em] block">
-              Offres Spéciales
+              {t('eyebrow')}
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight mt-1">
-              Articles en Promotion
+              {t('title')}
             </h2>
           </div>
 
@@ -129,7 +131,7 @@ export default function PromoProductsSection({
               href="/sale"
               className="text-xs sm:text-sm font-bold text-[#e11d48] hover:text-rose-700 flex items-center gap-1 shrink-0 transition-colors group whitespace-nowrap"
             >
-              <span>Voir toutes les promos</span>
+              <span>{t('view_all')}</span>
               <span className="group-hover:translate-x-0.5 transition-transform">&rarr;</span>
             </Link>
 
@@ -139,7 +141,7 @@ export default function PromoProductsSection({
                   type="button"
                   onClick={() => scroll('left')}
                   disabled={!canScrollLeft}
-                  aria-label="Promotions précédentes"
+                  aria-label={t('prev')}
                   className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-all cursor-pointer ${
                     canScrollLeft
                       ? 'bg-white border-stone-300 text-stone-800 hover:bg-[#e11d48] hover:text-white hover:border-[#e11d48] shadow-xs'
@@ -155,7 +157,7 @@ export default function PromoProductsSection({
                   type="button"
                   onClick={() => scroll('right')}
                   disabled={!canScrollRight}
-                  aria-label="Promotions suivantes"
+                  aria-label={t('next')}
                   className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-all cursor-pointer ${
                     canScrollRight
                       ? 'bg-white border-stone-300 text-stone-800 hover:bg-[#e11d48] hover:text-white hover:border-[#e11d48] shadow-xs'
@@ -177,7 +179,7 @@ export default function PromoProductsSection({
             <button
               type="button"
               onClick={() => scroll('left')}
-              aria-label="Promotions précédentes"
+              aria-label={t('prev')}
               className="hidden lg:flex absolute -left-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white text-stone-900 shadow-xl border border-stone-200 items-center justify-center hover:bg-[#e11d48] hover:text-white hover:border-[#e11d48] transition-all cursor-pointer"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -190,7 +192,7 @@ export default function PromoProductsSection({
             <button
               type="button"
               onClick={() => scroll('right')}
-              aria-label="Promotions suivantes"
+              aria-label={t('next')}
               className="hidden lg:flex absolute -right-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white text-stone-900 shadow-xl border border-stone-200 items-center justify-center hover:bg-[#e11d48] hover:text-white hover:border-[#e11d48] transition-all cursor-pointer"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -219,14 +221,14 @@ export default function PromoProductsSection({
           {hasSlider && (
             <div className="flex items-center justify-between sm:hidden mt-4 pt-2">
               <span className="text-xs font-semibold text-stone-500">
-                {products.length} promotions disponibles (glisser pour voir plus)
+                {t('mobile_swipe', { count: products.length })}
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => scroll('left')}
                   disabled={!canScrollLeft}
-                  aria-label="Promotions précédentes"
+                  aria-label={t('prev')}
                   className={`w-8 h-8 rounded-lg border flex items-center justify-center ${
                     canScrollLeft
                       ? 'bg-white text-stone-900 border-stone-300'
@@ -239,7 +241,7 @@ export default function PromoProductsSection({
                   type="button"
                   onClick={() => scroll('right')}
                   disabled={!canScrollRight}
-                  aria-label="Promotions suivantes"
+                  aria-label={t('next')}
                   className={`w-8 h-8 rounded-lg border flex items-center justify-center ${
                     canScrollRight
                       ? 'bg-white text-stone-900 border-stone-300'

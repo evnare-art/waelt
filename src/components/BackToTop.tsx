@@ -1,9 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useTranslations } from 'next-intl';
 
 export default function BackToTop() {
   const [isVisible, setIsVisible] = useState(false);
+  const t = useTranslations('Common');
 
   const toggleVisibility = () => {
     if (window.scrollY > 300) {
@@ -31,8 +33,8 @@ export default function BackToTop() {
     <button
       type="button"
       onClick={scrollToTop}
-      aria-label="Retour en haut"
-      title="Retour en haut"
+      aria-label={t('back_to_top')}
+      title={t('back_to_top')}
       className="fixed bottom-40 lg:bottom-24 right-[30px] z-40 w-11 h-11 rounded-full bg-white/95 hover:bg-[#e11d48] text-stone-800 hover:text-white border border-stone-200/90 hover:border-[#e11d48] shadow-lg backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 flex items-center justify-center cursor-pointer group"
     >
       <svg

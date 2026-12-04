@@ -44,6 +44,7 @@ interface ProductPageClientProps {
     customer_reviews: string;
     uncategorized: string;
     brand: string;
+    gtin_label?: string;
   };
   shippingInfo?: string[];
   contactSlug?: string;
@@ -96,7 +97,7 @@ export default function ProductPageClient({ product, enableBuyNow = false, store
                   {[1, 2, 3, 4, 5].map(i => <Star key={i} filled={i <= Math.round(avgRating)} />)}
                 </div>
                 <span className="ml-1 text-gray-600">
-                  {t?.customer_reviews ?? `${reviews.length} avaliações`}
+                  {t?.customer_reviews ?? `${reviews.length}`}
                 </span>
               </div>
               <span className="border-l border-gray-300 h-4"></span>
@@ -153,7 +154,7 @@ export default function ProductPageClient({ product, enableBuyNow = false, store
           )}
           {product.gtin && (
             <p>
-              <span className="font-semibold text-gray-900">GTIN / EAN : </span>
+              <span className="font-semibold text-gray-900">{t?.gtin_label ?? 'GTIN / EAN :'} </span>
               <span className="font-mono text-gray-600">{product.gtin}</span>
             </p>
           )}

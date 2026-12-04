@@ -237,7 +237,7 @@ export default function CheckoutClient({ settings, zones }: CheckoutClientProps)
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 text-center">
         <div className="w-12 h-12 border-4 border-red-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-        <p className="text-stone-600 font-medium text-sm">Chargement de votre commande en cours...</p>
+        <p className="text-stone-600 font-medium text-sm">{t('loading_order')}</p>
       </div>
     );
   }
@@ -255,17 +255,15 @@ export default function CheckoutClient({ settings, zones }: CheckoutClientProps)
           </div>
 
           <span className="inline-block px-3 py-1 rounded-full text-xs font-bold tracking-wider uppercase bg-amber-100 text-amber-900 border border-amber-300 mb-3">
-            Panier requis pour commander
+            {t('cart_required_title')}
           </span>
 
           <h1 className="text-2xl sm:text-3xl font-extrabold text-stone-900 mb-3 tracking-tight">
-            Votre panier est vide
+            {t('empty_cart_title')}
           </h1>
 
           <p className="text-stone-600 text-base max-w-lg mx-auto leading-relaxed mb-8">
-            Pour accéder à la page de paiement, vous devez avoir 
-            <strong className="text-stone-900 font-semibold"> au moins un article dans votre panier</strong>. 
-            Découvrez nos produits ou revenez à la boutique.
+            {t('cart_required_desc')}
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 max-w-md mx-auto">
@@ -273,7 +271,7 @@ export default function CheckoutClient({ settings, zones }: CheckoutClientProps)
               href="/shop"
               className="w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl shadow-lg shadow-red-600/25 transition-all text-sm group"
             >
-              <span>Voir le catalogue</span>
+              <span>{t('browse_shop')}</span>
               <svg className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
               </svg>
@@ -281,9 +279,9 @@ export default function CheckoutClient({ settings, zones }: CheckoutClientProps)
           </div>
 
           <div className="mt-8 pt-6 border-t border-stone-100 text-xs text-stone-700 flex items-center justify-center gap-2">
-            <span>Besoin d&rsquo;aide pour commander ?</span>
+            <span>{t('need_help')}</span>
             <Link href="/contact" className="text-red-600 font-semibold hover:underline">
-              Contacter le service client
+              {t('contact_support')}
             </Link>
           </div>
         </div>
@@ -397,27 +395,27 @@ export default function CheckoutClient({ settings, zones }: CheckoutClientProps)
           <div className="bg-stone-50/80 p-4 rounded-xl border border-stone-200/80 space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-stone-700 flex items-center gap-1.5">
-                <span>🏢</span> Facturation entreprise (Optionnel)
+                <span>🏢</span> {t('company_billing')}
               </span>
               <span className="text-[11px] text-stone-700 bg-stone-200/70 px-2 py-0.5 rounded font-medium">
-                Entreprises
+                {t('companies_badge')}
               </span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Nom de l&rsquo;entreprise / Raison sociale
+                  {t('company_name_label')}
                 </label>
                 <input 
                   type="text" 
                   name="companyName" 
-                  placeholder="Ex: Wälti SA" 
+                  placeholder={t('company_name_placeholder')} 
                   className="w-full px-4 py-2 border border-gray-200 bg-white rounded focus:ring-red-500 focus:border-red-500 text-sm" 
                 />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  N° TVA / IDE (Suisse ou Int.)
+                  {t('vat_label')}
                 </label>
                 <input 
                   type="text" 
@@ -608,12 +606,12 @@ export default function CheckoutClient({ settings, zones }: CheckoutClientProps)
                 <div className="flex items-center gap-2.5">
                   <span className="text-xl">🚛</span>
                   <div>
-                    <span className="font-extrabold text-xs sm:text-sm block text-emerald-950">Livraison calculée WÄLTI SHOP</span>
+                    <span className="font-extrabold text-xs sm:text-sm block text-emerald-950">{t('calculated_shipping')}</span>
                     <span className="text-emerald-700 font-medium">{customShipping.label}{customShipping.district ? ` • ${customShipping.district}` : ''}</span>
                   </div>
                 </div>
                 <span className="font-black text-xs sm:text-sm bg-emerald-600 text-white px-2.5 py-1 rounded-md shrink-0">
-                  {customShipping.rate === 0 ? 'GRATUIT' : formatPrice(customShipping.rate)}
+                  {customShipping.rate === 0 ? t('free_shipping') : formatPrice(customShipping.rate)}
                 </span>
               </div>
             )}

@@ -10,12 +10,19 @@ import ThemeProvider from "@/components/layout/ThemeProvider";
 import ZoomController from "@/components/layout/ZoomController";
 import GoogleAnalytics from '@/components/layout/GoogleAnalytics';
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages, getLocale } from 'next-intl/server';
+import { getMessages, getLocale, getTranslations } from 'next-intl/server';
 import { PostHogProvider } from '@/components/providers/PostHogProvider';
 import { Toaster } from 'react-hot-toast';
 import { getCachedSettings, getCachedCategoriesTree, getCachedProductCounts } from '@/lib/cache';
 import { safeJsonLd } from '@/lib/security';
 import { SITE_URL } from '@/lib/site';
+import {
+  localizeCategoryName,
+  localizeFooterColumn,
+  localizeNavLabel,
+  localizeStorefrontSetting,
+  normalizeStoreUrl,
+} from '@/lib/catalogTranslation';
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
@@ -30,14 +37,21 @@ const greatVibes = Great_Vibes({
 const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "WÄLTI SHOP";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const settingsDb = await prisma.setting.findMany({
-    where: { key: { in: ['FAVICON_IMAGE', 'HOME_META_TITLE', 'HOME_META_DESCRIPTION', 'HEADER_LOGO_IMAGE', 'GOOGLE_SITE_VERIFICATION'] } }
-  });
+  const [settingsDb, locale] = await Promise.all([
+    prisma.setting.findMany({
+      where: { key: { in: ['FAVICON_IMAGE', 'HOME_META_TITLE', 'HOME_META_DESCRIPTION', 'HEADER_LOGO_IMAGE', 'GOOGLE_SITE_VERIFICATION'] } }
+    }),
+    getLocale(),
+  ]);
   
   const settingsMap = settingsDb.reduce((acc, s) => ({ ...acc, [s.key]: s.value }), {} as Record<string, string>);
   const faviconUrl = settingsMap['FAVICON_IMAGE'];
-  const title = settingsMap['HOME_META_TITLE'] || `${storeName} | E-commerce`;
-  const description = settingsMap['HOME_META_DESCRIPTION'] || "Découvrez notre vaste sélection de produits de haute qualité sur notre boutique en ligne complète.";
+  const title = settingsMap['HOME_META_TITLE'] || `${storeName} | High-Tech Suisse`;
+  const defaultDesc =
+    locale === 'de'
+      ? 'Entdecken Sie unsere große Auswahl an Smartphones, Smartwatches, Laptops und Tablets zu besten Preisen in der Schweiz.'
+      : 'Découvrez notre vaste sélection de smartphones, montres connectées, ordinateurs portables et tablettes aux meilleurs prix en Suisse.';
+  const description = settingsMap['HOME_META_DESCRIPTION'] || defaultDesc;
   const ogImage = settingsMap['HEADER_LOGO_IMAGE'] || '/logo.jpg';
 
   const baseUrl = SITE_URL;
@@ -85,8 +99,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const messages = await getMessages();
-  const locale = await getLocale();
+  const [messages, locale, tHeader, tFooter, tCommon] = await Promise.all([
+    getMessages(),
+    getLocale(),
+    getTranslations('Header'),
+    getTranslations('Footer'),
+    getTranslations('Common'),
+  ]);
   
   let userRole: 'ADMIN' | 'CUSTOMER' | null = null;
   
@@ -102,35 +121,60 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   };
   const contactSlug = settingsMap.CONTACT_SLUG || 'contact';
   const defaultMenuLinks = [
-    { label: 'Accueil', url: '/' },
-    { label: 'Boutique', url: '/shop' },
-    { label: 'Retour & Remboursement', url: '/politique-de-retour-et-remboursement' },
-    { label: 'Expédition', url: '/politique-dexpedition' },
-    { label: 'Contact', url: `/${contactSlug}` },
+    { label: tHeader('nav_home'), url: '/' },
+    { label: tHeader('nav_shop'), url: '/shop' },
+    { label: tHeader('nav_returns'), url: '/politique-de-retour-et-remboursement' },
+    { label: tHeader('nav_shipping'), url: '/politique-dexpedition' },
+    { label: tHeader('nav_contact'), url: `/${contactSlug}` },
   ];
 
   let menuLinks = defaultMenuLinks;
   try {
     if (settingsMap.HEADER_MENU_LINKS) {
-      menuLinks = JSON.parse(settingsMap.HEADER_MENU_LINKS);
+      const parsedMenu = JSON.parse(settingsMap.HEADER_MENU_LINKS);
+      if (Array.isArray(parsedMenu)) {
+        menuLinks = parsedMenu.map((item: any) => {
+          const normalizedUrl = normalizeStoreUrl(item.url || '/');
+          return {
+            url: normalizedUrl,
+            label: localizeNavLabel(item.label || '', normalizedUrl, locale),
+          };
+        });
+      }
     }
   } catch (e) {
     console.error("Erreur parsing HEADER_MENU_LINKS", e);
   }
   
   const defaultFooterColumns = [
-    { title: 'Contact Us', links: [{ label: 'About Us', url: '#' }, { label: 'Contact Us', url: '#' }] },
-    { title: 'Account', links: [{ label: 'Shop', url: '#' }, { label: 'Checkout', url: '#' }] }
+    {
+      title: tFooter('info_assistance'),
+      links: [
+        { label: tFooter('return_policy'), url: '/politique-de-retour-et-remboursement' },
+        { label: tFooter('shipping_policy'), url: '/politique-dexpedition' },
+        { label: tFooter('contact_us'), url: `/${contactSlug}` },
+      ],
+    },
+    {
+      title: tFooter('my_account'),
+      links: [
+        { label: tHeader('nav_shop'), url: '/shop' },
+        { label: tFooter('checkout'), url: '/checkout' },
+      ],
+    },
   ];
   let footerColumns = defaultFooterColumns;
   try {
     if (settingsMap.FOOTER_COLUMNS) {
-      footerColumns = JSON.parse(settingsMap.FOOTER_COLUMNS);
+      const parsedCols = JSON.parse(settingsMap.FOOTER_COLUMNS);
+      if (Array.isArray(parsedCols)) {
+        footerColumns = parsedCols.map((col: any) => localizeFooterColumn(col, locale));
+      }
     }
   } catch (e) {}
 
   const defaultTopBarLinks = [
-    { label: 'Suivre ma commande', icon: 'truck', url: '/order-tracking' },
+    { label: tHeader('track_order'), icon: 'truck', url: '/order-tracking' },
   ];
   let topBarLinks = defaultTopBarLinks;
   try {
@@ -139,33 +183,61 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     }
   } catch (e) {}
 
-  // Remove Store location and ensure Order Tracking is in French
+  // Remove Store location and ensure Order Tracking is localized
   topBarLinks = (topBarLinks || [])
     .filter((link: any) => !link.label?.toLowerCase().includes('store') && !link.url?.includes('store-locator'))
     .map((link: any) => {
-      if (link.label?.toLowerCase().includes('order') || link.label?.toLowerCase().includes('track') || link.label?.toLowerCase().includes('rastrear') || link.url?.includes('order-tracking')) {
-        return { ...link, label: 'Suivre ma commande' };
+      if (link.label?.toLowerCase().includes('order') || link.label?.toLowerCase().includes('track') || link.label?.toLowerCase().includes('rastrear') || link.label?.toLowerCase().includes('suivre') || link.url?.includes('order-tracking')) {
+        return { ...link, label: tHeader('track_order') };
       }
-      return link;
+      return { ...link, label: localizeNavLabel(link.label || '', link.url, locale) };
     });
 
-  const { newCount: newProductsCount, hotCount: hotProductsCount, saleCount: saleProductsCount } = await getCachedProductCounts();
+  const [{ newCount: newProductsCount, hotCount: hotProductsCount, saleCount: saleProductsCount }, rawCategoriesTree] = await Promise.all([
+    getCachedProductCounts(),
+    getCachedCategoriesTree(),
+  ]);
+
+  const localizedCategories = rawCategoriesTree.map((cat) => ({
+    ...cat,
+    name: localizeCategoryName(cat.name, cat.slug, locale),
+  }));
 
   const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "WÄLTI SHOP";
 
   const rawFooterCopyright = settingsMap.FOOTER_COPYRIGHT || '';
   const cleanFooterCopyright = rawFooterCopyright
-    ? rawFooterCopyright.replace(/Todos os direitos reservados\.?/gi, 'Tous droits réservés.')
-    : `© 2026 ${storeName}. Tous droits réservés.`;
+    ? localizeStorefrontSetting('FOOTER_COPYRIGHT', rawFooterCopyright, locale)
+    : tFooter('default_copyright');
 
   const rawMobileAboutDesc = settingsMap.MOBILE_ABOUT_DESC || '';
   const cleanMobileAboutDesc =
-    rawMobileAboutDesc && !/biomassa|aquecimento|portugal/i.test(rawMobileAboutDesc)
+    rawMobileAboutDesc && !/biomassa|aquecimento|portugal/i.test(rawMobileAboutDesc) && locale !== 'de'
       ? rawMobileAboutDesc
-      : 'Votre boutique suisse High-Tech : smartphones, montres connectées, ordinateurs portables et tablettes.';
+      : tFooter('default_description');
+
+  const rawAnnouncement = settingsMap.HEADER_ANNOUNCEMENT_TEXT || settingsMap.HEADER_ANNOUNCEMENT || '';
+  const cleanAnnouncement = rawAnnouncement
+    ? localizeStorefrontSetting('HEADER_ANNOUNCEMENT', rawAnnouncement, locale)
+    : tHeader('default_announcement');
+
+  const rawSearchPlaceholder = settingsMap.SEARCH_PLACEHOLDER || '';
+  const cleanSearchPlaceholder = rawSearchPlaceholder
+    ? localizeStorefrontSetting('SEARCH_PLACEHOLDER', rawSearchPlaceholder, locale)
+    : tHeader('default_search_placeholder');
+
+  const rawFooterDescription = settingsMap.FOOTER_DESCRIPTION || '';
+  const cleanFooterDescription = rawFooterDescription
+    ? localizeStorefrontSetting('FOOTER_DESCRIPTION', rawFooterDescription, locale)
+    : tFooter('default_description');
+
+  const rawNewsletterText = settingsMap.FOOTER_NEWSLETTER_TEXT || '';
+  const cleanNewsletterText = rawNewsletterText
+    ? localizeStorefrontSetting('FOOTER_NEWSLETTER_TEXT', rawNewsletterText, locale)
+    : tFooter('default_newsletter_text');
 
   const storeSettings = {
-    announcement: settingsMap.HEADER_ANNOUNCEMENT_TEXT || settingsMap.HEADER_ANNOUNCEMENT || 'Livraison rapide et assurée en Suisse et en Europe',
+    announcement: cleanAnnouncement,
     logoImage: settingsMap.HEADER_LOGO_IMAGE && settingsMap.HEADER_LOGO_IMAGE !== '/logo.png' ? settingsMap.HEADER_LOGO_IMAGE : '',
     supportPhone: settingsMap.FOOTER_SUPPORT_PHONE ?? settingsMap.HEADER_SUPPORT_PHONE ?? '+41 44 000 00 00',
     supportEmail: settingsMap.FOOTER_SUPPORT_EMAIL ?? settingsMap.HEADER_SUPPORT_EMAIL ?? 'info@waeltishop.com',
@@ -180,12 +252,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     footerTextColor: settingsMap.FOOTER_TEXT_COLOR || '#d1d5db',
     footerHeadingColor: settingsMap.FOOTER_HEADING_COLOR || '#ffffff',
     footerAddress1: settingsMap.FOOTER_ADDRESS_1 ?? 'Steinstrasse 52, 8106 Adlikon b. Regensdorf',
-    footerAddress2: settingsMap.FOOTER_ADDRESS_2 ?? 'Expédition suivie et assurée en Suisse et en Europe',
-    footerLocationsTitle: settingsMap.FOOTER_LOCATIONS_TITLE || 'Zone de livraison',
-    footerNewsletterTitle: settingsMap.FOOTER_NEWSLETTER_TITLE || `Newsletter ${storeName}`,
-    footerNewsletterText: settingsMap.FOOTER_NEWSLETTER_TEXT || 'Recevez nos offres exclusives, promotions flash et nouveautés High-Tech.',
-    footerNewsletterPlaceholder: settingsMap.FOOTER_NEWSLETTER_PLACEHOLDER || 'Votre adresse e-mail...',
-    footerCallUsText: settingsMap.FOOTER_CALL_US_TEXT || 'Service Client',
+    footerAddress2: settingsMap.FOOTER_ADDRESS_2 ?? tHeader('default_announcement'),
+    footerLocationsTitle: settingsMap.FOOTER_LOCATIONS_TITLE || (locale === 'de' ? 'Liefergebiet' : 'Zone de livraison'),
+    footerNewsletterTitle: settingsMap.FOOTER_NEWSLETTER_TITLE && locale !== 'de' ? settingsMap.FOOTER_NEWSLETTER_TITLE : tFooter('default_newsletter_title'),
+    footerNewsletterText: cleanNewsletterText,
+    footerNewsletterPlaceholder: settingsMap.FOOTER_NEWSLETTER_PLACEHOLDER && locale !== 'de' ? settingsMap.FOOTER_NEWSLETTER_PLACEHOLDER : tFooter('default_newsletter_placeholder'),
+    footerCallUsText: settingsMap.FOOTER_CALL_US_TEXT || tFooter('call_us'),
     footerCopyright: cleanFooterCopyright,
     footerSocialFacebook: settingsMap.FOOTER_SOCIAL_FACEBOOK || '#',
     footerSocialTwitter: settingsMap.FOOTER_SOCIAL_TWITTER || '#',
@@ -193,7 +265,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     footerSocialLinkedin: settingsMap.FOOTER_SOCIAL_LINKEDIN || '#',
     footerColumns: footerColumns,
     footerLogoImage: settingsMap.FOOTER_LOGO_IMAGE || '',
-    footerDescription: settingsMap.FOOTER_DESCRIPTION || `Votre boutique suisse dédiée aux smartphones, montres connectées, ordinateurs portables et tablettes de grandes marques avec livraison rapide et suivie.`,
+    footerDescription: cleanFooterDescription,
     footerShowAddress: settingsMap.FOOTER_SHOW_ADDRESS !== 'false',
     footerShowEmail: settingsMap.FOOTER_SHOW_EMAIL !== 'false',
     footerShowPhone: settingsMap.FOOTER_SHOW_PHONE !== 'false',
@@ -203,14 +275,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     footerPaymentMastercard: settingsMap.FOOTER_PAYMENT_MASTERCARD !== 'false',
     footerPaymentVisa: settingsMap.FOOTER_PAYMENT_VISA !== 'false',
     footerPaymentOpay: settingsMap.FOOTER_PAYMENT_OPAY !== 'false',
-    categories: await getCachedCategoriesTree(),
+    categories: localizedCategories,
     maintenanceMode: settingsMap.MAINTENANCE_MODE === 'true',
-    maintenanceTitle: settingsMap.MAINTENANCE_TITLE || 'Boutique en maintenance',
-    maintenanceMessage: settingsMap.MAINTENANCE_MESSAGE || 'Nous mettons à jour notre catalogue. Nous revenons très vite !',
+    maintenanceTitle: locale === 'de' ? 'Shop im Wartungsmodus' : (settingsMap.MAINTENANCE_TITLE || 'Boutique en maintenance'),
+    maintenanceMessage: locale === 'de' ? 'Wir aktualisieren gerade unseren Katalog. Wir sind gleich wieder zurück!' : (settingsMap.MAINTENANCE_MESSAGE || 'Nous mettons à jour notre catalogue. Nous revenons très vite !'),
     maintenanceImage: settingsMap.MAINTENANCE_IMAGE || '',
     searchBorderColor: settingsMap.SEARCH_BORDER_COLOR || '#d1d5db',
-    searchPlaceholder: settingsMap.SEARCH_PLACEHOLDER || 'Rechercher un smartphone, smartwatch, MacBook, tablette...',
-    searchBtnText: settingsMap.SEARCH_BTN_TEXT || 'Rechercher',
+    searchPlaceholder: cleanSearchPlaceholder,
+    searchBtnText: settingsMap.SEARCH_BTN_TEXT || tHeader('search_button'),
     searchBtnBgColor: settingsMap.SEARCH_BTN_BG_COLOR || '#c2410c',
     searchBtnTextColor: settingsMap.SEARCH_BTN_TEXT_COLOR || '#111827',
     showNew: newProductsCount > 0,
@@ -220,7 +292,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     mobileAboutDesc: cleanMobileAboutDesc,
     mobileMenuLinks: (() => {
       try {
-        return settingsMap.MOBILE_MENU_LINKS ? JSON.parse(settingsMap.MOBILE_MENU_LINKS) : menuLinks;
+        if (settingsMap.MOBILE_MENU_LINKS) {
+          const parsed = JSON.parse(settingsMap.MOBILE_MENU_LINKS);
+          if (Array.isArray(parsed)) {
+            return parsed.map((l: any) => {
+              const u = normalizeStoreUrl(l.url || '/');
+              return { url: u, label: localizeNavLabel(l.label || '', u, locale) };
+            });
+          }
+        }
+        return menuLinks;
       } catch {
         return menuLinks;
       }
@@ -302,13 +383,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 "addressLocality": "Adlikon b. Regensdorf",
                 "addressCountry": settingsMap.STORE_COUNTRY || "CH"
               },
-              "description": "Ihr zuverlässiger Partner für Kaminholz, Holzpellets und Holzbriketts."
+              "description": tFooter('default_description')
             })
           }}
         />
         <ThemeProvider themeColor={settingsMap.THEME_COLOR || '#c2410c'} />
         <ZoomController />
-        <NextIntlClientProvider messages={messages} locale={locale}>
+        <NextIntlClientProvider messages={messages} locale={locale} key={locale}>
           <PostHogProvider>
             <CurrencyProvider options={currencyOptions}>
               <StoreLayout settings={storeSettings} userRole={userRole}>

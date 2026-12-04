@@ -28,8 +28,8 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
         
         {/* Header Breadcrumb / Welcome on Mobile */}
         <div className="mb-4 sm:mb-6">
-          <span className="text-[11px] font-bold text-red-600 uppercase tracking-wider block">Espace Client</span>
-          <h1 className="text-xl sm:text-3xl font-extrabold text-stone-900">Mon Compte WÄLTI SHOP</h1>
+          <span className="text-[11px] font-bold text-red-600 uppercase tracking-wider block">{t('client_space')}</span>
+          <h1 className="text-xl sm:text-3xl font-extrabold text-stone-900">{t('my_account_title')}</h1>
         </div>
 
         <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-start">
@@ -37,7 +37,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
           {/* Responsive Navigation: Horizontal Pill-Bar on Mobile, Sidebar on Desktop */}
           <aside className="w-full md:w-1/4 shrink-0">
             <nav 
-              aria-label="Navigation du compte"
+              aria-label={t('nav_aria')}
               className="flex md:flex-col gap-2 overflow-x-auto no-scrollbar pb-2 md:pb-0"
             >
               {navItems.map((item) => {
