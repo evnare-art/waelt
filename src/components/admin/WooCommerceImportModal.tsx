@@ -13,8 +13,12 @@ import {
   importWooCommerceSelectedProducts,
   testWooCommerceConnection,
   importWooCommerceOrders,
+  importWooCommerceReviews,
   importWordPressPages,
-  importWordPressArticles,
+  countWordPressArticles,
+  importWordPressArticlesBatch,
+  countWordPressMedia,
+  importWordPressMediaBatch,
   importWooCommerceShipping,
   syncWooCommerceRankMathSEO,
   type WcProductImportItemResult
@@ -41,16 +45,22 @@ export default function WooCommerceImportModal() {
   const [importMode, setImportMode] = useState<ImportMode>('ALL');
 
   // Additional Data To Import
+  const [includeMedia, setIncludeMedia] = useState(true);
   const [includeShipping, setIncludeShipping] = useState(true);
   const [includeOrders, setIncludeOrders] = useState(true);
+  const [includeReviews, setIncludeReviews] = useState(true);
   const [includePages, setIncludePages] = useState(true);
   const [includeArticles, setIncludeArticles] = useState(true);
 
   // Additional Imported Stats for Summary
+  const [mediaImportedCount, setMediaImportedCount] = useState<{ imported: number; existing: number } | null>(null);
   const [shippingSummary, setShippingSummary] = useState<{ zones: number; methods: number } | null>(null);
   const [ordersImportedCount, setOrdersImportedCount] = useState<number | null>(null);
+  const [reviewsImportedCount, setReviewsImportedCount] = useState<number | null>(null);
   const [pagesImportedCount, setPagesImportedCount] = useState<number | null>(null);
   const [articlesImportedCount, setArticlesImportedCount] = useState<number | null>(null);
+  const [currentStepLabel, setCurrentStepLabel] = useState('');
+  const [extraErrors, setExtraErrors] = useState<string[]>([]);
 
   // Categories Selection State
   const [availableCategories, setAvailableCategories] = useState<Array<{ id: number; name: string; count: number; slug: string }>>([]);
@@ -110,10 +120,14 @@ export default function WooCommerceImportModal() {
     setLiveFailedCount(0);
     setLiveTabFilter('ALL');
     setShowSummaryModal(false);
+    setMediaImportedCount(null);
     setShippingSummary(null);
     setOrdersImportedCount(null);
+    setReviewsImportedCount(null);
     setPagesImportedCount(null);
     setArticlesImportedCount(null);
+    setCurrentStepLabel('');
+    setExtraErrors([]);
   };
 
   // Step 1: Connect and load categories / products metadata
@@ -208,11 +222,20 @@ export default function WooCommerceImportModal() {
     setLiveAlreadyExistsCount(0);
     setLiveFailedCount(0);
     setLiveTabFilter('ALL');
+    setMediaImportedCount(null);
+    setShippingSummary(null);
+    setOrdersImportedCount(null);
+    setReviewsImportedCount(null);
+    setPagesImportedCount(null);
+    setArticlesImportedCount(null);
+    setCurrentStepLabel('');
+    setExtraErrors([]);
 
     let accumulatedLogs: WcProductImportItemResult[] = [];
     let currentSuccess = 0;
     let currentAlreadyExists = 0;
     let currentFailed = 0;
+    const collectedExtraErrors: string[] = [];
 
     // Fast SEO Synchronizer Mode
     if (importMode === 'SEO_SYNC') {
@@ -226,15 +249,28 @@ export default function WooCommerceImportModal() {
           setResultMessage({ type: 'error', text: seoRes.message });
         }
       } catch (err: any) {
-        setResultMessage({ type: 'error', text: err.message || 'Erro durante a sincronização SEO.' });
+        setResultMessage({ type: 'error', text: err.message || 'Erreur lors de la synchronisation SEO.' });
         setLoading(false);
       }
       return;
     }
 
     try {
-      // 0. Synchroniser les catégories : si mode 'CATEGORIES', synchroniser uniquement les catégories sélectionnées
+      // Pre-validate selections before running any step
+      if (importMode === 'INDIVIDUAL' && selectedProductIds.length === 0) {
+        setResultMessage({ type: 'error', text: 'Veuillez sélectionner au moins un produit à importer.' });
+        setLoading(false);
+        return;
+      }
+      if (importMode === 'CATEGORIES' && selectedCategoryIds.length === 0) {
+        setResultMessage({ type: 'error', text: 'Veuillez sélectionner au moins une catégorie.' });
+        setLoading(false);
+        return;
+      }
+
+      // 1. Synchroniser les catégories
       setImportingCategories(true);
+      setCurrentStepLabel('Synchronisation des catégories...');
       const catIdsToSync = importMode === 'CATEGORIES' ? selectedCategoryIds : undefined;
       const catRes = await importWooCommerceCategories(url, consumerKey, consumerSecret, catIdsToSync);
       setImportingCategories(false);
@@ -245,65 +281,28 @@ export default function WooCommerceImportModal() {
         return;
       }
 
-      // 0.1 Importer les zones et options de livraison
+      // 2. Importer les zones et options de livraison
       if (includeShipping) {
+        setCurrentStepLabel('Importation des zones de livraison...');
         try {
           const shipRes = await importWooCommerceShipping(url, consumerKey, consumerSecret);
           if (shipRes.success) {
             setShippingSummary({ zones: shipRes.zonesCount || 0, methods: shipRes.methodsCount || 0 });
+          } else if (shipRes.message) {
+            collectedExtraErrors.push(`Livraison : ${shipRes.message}`);
           }
-        } catch (shipErr) {
+        } catch (shipErr: any) {
           console.error('Erreur import livraison:', shipErr);
+          collectedExtraErrors.push(`Livraison : ${shipErr?.message || 'Erreur inattendue'}`);
         }
       }
 
-      // 0.2 Importer les commandes
-      if (includeOrders) {
-        try {
-          const ordRes = await importWooCommerceOrders(url, consumerKey, consumerSecret);
-          if (ordRes.success) {
-            setOrdersImportedCount(ordRes.count || 0);
-          }
-        } catch (ordErr) {
-          console.error('Erreur import commandes:', ordErr);
-        }
-      }
-
-      // 0.3 Importer les pages institutionnelles
-      if (includePages) {
-        try {
-          const pgsRes = await importWordPressPages(url, consumerKey, consumerSecret);
-          if (pgsRes.success) {
-            setPagesImportedCount(pgsRes.count || 0);
-          }
-        } catch (pgsErr) {
-          console.error('Erreur import pages:', pgsErr);
-        }
-      }
-
-      // 0.4 Importer les articles de blog
-      if (includeArticles) {
-        try {
-          const artRes = await importWordPressArticles(url, consumerKey, consumerSecret);
-          if (artRes.success) {
-            setArticlesImportedCount(artRes.count || 0);
-          }
-        } catch (artErr) {
-          console.error('Erreur import articles:', artErr);
-        }
-      }
-
-      // Case A: Import Individual Products
+      // 3. Importer les produits (et leurs images, variations, avis associés)
       if (importMode === 'INDIVIDUAL') {
-        if (selectedProductIds.length === 0) {
-          setResultMessage({ type: 'error', text: 'Veuillez sélectionner au moins un produit à importer.' });
-          setLoading(false);
-          return;
-        }
-
+        setCurrentStepLabel(`Importation de ${selectedProductIds.length} produit(s) sélectionné(s)...`);
         setTotalProducts(selectedProductIds.length);
         const importRes = await importWooCommerceSelectedProducts(url, consumerKey, consumerSecret, selectedProductIds);
-        
+
         if (!importRes.success) {
           setResultMessage({ type: 'error', text: t('import_error') + ': ' + importRes.message });
           setLoading(false);
@@ -321,98 +320,200 @@ export default function WooCommerceImportModal() {
         setLiveAlreadyExistsCount(currentAlreadyExists);
         setLiveFailedCount(currentFailed);
         setImportedProducts(newItems.length);
-
-        // Open summary completion modal
-        setSummaryStats({
-          success: currentSuccess,
-          alreadyExists: currentAlreadyExists,
-          failed: currentFailed,
-          total: newItems.length
-        });
-        setSummaryTabFilter(currentFailed > 0 ? 'FAILED' : 'ALL');
-        setShowSummaryModal(true);
         setSelectedProductIds([]);
         await handleSearchProducts(productPage);
-        return;
-      }
-
-      // Case B: Import By Category or ALL
-      const catFilter = importMode === 'CATEGORIES' ? selectedCategoryIds : undefined;
-      if (importMode === 'CATEGORIES' && selectedCategoryIds.length === 0) {
-        setResultMessage({ type: 'error', text: 'Veuillez sélectionner au moins une catégorie.' });
-        setLoading(false);
-        return;
-      }
-
-      const countRes = await countWooCommerceProducts(url, consumerKey, consumerSecret, catFilter);
-      if (!countRes.success || countRes.total === undefined) {
-        setResultMessage({ type: 'error', text: t('import_error') + ': ' + countRes.message });
-        setLoading(false);
-        return;
-      }
-
-      const total = countRes.total;
-      setTotalProducts(total);
-
-      if (total === 0) {
-        setSummaryStats({ success: 0, alreadyExists: 0, failed: 0, total: 0 });
-        setSummaryTabFilter('ALL');
-        setShowSummaryModal(true);
-        setLoading(false);
-        return;
-      }
-
-      // Import batch by batch
-      const perPage = 2; // 2 par 2 pour progression fluide et réactive sans timeout
-      const totalPages = Math.ceil(total / perPage);
-
-      for (let page = 1; page <= totalPages; page++) {
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new Event('user-activity'));
+      } else {
+        setCurrentStepLabel('Comptage des produits WooCommerce...');
+        const catFilter = importMode === 'CATEGORIES' ? selectedCategoryIds : undefined;
+        const countRes = await countWooCommerceProducts(url, consumerKey, consumerSecret, catFilter);
+        if (!countRes.success || countRes.total === undefined) {
+          setResultMessage({ type: 'error', text: t('import_error') + ': ' + countRes.message });
+          setLoading(false);
+          return;
         }
 
-        try {
-          const batchRes = await importWooCommerceProductsBatch(url, consumerKey, consumerSecret, page, perPage, catFilter);
-          if (batchRes.success && batchRes.results) {
-            accumulatedLogs = [...accumulatedLogs, ...batchRes.results];
-            currentSuccess += (batchRes.successCount || 0);
-            currentAlreadyExists += (batchRes.alreadyExistsCount || 0);
-            currentFailed += (batchRes.failedCount || 0);
+        const total = countRes.total;
+        setTotalProducts(total);
 
-            setImportLogs([...accumulatedLogs]);
-            setLiveSuccessCount(currentSuccess);
-            setLiveAlreadyExistsCount(currentAlreadyExists);
-            setLiveFailedCount(currentFailed);
-            setImportedProducts(accumulatedLogs.length);
-          } else if (!batchRes.success) {
-            currentFailed++;
-            const failedBatchItem: WcProductImportItemResult = {
-              id: page,
-              name: `Lot #${page}`,
-              status: 'FAILED',
-              error: batchRes.message || 'Erreur lors du traitement du lot'
-            };
-            accumulatedLogs = [...accumulatedLogs, failedBatchItem];
-            setImportLogs([...accumulatedLogs]);
-            setLiveFailedCount(currentFailed);
-            setImportedProducts(accumulatedLogs.length);
+        if (total > 0) {
+          setCurrentStepLabel('Importation des produits en cours...');
+          const perPage = 2; // 2 par 2 pour progression fluide et réactive sans timeout
+          const totalPages = Math.ceil(total / perPage);
+
+          for (let page = 1; page <= totalPages; page++) {
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new Event('user-activity'));
+            }
+
+            try {
+              const batchRes = await importWooCommerceProductsBatch(url, consumerKey, consumerSecret, page, perPage, catFilter);
+              if (batchRes.success && batchRes.results) {
+                accumulatedLogs = [...accumulatedLogs, ...batchRes.results];
+                currentSuccess += (batchRes.successCount || 0);
+                currentAlreadyExists += (batchRes.alreadyExistsCount || 0);
+                currentFailed += (batchRes.failedCount || 0);
+
+                setImportLogs([...accumulatedLogs]);
+                setLiveSuccessCount(currentSuccess);
+                setLiveAlreadyExistsCount(currentAlreadyExists);
+                setLiveFailedCount(currentFailed);
+                setImportedProducts(accumulatedLogs.length);
+              } else if (!batchRes.success) {
+                currentFailed++;
+                const failedBatchItem: WcProductImportItemResult = {
+                  id: page,
+                  name: `Lot #${page}`,
+                  status: 'FAILED',
+                  error: batchRes.message || 'Erreur lors du traitement du lot'
+                };
+                accumulatedLogs = [...accumulatedLogs, failedBatchItem];
+                setImportLogs([...accumulatedLogs]);
+                setLiveFailedCount(currentFailed);
+                setImportedProducts(accumulatedLogs.length);
+              }
+            } catch (batchErr: any) {
+              currentFailed++;
+              const failedBatchItem: WcProductImportItemResult = {
+                id: page,
+                name: `Lot #${page}`,
+                status: 'FAILED',
+                error: batchErr?.message || 'Erreur réseau ou délai dépassé'
+              };
+              accumulatedLogs = [...accumulatedLogs, failedBatchItem];
+              setImportLogs([...accumulatedLogs]);
+              setLiveFailedCount(currentFailed);
+              setImportedProducts(accumulatedLogs.length);
+            }
           }
-        } catch (batchErr: any) {
-          currentFailed++;
-          const failedBatchItem: WcProductImportItemResult = {
-            id: page,
-            name: `Lot #${page}`,
-            status: 'FAILED',
-            error: batchErr?.message || 'Erreur réseau ou délai dépassé'
-          };
-          accumulatedLogs = [...accumulatedLogs, failedBatchItem];
-          setImportLogs([...accumulatedLogs]);
-          setLiveFailedCount(currentFailed);
-          setImportedProducts(accumulatedLogs.length);
+        }
+      }
+
+      // 4. Importer les commandes (APRES les produits pour lier aux vrais produits)
+      if (includeOrders) {
+        setCurrentStepLabel('Importation des commandes et clients...');
+        try {
+          const ordRes = await importWooCommerceOrders(url, consumerKey, consumerSecret);
+          if (ordRes.success) {
+            setOrdersImportedCount(ordRes.count || 0);
+          } else if (ordRes.message) {
+            collectedExtraErrors.push(`Commandes : ${ordRes.message}`);
+          }
+        } catch (ordErr: any) {
+          console.error('Erreur import commandes:', ordErr);
+          collectedExtraErrors.push(`Commandes : ${ordErr?.message || 'Erreur inattendue'}`);
+        }
+      }
+
+      // 5. Importer tous les avis produits (y compris sur produits existants)
+      if (includeReviews) {
+        setCurrentStepLabel('Importation des avis clients...');
+        try {
+          const revRes = await importWooCommerceReviews(url, consumerKey, consumerSecret);
+          if (revRes.success) {
+            setReviewsImportedCount(revRes.count || 0);
+          } else if (revRes.message) {
+            collectedExtraErrors.push(`Avis clients : ${revRes.message}`);
+          }
+        } catch (revErr: any) {
+          console.error('Erreur import avis:', revErr);
+          collectedExtraErrors.push(`Avis clients : ${revErr?.message || 'Erreur inattendue'}`);
+        }
+      }
+
+      // 6. Importer les pages institutionnelles (+ migration des images intégrées)
+      if (includePages) {
+        setCurrentStepLabel('Importation des pages institutionnelles...');
+        try {
+          const pgsRes = await importWordPressPages(url, consumerKey, consumerSecret);
+          if (pgsRes.success) {
+            setPagesImportedCount(pgsRes.count || 0);
+          } else if (pgsRes.message) {
+            collectedExtraErrors.push(`Pages : ${pgsRes.message}`);
+          }
+        } catch (pgsErr: any) {
+          console.error('Erreur import pages:', pgsErr);
+          collectedExtraErrors.push(`Pages : ${pgsErr?.message || 'Erreur inattendue'}`);
+        }
+      }
+
+      // 7. Importer les articles de blog par lots (+ images à la une, images intégrées, commentaires)
+      if (includeArticles) {
+        setCurrentStepLabel('Importation des articles de blog...');
+        try {
+          const artCountRes = await countWordPressArticles(url, consumerKey, consumerSecret);
+          if (!artCountRes.success) {
+            collectedExtraErrors.push(`Articles de blog : ${artCountRes.message || 'Erreur de comptage'}`);
+          } else {
+            const totalArticles = artCountRes.total || 0;
+            if (totalArticles === 0) {
+              setArticlesImportedCount(0);
+            } else {
+              const artPerPage = 5;
+              const artPages = Math.ceil(totalArticles / artPerPage);
+              let importedArtTotal = 0;
+
+              for (let p = 1; p <= artPages; p++) {
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new Event('user-activity'));
+                }
+                setCurrentStepLabel(`Importation des articles de blog (lot ${p}/${artPages})...`);
+                const batchArt = await importWordPressArticlesBatch(url, consumerKey, consumerSecret, p, artPerPage);
+                if (batchArt.success) {
+                  importedArtTotal += (batchArt.count || 0);
+                } else {
+                  collectedExtraErrors.push(`Articles lot ${p} : ${batchArt.message || 'Erreur'}`);
+                }
+              }
+              setArticlesImportedCount(importedArtTotal);
+            }
+          }
+        } catch (artErr: any) {
+          console.error('Erreur import articles:', artErr);
+          collectedExtraErrors.push(`Articles de blog : ${artErr?.message || 'Erreur inattendue'}`);
+        }
+      }
+
+      // 8. Importer le reste de la bibliothèque Médias WordPress par lots (avec déduplication)
+      if (includeMedia) {
+        setCurrentStepLabel('Synchronisation de la bibliothèque Médias...');
+        try {
+          const mediaCountRes = await countWordPressMedia(url, consumerKey, consumerSecret);
+          if (!mediaCountRes.success) {
+            collectedExtraErrors.push(`Médias : ${mediaCountRes.message || 'Erreur de comptage'}`);
+          } else {
+            const totalMedia = mediaCountRes.total || 0;
+            if (totalMedia === 0) {
+              setMediaImportedCount({ imported: 0, existing: 0 });
+            } else {
+              const mediaPerPage = 5;
+              const mediaPages = Math.ceil(totalMedia / mediaPerPage);
+              let importedMediaTotal = 0;
+              let existingMediaTotal = 0;
+
+              for (let p = 1; p <= mediaPages; p++) {
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new Event('user-activity'));
+                }
+                setCurrentStepLabel(`Importation des médias WordPress (lot ${p}/${mediaPages})...`);
+                const batchMedia = await importWordPressMediaBatch(url, consumerKey, consumerSecret, p, mediaPerPage);
+                if (batchMedia.success) {
+                  importedMediaTotal += (batchMedia.count || 0);
+                  existingMediaTotal += (batchMedia.alreadyExistsCount || 0);
+                } else {
+                  collectedExtraErrors.push(`Médias lot ${p} : ${batchMedia.message || 'Erreur'}`);
+                }
+              }
+              setMediaImportedCount({ imported: importedMediaTotal, existing: existingMediaTotal });
+            }
+          }
+        } catch (mediaErr: any) {
+          console.error('Erreur import médias:', mediaErr);
+          collectedExtraErrors.push(`Médias : ${mediaErr?.message || 'Erreur inattendue'}`);
         }
       }
 
       // Import loop complete! Open summary notification modal
+      setExtraErrors(collectedExtraErrors);
       setSummaryStats({
         success: currentSuccess,
         alreadyExists: currentAlreadyExists,
@@ -595,54 +696,36 @@ export default function WooCommerceImportModal() {
                 </div>
               )}
 
-              {/* Additional Data Options (Shipping, Orders, Pages, Articles) */}
+              {/* Additional Data Options (Media, Pages, Articles, Reviews, Shipping, Orders) */}
               {credentialsVerified && !loading && importMode !== 'SEO_SYNC' && (
                 <div className="bg-stone-50 border border-stone-200 rounded-xl p-4 space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold uppercase tracking-wider text-stone-800">
-                      Dados Adicionais a Importar
+                      Données supplémentaires à importer
                     </span>
-                    <span className="text-[10px] text-stone-500">Recuperação integral do site WordPress</span>
+                    <span className="text-[10px] text-stone-500">Récupération complète WordPress / WooCommerce</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {/* 1. Shipping Zones & Methods */}
-                    <label className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition select-none ${includeShipping ? 'bg-red-50/50 border-red-300 ring-1 ring-red-400/20' : 'bg-white border-stone-200 hover:bg-stone-50'}`}>
+                    {/* 1. Media Library */}
+                    <label className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition select-none ${includeMedia ? 'bg-red-50/50 border-red-300 ring-1 ring-red-400/20' : 'bg-white border-stone-200 hover:bg-stone-50'}`}>
                       <input 
                         type="checkbox"
-                        checked={includeShipping}
-                        onChange={(e) => setIncludeShipping(e.target.checked)}
+                        checked={includeMedia}
+                        onChange={(e) => setIncludeMedia(e.target.checked)}
                         className="rounded text-red-600 focus:ring-red-500 h-4 w-4 mt-0.5"
                       />
                       <div className="text-xs">
                         <span className="font-bold text-stone-900 block flex items-center gap-1.5">
-                          🚚 Zonas & Opções de Envio
+                          🖼️ Bibliothèque Médias
                         </span>
                         <span className="text-[11px] text-stone-500 block mt-0.5">
-                          Zonas atendidas, custos por palete e métodos de entrega
+                          Images, vidéos et documents WordPress vers Cloudinary (sans doublons)
                         </span>
                       </div>
                     </label>
 
-                    {/* 2. Orders */}
-                    <label className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition select-none ${includeOrders ? 'bg-red-50/50 border-red-300 ring-1 ring-red-400/20' : 'bg-white border-stone-200 hover:bg-stone-50'}`}>
-                      <input 
-                        type="checkbox"
-                        checked={includeOrders}
-                        onChange={(e) => setIncludeOrders(e.target.checked)}
-                        className="rounded text-red-600 focus:ring-red-500 h-4 w-4 mt-0.5"
-                      />
-                      <div className="text-xs">
-                        <span className="font-bold text-stone-900 block flex items-center gap-1.5">
-                          📦 Encomendas & Histórico
-                        </span>
-                        <span className="text-[11px] text-stone-500 block mt-0.5">
-                          Recuperar encomendas anteriores, clientes e moradas
-                        </span>
-                      </div>
-                    </label>
-
-                    {/* 3. Pages */}
+                    {/* 2. Pages */}
                     <label className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition select-none ${includePages ? 'bg-red-50/50 border-red-300 ring-1 ring-red-400/20' : 'bg-white border-stone-200 hover:bg-stone-50'}`}>
                       <input 
                         type="checkbox"
@@ -652,15 +735,15 @@ export default function WooCommerceImportModal() {
                       />
                       <div className="text-xs">
                         <span className="font-bold text-stone-900 block flex items-center gap-1.5">
-                          📄 Páginas Institucionais
+                          📄 Pages institutionnelles
                         </span>
                         <span className="text-[11px] text-stone-500 block mt-0.5">
-                          Políticas de devolução, termos e condições, contactos
+                          CGV, confidentialité, retours, contact et images intégrées
                         </span>
                       </div>
                     </label>
 
-                    {/* 4. Blog Articles */}
+                    {/* 3. Blog Articles */}
                     <label className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition select-none ${includeArticles ? 'bg-red-50/50 border-red-300 ring-1 ring-red-400/20' : 'bg-white border-stone-200 hover:bg-stone-50'}`}>
                       <input 
                         type="checkbox"
@@ -670,10 +753,64 @@ export default function WooCommerceImportModal() {
                       />
                       <div className="text-xs">
                         <span className="font-bold text-stone-900 block flex items-center gap-1.5">
-                          📝 Artigos & Dicas de Aquecimento
+                          📝 Articles de blog
                         </span>
                         <span className="text-[11px] text-stone-500 block mt-0.5">
-                          Guias de biomassa, conselhos de manutenção e artigos
+                          Articles, catégories, tags, images à la une et commentaires
+                        </span>
+                      </div>
+                    </label>
+
+                    {/* 4. Reviews */}
+                    <label className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition select-none ${includeReviews ? 'bg-red-50/50 border-red-300 ring-1 ring-red-400/20' : 'bg-white border-stone-200 hover:bg-stone-50'}`}>
+                      <input 
+                        type="checkbox"
+                        checked={includeReviews}
+                        onChange={(e) => setIncludeReviews(e.target.checked)}
+                        className="rounded text-red-600 focus:ring-red-500 h-4 w-4 mt-0.5"
+                      />
+                      <div className="text-xs">
+                        <span className="font-bold text-stone-900 block flex items-center gap-1.5">
+                          ⭐ Avis clients
+                        </span>
+                        <span className="text-[11px] text-stone-500 block mt-0.5">
+                          Tous les avis produits WooCommerce (y compris produits existants)
+                        </span>
+                      </div>
+                    </label>
+
+                    {/* 5. Shipping Zones & Methods */}
+                    <label className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition select-none ${includeShipping ? 'bg-red-50/50 border-red-300 ring-1 ring-red-400/20' : 'bg-white border-stone-200 hover:bg-stone-50'}`}>
+                      <input 
+                        type="checkbox"
+                        checked={includeShipping}
+                        onChange={(e) => setIncludeShipping(e.target.checked)}
+                        className="rounded text-red-600 focus:ring-red-500 h-4 w-4 mt-0.5"
+                      />
+                      <div className="text-xs">
+                        <span className="font-bold text-stone-900 block flex items-center gap-1.5">
+                          🚚 Zones & méthodes de livraison
+                        </span>
+                        <span className="text-[11px] text-stone-500 block mt-0.5">
+                          Zones desservies, tarifs et options d'expédition
+                        </span>
+                      </div>
+                    </label>
+
+                    {/* 6. Orders */}
+                    <label className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition select-none ${includeOrders ? 'bg-red-50/50 border-red-300 ring-1 ring-red-400/20' : 'bg-white border-stone-200 hover:bg-stone-50'}`}>
+                      <input 
+                        type="checkbox"
+                        checked={includeOrders}
+                        onChange={(e) => setIncludeOrders(e.target.checked)}
+                        className="rounded text-red-600 focus:ring-red-500 h-4 w-4 mt-0.5"
+                      />
+                      <div className="text-xs">
+                        <span className="font-bold text-stone-900 block flex items-center gap-1.5">
+                          📦 Commandes & historique
+                        </span>
+                        <span className="text-[11px] text-stone-500 block mt-0.5">
+                          Anciennes commandes, clients et adresses
                         </span>
                       </div>
                     </label>
@@ -845,7 +982,7 @@ export default function WooCommerceImportModal() {
                           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
                           <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-600"></span>
                         </span>
-                        {importingCategories ? 'Synchronisation des catégories...' : 'Importation des produits en cours...'}
+                        {currentStepLabel || (importingCategories ? 'Synchronisation des catégories...' : 'Importation des produits en cours...')}
                       </span>
                       <span className="font-mono text-xs font-bold text-blue-600">
                         {importedProducts} / {totalProducts} {totalProducts > 0 ? `(${Math.min(100, Math.round((importedProducts / totalProducts) * 100))}%)` : ''}
@@ -1080,31 +1217,56 @@ export default function WooCommerceImportModal() {
               )}
 
               {/* Extra Imported Data Badges */}
-              {(shippingSummary || ordersImportedCount !== null || pagesImportedCount !== null || articlesImportedCount !== null) && (
+              {(mediaImportedCount !== null || shippingSummary || ordersImportedCount !== null || reviewsImportedCount !== null || pagesImportedCount !== null || articlesImportedCount !== null) && (
                 <div className="bg-stone-50 border border-stone-200 rounded-xl p-3.5 space-y-2 text-xs">
-                  <span className="font-bold text-stone-900 block">Outros dados recuperados com sucesso:</span>
+                  <span className="font-bold text-stone-900 block">Autres données importées :</span>
                   <div className="flex flex-wrap gap-2 text-[11px]">
-                    {shippingSummary && (
-                      <span className="px-2.5 py-1 bg-emerald-50 text-emerald-800 font-semibold rounded-lg border border-emerald-200 flex items-center gap-1.5 shadow-xs">
-                        🚚 {shippingSummary.zones} Zonas de Envio ({shippingSummary.methods} métodos de entrega)
-                      </span>
-                    )}
-                    {ordersImportedCount !== null && (
-                      <span className="px-2.5 py-1 bg-blue-50 text-blue-800 font-semibold rounded-lg border border-blue-200 flex items-center gap-1.5 shadow-xs">
-                        📦 {ordersImportedCount} Encomendas anteriores
+                    {mediaImportedCount !== null && (
+                      <span className="px-2.5 py-1 bg-indigo-50 text-indigo-800 font-semibold rounded-lg border border-indigo-200 flex items-center gap-1.5 shadow-xs">
+                        🖼️ {mediaImportedCount.imported} Médias importés ({mediaImportedCount.existing} déjà liés)
                       </span>
                     )}
                     {pagesImportedCount !== null && (
                       <span className="px-2.5 py-1 bg-purple-50 text-purple-800 font-semibold rounded-lg border border-purple-200 flex items-center gap-1.5 shadow-xs">
-                        📄 {pagesImportedCount} Páginas institucionais
+                        📄 {pagesImportedCount} Pages institutionnelles
                       </span>
                     )}
                     {articlesImportedCount !== null && (
                       <span className="px-2.5 py-1 bg-amber-50 text-amber-800 font-semibold rounded-lg border border-amber-200 flex items-center gap-1.5 shadow-xs">
-                        📝 {articlesImportedCount} Artigos de blog
+                        📝 {articlesImportedCount} Articles de blog
+                      </span>
+                    )}
+                    {reviewsImportedCount !== null && (
+                      <span className="px-2.5 py-1 bg-yellow-50 text-yellow-800 font-semibold rounded-lg border border-yellow-200 flex items-center gap-1.5 shadow-xs">
+                        ⭐ {reviewsImportedCount} Avis clients
+                      </span>
+                    )}
+                    {shippingSummary && (
+                      <span className="px-2.5 py-1 bg-emerald-50 text-emerald-800 font-semibold rounded-lg border border-emerald-200 flex items-center gap-1.5 shadow-xs">
+                        🚚 {shippingSummary.zones} Zones de livraison ({shippingSummary.methods} méthodes)
+                      </span>
+                    )}
+                    {ordersImportedCount !== null && (
+                      <span className="px-2.5 py-1 bg-blue-50 text-blue-800 font-semibold rounded-lg border border-blue-200 flex items-center gap-1.5 shadow-xs">
+                        📦 {ordersImportedCount} Commandes
                       </span>
                     )}
                   </div>
+                </div>
+              )}
+
+              {/* Extra Errors Warning Box */}
+              {extraErrors.length > 0 && (
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-xs text-amber-900 space-y-1.5">
+                  <p className="font-bold flex items-center gap-1.5">
+                    <span>⚠️</span>
+                    <span>Avertissements sur les imports secondaires :</span>
+                  </p>
+                  <ul className="list-disc pl-5 space-y-0.5 text-[11px] font-mono text-amber-800">
+                    {extraErrors.map((errMsg, idx) => (
+                      <li key={idx}>{errMsg}</li>
+                    ))}
+                  </ul>
                 </div>
               )}
 

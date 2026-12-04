@@ -15,33 +15,273 @@ cloudinary.config({
 });
 
 /**
- * Helper to upload an image from a URL to Cloudinary
+ * Decode common HTML and numeric entities cleanly
  */
-async function uploadImageFromUrlToCloudinary(imageUrl: string): Promise<string | null> {
+function decodeHtmlEntities(text: string): string {
+  if (!text) return '';
+  return unescapeHtml(text)
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&#038;/g, '&')
+    .replace(/&#8211;/g, '–')
+    .replace(/&#8212;/g, '—')
+    .replace(/&#8216;/g, '‘')
+    .replace(/&#8217;/g, '’')
+    .replace(/&#8220;/g, '“')
+    .replace(/&#8221;/g, '”')
+    .replace(/&#8230;/g, '…')
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)));
+}
+
+/**
+ * Strip HTML tags and normalize whitespace
+ */
+function stripHtml(html: string): string {
+  if (!html) return '';
+  return decodeHtmlEntities(html.replace(/<[^>]*>?/gm, ' '))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Parse a date string safely with fallback to current Date
+ */
+function safeDate(value?: string | null): Date {
+  if (!value) return new Date();
+  const parsed = new Date(value);
+  return isNaN(parsed.getTime()) ? new Date() : parsed;
+}
+
+/**
+ * Fetch WordPress REST endpoint: tries unauthenticated first (public endpoints often reject WC ck/cs Basic Auth),
+ * and retries with Basic Auth on 401/403.
+ */
+async function fetchWordPressEndpoint(
+  endpointUrl: string,
+  consumerKey: string,
+  consumerSecret: string
+): Promise<Response> {
+  const response = await fetch(endpointUrl, {
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    cache: 'no-store',
+  });
+
+  if ((response.status === 401 || response.status === 403) && consumerKey && consumerSecret) {
+    return fetch(endpointUrl, {
+      headers: {
+        'Authorization': 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64'),
+        'Content-Type': 'application/json',
+      },
+      cache: 'no-store',
+    });
+  }
+
+  return response;
+}
+
+/**
+ * Upload a remote media file to Cloudinary with deduplication in prisma.media (keyed on original URL in `link`).
+ */
+async function uploadMediaFromUrlToCloudinary(
+  sourceUrl: string,
+  meta?: {
+    title?: string | null;
+    altText?: string | null;
+    description?: string | null;
+    legend?: string | null;
+  }
+): Promise<{ url: string; created: boolean } | null> {
+  if (!sourceUrl || typeof sourceUrl !== 'string') return null;
+  const trimmedUrl = sourceUrl.trim();
+  if (!trimmedUrl || trimmedUrl.startsWith('data:')) return null;
+
+  const title = meta?.title ? decodeHtmlEntities(meta.title).trim() || null : null;
+  const altText = meta?.altText ? decodeHtmlEntities(meta.altText).trim() || null : null;
+  const description = meta?.description ? stripHtml(meta.description) || null : null;
+  const legend = meta?.legend ? stripHtml(meta.legend) || null : null;
+
   try {
-    const response = await fetch(imageUrl);
-    if (!response.ok) throw new Error(`Failed to fetch image: ${response.statusText}`);
+    // Already hosted on Cloudinary: ensure prisma.media record exists without re-uploading
+    if (trimmedUrl.includes('res.cloudinary.com')) {
+      const existing = await prisma.media.findUnique({ where: { url: trimmedUrl } });
+      if (existing) {
+        return { url: existing.url, created: false };
+      }
+      await prisma.media.create({
+        data: {
+          url: trimmedUrl,
+          title,
+          altText,
+          description,
+          legend,
+          link: trimmedUrl,
+        },
+      });
+      return { url: trimmedUrl, created: true };
+    }
+
+    // Deduplicate against previously imported media by original source URL
+    const existingByLink = await prisma.media.findFirst({
+      where: { link: trimmedUrl, isDeleted: false },
+    });
+    if (existingByLink) {
+      const updates: Record<string, string> = {};
+      if (!existingByLink.title && title) updates.title = title;
+      if (!existingByLink.altText && altText) updates.altText = altText;
+      if (!existingByLink.description && description) updates.description = description;
+      if (!existingByLink.legend && legend) updates.legend = legend;
+
+      if (Object.keys(updates).length > 0) {
+        await prisma.media.update({
+          where: { id: existingByLink.id },
+          data: updates,
+        });
+      }
+      return { url: existingByLink.url, created: false };
+    }
+
+    const response = await fetch(trimmedUrl, { cache: 'no-store' });
+    if (!response.ok) throw new Error(`Failed to fetch media: ${response.status} ${response.statusText}`);
 
     const arrayBuffer = await response.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    return new Promise<string>((resolve, reject) => {
+    const secureUrl = await new Promise<string>((resolve, reject) => {
       cloudinary.uploader.upload_stream(
-        { folder: 'lenha/woocommerce-import' },
+        { folder: 'waeltishop/woocommerce-import', resource_type: 'auto' },
         (error, result) => {
           if (error || !result) {
-            console.error("Cloudinary upload error:", error);
-            reject(error);
+            console.error('Cloudinary upload error:', error);
+            reject(error || new Error('Empty Cloudinary upload result'));
           } else {
             resolve(result.secure_url);
           }
         }
       ).end(buffer);
     });
+
+    await prisma.media.upsert({
+      where: { url: secureUrl },
+      update: {
+        ...(title ? { title } : {}),
+        ...(altText ? { altText } : {}),
+        ...(description ? { description } : {}),
+        ...(legend ? { legend } : {}),
+        link: trimmedUrl,
+      },
+      create: {
+        url: secureUrl,
+        title,
+        altText,
+        description,
+        legend,
+        link: trimmedUrl,
+      },
+    });
+
+    return { url: secureUrl, created: true };
   } catch (error) {
-    console.error(`Error downloading/uploading image ${imageUrl}:`, error);
+    console.error(`Error downloading/uploading media ${trimmedUrl}:`, error);
     return null;
   }
+}
+
+/**
+ * Helper to upload an image from a URL to Cloudinary (thin wrapper preserving compatibility)
+ */
+async function uploadImageFromUrlToCloudinary(imageUrl: string): Promise<string | null> {
+  const result = await uploadMediaFromUrlToCloudinary(imageUrl);
+  return result?.url ?? null;
+}
+
+/**
+ * Migrate embedded <img src="..."> URLs inside HTML content to Cloudinary and strip stale srcset/sizes
+ */
+async function migrateHtmlImagesToCloudinary(
+  html: string,
+  wpBaseUrl: string,
+  contextTitle: string
+): Promise<string> {
+  if (!html) return html;
+
+  const imgTagRegex = /<img\b[^>]*>/gi;
+  const tags = html.match(imgTagRegex);
+  if (!tags || tags.length === 0) return html;
+
+  const urlMetaMap = new Map<string, { resolvedUrl: string; altText: string }>();
+
+  for (const tag of tags) {
+    const srcMatch = tag.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const rawSrc = srcMatch?.[1] ?? srcMatch?.[2] ?? srcMatch?.[3] ?? '';
+    if (!rawSrc || rawSrc.startsWith('data:')) continue;
+
+    let resolvedUrl = rawSrc;
+    try {
+      resolvedUrl = new URL(rawSrc, wpBaseUrl).href;
+    } catch {
+      continue;
+    }
+
+    if (resolvedUrl.includes('res.cloudinary.com')) continue;
+
+    const altMatch = tag.match(/\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+    const altText = altMatch?.[1] ?? altMatch?.[2] ?? '';
+
+    if (!urlMetaMap.has(resolvedUrl)) {
+      urlMetaMap.set(resolvedUrl, { resolvedUrl, altText });
+    }
+  }
+
+  if (urlMetaMap.size === 0) return html;
+
+  const entries = Array.from(urlMetaMap.values());
+  const uploadedMap = new Map<string, string>();
+
+  // Upload in concurrency chunks of 4
+  const chunkSize = 4;
+  for (let i = 0; i < entries.length; i += chunkSize) {
+    const slice = entries.slice(i, i + chunkSize);
+    await Promise.all(
+      slice.map(async (entry) => {
+        const uploaded = await uploadMediaFromUrlToCloudinary(entry.resolvedUrl, {
+          title: contextTitle,
+          altText: entry.altText || contextTitle,
+        });
+        if (uploaded?.url) {
+          uploadedMap.set(entry.resolvedUrl, uploaded.url);
+        }
+      })
+    );
+  }
+
+  if (uploadedMap.size === 0) return html;
+
+  return html.replace(imgTagRegex, (tag) => {
+    const srcMatch = tag.match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const rawSrc = srcMatch?.[1] ?? srcMatch?.[2] ?? srcMatch?.[3] ?? '';
+    if (!rawSrc || rawSrc.startsWith('data:')) return tag;
+
+    let resolvedUrl = rawSrc;
+    try {
+      resolvedUrl = new URL(rawSrc, wpBaseUrl).href;
+    } catch {
+      return tag;
+    }
+
+    const newUrl = uploadedMap.get(resolvedUrl);
+    if (!newUrl) return tag;
+
+    let updatedTag = tag.replace(
+      /\bsrc\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i,
+      `src="${newUrl}"`
+    );
+    updatedTag = updatedTag
+      .replace(/\s+\bsrcset\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+      .replace(/\s+\bsizes\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    return updatedTag;
+  });
 }
 
 
@@ -535,12 +775,16 @@ export async function countWooCommerceProducts(
     }
 
     const totalStr = response.headers.get('x-wp-total');
-    if (!totalStr) {
-      return { success: false, message: "Impossible de déterminer le nombre total de produits (header x-wp-total manquant)." };
+    if (totalStr) {
+      const total = parseInt(totalStr, 10);
+      if (!isNaN(total)) {
+        return { success: true, total };
+      }
     }
 
-    const total = parseInt(totalStr, 10);
-    return { success: true, total };
+    const fallbackBody = await response.json().catch(() => []);
+    const fallbackTotal = Array.isArray(fallbackBody) ? fallbackBody.length : 0;
+    return { success: true, total: fallbackTotal };
   } catch (error: any) {
     console.error('Error counting WooCommerce products:', error);
     return { success: false, message: error.message || 'Une erreur inattendue est survenue.' };
@@ -656,23 +900,12 @@ async function processAndSaveWcProducts(
         const uploadPromises = wcProduct.images.map(async (wcImg: any) => {
           if (!wcImg.src) return null;
           try {
-            const secureUrl = await uploadImageFromUrlToCloudinary(wcImg.src);
-            if (secureUrl) {
-              const imgAlt = wcImg.alt ? unescapeHtml(wcImg.alt) : decodedTitle;
-              await prisma.media.upsert({
-                where: { url: secureUrl },
-                update: {
-                  title: decodedTitle,
-                  altText: imgAlt,
-                },
-                create: {
-                  url: secureUrl,
-                  title: decodedTitle,
-                  altText: imgAlt,
-                }
-              });
-              return secureUrl;
-            }
+            const imgAlt = wcImg.alt ? decodeHtmlEntities(wcImg.alt) : decodedTitle;
+            const uploaded = await uploadMediaFromUrlToCloudinary(wcImg.src, {
+              title: decodedTitle,
+              altText: imgAlt,
+            });
+            return uploaded?.url ?? null;
           } catch (uploadErr) {
             console.warn(`[WooCommerce Import] Image upload failed for ${wcImg.src}:`, uploadErr);
           }
@@ -713,77 +946,96 @@ async function processAndSaveWcProducts(
           }));
       }
 
-      // 7. Variations
+      // 7. Variations (paginated up to 100/page)
       let parsedVariations: any[] = [];
       if (wcProduct.type === 'variable') {
         try {
-          const varResponse = await fetch(`${apiUrl}/${wcProduct.id}/variations`, {
-            headers: {
-              'Authorization': 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64'),
-              'Content-Type': 'application/json'
-            },
-            cache: 'no-store'
-          });
-          if (varResponse.ok) {
+          let allWcVariations: any[] = [];
+          let varPage = 1;
+          let hasMoreVars = true;
+
+          while (hasMoreVars && varPage <= 10) {
+            const varResponse = await fetch(`${apiUrl}/${wcProduct.id}/variations?per_page=100&page=${varPage}`, {
+              headers: {
+                'Authorization': 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64'),
+                'Content-Type': 'application/json'
+              },
+              cache: 'no-store'
+            });
+            if (!varResponse.ok) break;
+
             const wcVariations = await varResponse.json();
-            if (Array.isArray(wcVariations)) {
-              parsedVariations = await Promise.all(wcVariations.map(async (wcVar: any) => {
-                const attrMap: Record<string, string> = {};
-                if (wcVar.attributes && Array.isArray(wcVar.attributes)) {
-                  wcVar.attributes.forEach((a: any) => {
-                    attrMap[a.name] = a.option;
-                  });
-                }
+            if (!Array.isArray(wcVariations) || wcVariations.length === 0) break;
 
-                let varImage = undefined;
-                if (wcVar.image && wcVar.image.src) {
-                  try {
-                    const secureUrl = await uploadImageFromUrlToCloudinary(wcVar.image.src);
-                    if (secureUrl) {
-                      varImage = secureUrl;
-                      const varOptions = Object.values(attrMap).filter(Boolean).join(', ');
-                      const varTitle = `${decodedTitle}${varOptions ? ` (${varOptions})` : ''}`;
-                      const varAlt = wcVar.image.alt ? unescapeHtml(wcVar.image.alt) : varTitle;
-                      await prisma.media.upsert({
-                        where: { url: secureUrl },
-                        update: {
-                          title: varTitle,
-                          altText: varAlt,
-                        },
-                        create: {
-                          url: secureUrl,
-                          title: varTitle,
-                          altText: varAlt,
-                        }
-                      });
-                    }
-                  } catch (e) {
-                    console.warn(`[WooCommerce Import] Variation image upload failed for var ${wcVar.id}:`, e);
-                  }
-                }
-
-                return {
-                  id: String(wcVar.id),
-                  attributes: attrMap,
-                  price: parseFloat(wcVar.price || wcVar.regular_price || '0'),
-                  stock: (wcVar.manage_stock && wcVar.stock_quantity !== null) ? parseInt(wcVar.stock_quantity, 10) : null,
-                  image: varImage
-                };
-              }));
+            allWcVariations = [...allWcVariations, ...wcVariations];
+            const totalVarPages = parseInt(varResponse.headers.get('x-wp-totalpages') || '1', 10);
+            if (varPage >= totalVarPages) {
+              hasMoreVars = false;
+            } else {
+              varPage++;
             }
+          }
+
+          if (allWcVariations.length > 0) {
+            parsedVariations = await Promise.all(allWcVariations.map(async (wcVar: any) => {
+              const attrMap: Record<string, string> = {};
+              if (wcVar.attributes && Array.isArray(wcVar.attributes)) {
+                wcVar.attributes.forEach((a: any) => {
+                  attrMap[a.name] = a.option;
+                });
+              }
+
+              let varImage = undefined;
+              if (wcVar.image && wcVar.image.src) {
+                try {
+                  const varOptions = Object.values(attrMap).filter(Boolean).join(', ');
+                  const varTitle = `${decodedTitle}${varOptions ? ` (${varOptions})` : ''}`;
+                  const varAlt = wcVar.image.alt ? decodeHtmlEntities(wcVar.image.alt) : varTitle;
+                  const uploaded = await uploadMediaFromUrlToCloudinary(wcVar.image.src, {
+                    title: varTitle,
+                    altText: varAlt,
+                  });
+                  if (uploaded?.url) {
+                    varImage = uploaded.url;
+                  }
+                } catch (e) {
+                  console.warn(`[WooCommerce Import] Variation image upload failed for var ${wcVar.id}:`, e);
+                }
+              }
+
+              return {
+                id: String(wcVar.id),
+                attributes: attrMap,
+                price: parseFloat(wcVar.price || wcVar.regular_price || '0'),
+                stock: (wcVar.manage_stock && wcVar.stock_quantity !== null) ? parseInt(wcVar.stock_quantity, 10) : null,
+                image: varImage
+              };
+            }));
           }
         } catch (err) {
           console.error(`Failed to fetch variations for product ${wcProduct.id}`, err);
         }
       }
 
-      // 8. Create Product in Prisma
+      // 8. Migrate embedded HTML images in descriptions & Create Product in Prisma
+      const wpSiteOrigin = new URL(apiUrl).origin;
+      const migratedDescription = await migrateHtmlImagesToCloudinary(
+        wcProduct.description || '',
+        wpSiteOrigin,
+        decodedTitle
+      );
+      const migratedShortDescription = await migrateHtmlImagesToCloudinary(
+        wcProduct.short_description || '',
+        wpSiteOrigin,
+        decodedTitle
+      );
+
       const createdProduct = await prisma.product.create({
         data: {
           title: decodedTitle,
           slug: uniqueSlug,
-          description: wcProduct.description || '',
-          shortDescription: wcProduct.short_description || '',
+          description: migratedDescription,
+          shortDescription: migratedShortDescription,
           price: price,
           compareAtPrice: (compareAtPrice > price) ? compareAtPrice : null,
           images: cloudinaryImageUrls,
@@ -807,36 +1059,73 @@ async function processAndSaveWcProducts(
         }
       });
 
-      // 9. Import reviews
+      // 9. Import reviews (paginated up to 100/page)
       try {
-        const reviewsResponse = await fetch(`${apiUrl}/reviews?product=${wcProduct.id}`, {
-          headers: {
-            'Authorization': 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64'),
-            'Content-Type': 'application/json'
-          },
-          cache: 'no-store'
-        });
+        let allWcReviews: any[] = [];
+        let revPage = 1;
+        let hasMoreReviews = true;
 
-        if (reviewsResponse.ok) {
+        while (hasMoreReviews && revPage <= 10) {
+          const reviewsResponse = await fetch(`${apiUrl}/reviews?product=${wcProduct.id}&per_page=100&page=${revPage}`, {
+            headers: {
+              'Authorization': 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64'),
+              'Content-Type': 'application/json'
+            },
+            cache: 'no-store'
+          });
+
+          if (!reviewsResponse.ok) break;
           const wcReviews = await reviewsResponse.json();
-          if (Array.isArray(wcReviews) && wcReviews.length > 0) {
-            const reviewsToInsert = wcReviews
-              .filter(r => r.status === 'approved')
-              .map(r => ({
-                productId: createdProduct.id,
-                reviewerName: r.reviewer || null,
-                reviewerEmail: r.reviewer_email || null,
-                rating: r.rating || 5,
-                comment: r.review ? r.review.replace(/(<([^>]+)>)/gi, "") : '',
-                isApproved: true,
-                createdAt: new Date(r.date_created)
-              }));
+          if (!Array.isArray(wcReviews) || wcReviews.length === 0) break;
 
-            if (reviewsToInsert.length > 0) {
-              await prisma.review.createMany({
-                data: reviewsToInsert
-              });
-            }
+          allWcReviews = [...allWcReviews, ...wcReviews];
+          const totalRevPages = parseInt(reviewsResponse.headers.get('x-wp-totalpages') || '1', 10);
+          if (revPage >= totalRevPages) {
+            hasMoreReviews = false;
+          } else {
+            revPage++;
+          }
+        }
+
+        if (allWcReviews.length > 0) {
+          const existingReviews = await prisma.review.findMany({
+            where: { productId: createdProduct.id },
+            select: { comment: true, reviewerEmail: true, reviewerName: true }
+          });
+          const seenKeys = new Set(
+            existingReviews.map(er => `${er.comment}::${(er.reviewerEmail || er.reviewerName || '').toLowerCase()}`)
+          );
+
+          const reviewsToInsert = allWcReviews
+            .filter(r => r.status === 'approved' || r.status === 'hold')
+            .map(r => {
+              const comment = stripHtml(r.review || '');
+              const reviewerName = decodeHtmlEntities(r.reviewer || '').trim() || null;
+              const reviewerEmail = r.reviewer_email ? String(r.reviewer_email).trim() || null : null;
+              const ratingNum = parseInt(String(r.rating ?? 5), 10);
+              const rating = isNaN(ratingNum) ? 5 : Math.min(5, Math.max(1, ratingNum));
+              return {
+                productId: createdProduct.id,
+                reviewerName,
+                reviewerEmail,
+                rating,
+                comment,
+                isApproved: r.status === 'approved',
+                createdAt: safeDate(r.date_created_gmt || r.date_created),
+              };
+            })
+            .filter(r => {
+              if (!r.comment && !r.reviewerName) return false;
+              const key = `${r.comment}::${(r.reviewerEmail || r.reviewerName || '').toLowerCase()}`;
+              if (seenKeys.has(key)) return false;
+              seenKeys.add(key);
+              return true;
+            });
+
+          if (reviewsToInsert.length > 0) {
+            await prisma.review.createMany({
+              data: reviewsToInsert
+            });
           }
         }
       } catch (err) {
@@ -928,6 +1217,8 @@ export async function importWooCommerceProductsBatch(
     const batchResult = await processAndSaveWcProducts(products, apiUrl, consumerKey, consumerSecret, categoryIds);
 
     revalidatePath('/admin/products');
+    revalidatePath('/admin/media');
+    revalidatePath('/shop');
     revalidatePath('/');
 
     const { updateTag } = await import('next/cache');
@@ -1002,6 +1293,8 @@ export async function importWooCommerceSelectedProducts(
     }
 
     revalidatePath('/admin/products');
+    revalidatePath('/admin/media');
+    revalidatePath('/shop');
     revalidatePath('/');
 
     const { updateTag } = await import('next/cache');
@@ -1210,16 +1503,22 @@ export async function importWordPressPages(
     let page = 1;
     let hasMore = true;
 
-    while (hasMore && page <= 10) {
-      const response = await fetch(`${apiUrl}?per_page=100&page=${page}`, {
-        headers: {
-          'Authorization': 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64'),
-          'Content-Type': 'application/json'
-        },
-        cache: 'no-store'
-      });
+    while (hasMore && page <= 15) {
+      const response = await fetchWordPressEndpoint(
+        `${apiUrl}?per_page=50&page=${page}`,
+        consumerKey,
+        consumerSecret
+      );
+
+      if (response.status === 400 && page > 1) {
+        hasMore = false;
+        break;
+      }
 
       if (!response.ok) {
+        if (response.status === 404 && page === 1) {
+          return { success: true, count: 0 };
+        }
         throw new Error(`Erreur API WordPress Pages: ${response.status} ${response.statusText}`);
       }
 
@@ -1229,10 +1528,25 @@ export async function importWordPressPages(
         break;
       }
 
+      const totalPages = parseInt(response.headers.get('x-wp-totalpages') || '0', 10);
+
       for (const wpPage of pages) {
-        const title = unescapeHtml(wpPage.title?.rendered || '');
+        const title = decodeHtmlEntities(wpPage.title?.rendered || '');
         const slug = wpPage.slug || slugify(title);
-        const content = wpPage.content?.rendered || '';
+        if (!slug) continue;
+
+        const content = await migrateHtmlImagesToCloudinary(
+          wpPage.content?.rendered || '',
+          baseUrl,
+          title
+        );
+        const cleanExcerpt = stripHtml(wpPage.excerpt?.rendered || '');
+        const metaTitle = wpPage.yoast_head_json?.title
+          ? decodeHtmlEntities(String(wpPage.yoast_head_json.title))
+          : title;
+        const metaDescription = wpPage.yoast_head_json?.description
+          ? decodeHtmlEntities(String(wpPage.yoast_head_json.description)).slice(0, 160)
+          : cleanExcerpt.slice(0, 160);
 
         await prisma.page.upsert({
           where: { slug },
@@ -1241,8 +1555,8 @@ export async function importWordPressPages(
             desktopContent: content,
             mobileContent: content,
             isPublished: wpPage.status === 'publish',
-            metaTitle: title,
-            metaDescription: unescapeHtml(wpPage.excerpt?.rendered || '').slice(0, 160)
+            metaTitle,
+            metaDescription
           },
           create: {
             title,
@@ -1250,16 +1564,22 @@ export async function importWordPressPages(
             desktopContent: content,
             mobileContent: content,
             isPublished: wpPage.status === 'publish',
-            metaTitle: title,
-            metaDescription: unescapeHtml(wpPage.excerpt?.rendered || '').slice(0, 160)
+            metaTitle,
+            metaDescription
           }
         });
         totalImported++;
       }
-      page++;
+
+      if (totalPages > 0 && page >= totalPages) {
+        hasMore = false;
+      } else {
+        page++;
+      }
     }
 
     revalidatePath('/admin/pages');
+    revalidatePath('/admin/media');
     return { success: true, count: totalImported };
   } catch (error: any) {
     console.error('Error importing WordPress pages:', error);
@@ -1268,7 +1588,219 @@ export async function importWordPressPages(
 }
 
 /**
- * Import WordPress Posts / Blog Articles
+ * Shared helper to save an array of WordPress posts (plus embedded media, taxonomy, comments)
+ */
+async function processAndSaveWpPosts(posts: any[], baseUrl: string): Promise<number> {
+  let importedCount = 0;
+
+  for (const wpPost of posts) {
+    const title = decodeHtmlEntities(wpPost.title?.rendered || '');
+    const slug = wpPost.slug || slugify(title);
+    if (!slug) continue;
+
+    const content = await migrateHtmlImagesToCloudinary(
+      wpPost.content?.rendered || '',
+      baseUrl,
+      title
+    );
+    const excerpt = stripHtml(wpPost.excerpt?.rendered || '');
+
+    // Featured image -> Cloudinary + prisma.media
+    let imageUrl: string | null = null;
+    const featuredMedia = wpPost._embedded?.['wp:featuredmedia']?.[0];
+    const mediaSource = featuredMedia?.source_url;
+    if (mediaSource) {
+      const uploaded = await uploadMediaFromUrlToCloudinary(mediaSource, {
+        title: featuredMedia?.title?.rendered ? decodeHtmlEntities(featuredMedia.title.rendered) : title,
+        altText: featuredMedia?.alt_text ? decodeHtmlEntities(featuredMedia.alt_text) : title,
+        description: featuredMedia?.description?.rendered || null,
+        legend: featuredMedia?.caption?.rendered || null,
+      });
+      imageUrl = uploaded?.url ?? null;
+    }
+
+    // Author, Category & Tags from _embed
+    const authorRaw = wpPost._embedded?.author?.[0]?.name;
+    const authorName = authorRaw ? decodeHtmlEntities(String(authorRaw)).trim() || null : null;
+
+    let category: string | null = null;
+    const tags: string[] = [];
+    const termGroups = wpPost._embedded?.['wp:term'];
+    if (Array.isArray(termGroups)) {
+      for (const group of termGroups) {
+        if (!Array.isArray(group)) continue;
+        for (const term of group) {
+          if (!term?.name) continue;
+          const termName = decodeHtmlEntities(String(term.name)).trim();
+          if (!termName) continue;
+          if (term.taxonomy === 'category' && !category) {
+            category = termName;
+          } else if (term.taxonomy === 'post_tag' && !tags.includes(termName)) {
+            tags.push(termName);
+          }
+        }
+      }
+    }
+
+    const metaTitle = wpPost.yoast_head_json?.title
+      ? decodeHtmlEntities(String(wpPost.yoast_head_json.title))
+      : title;
+    const metaDescription = wpPost.yoast_head_json?.description
+      ? decodeHtmlEntities(String(wpPost.yoast_head_json.description)).slice(0, 160)
+      : excerpt.slice(0, 160);
+    const createdAt = safeDate(wpPost.date_gmt || wpPost.date);
+
+    const savedArticle = await prisma.article.upsert({
+      where: { slug },
+      update: {
+        title,
+        content,
+        excerpt,
+        ...(imageUrl ? { image: imageUrl } : {}),
+        ...(category ? { category } : {}),
+        ...(tags.length > 0 ? { tags } : {}),
+        ...(authorName ? { authorName } : {}),
+        isPublished: wpPost.status === 'publish',
+        metaTitle,
+        metaDescription
+      },
+      create: {
+        title,
+        slug,
+        content,
+        excerpt,
+        image: imageUrl,
+        category,
+        tags,
+        authorName,
+        isPublished: wpPost.status === 'publish',
+        metaTitle,
+        metaDescription,
+        createdAt
+      }
+    });
+
+    // Embedded post comments (wp:replies)
+    const embeddedReplies = wpPost._embedded?.replies?.[0];
+    if (Array.isArray(embeddedReplies) && embeddedReplies.length > 0) {
+      const existingComments = await prisma.articleComment.findMany({
+        where: { articleId: savedArticle.id },
+        select: { author: true, content: true }
+      });
+      const seenComments = new Set(
+        existingComments.map(c => `${c.author.toLowerCase()}::${c.content}`)
+      );
+
+      const commentsToInsert = embeddedReplies
+        .filter((c: any) => !c.status || c.status === 'approved')
+        .map((c: any) => ({
+          articleId: savedArticle.id,
+          author: decodeHtmlEntities(c.author_name || 'Visitante').trim() || 'Visitante',
+          email: c.author_email ? String(c.author_email).trim() || null : null,
+          content: stripHtml(c.content?.rendered || ''),
+          isApproved: true,
+          createdAt: safeDate(c.date_gmt || c.date),
+        }))
+        .filter((c: any) => {
+          if (!c.content) return false;
+          const key = `${c.author.toLowerCase()}::${c.content}`;
+          if (seenComments.has(key)) return false;
+          seenComments.add(key);
+          return true;
+        });
+
+      if (commentsToInsert.length > 0) {
+        await prisma.articleComment.createMany({ data: commentsToInsert });
+      }
+    }
+
+    importedCount++;
+  }
+
+  return importedCount;
+}
+
+/**
+ * Count WordPress Blog Articles
+ */
+export async function countWordPressArticles(
+  url: string,
+  consumerKey: string,
+  consumerSecret: string
+) {
+  await requireAdmin();
+  const baseUrl = url.replace(/\/$/, '');
+
+  try {
+    const response = await fetchWordPressEndpoint(
+      `${baseUrl}/wp-json/wp/v2/posts?per_page=1`,
+      consumerKey,
+      consumerSecret
+    );
+
+    if (response.status === 404) {
+      return { success: true, total: 0 };
+    }
+    if (!response.ok) {
+      throw new Error(`Erreur API WordPress Posts: ${response.status} ${response.statusText}`);
+    }
+
+    const totalStr = response.headers.get('x-wp-total');
+    if (totalStr) {
+      const total = parseInt(totalStr, 10);
+      if (!isNaN(total)) return { success: true, total };
+    }
+
+    const data = await response.json().catch(() => []);
+    return { success: true, total: Array.isArray(data) ? data.length : 0 };
+  } catch (error: any) {
+    console.error('Error counting WordPress articles:', error);
+    return { success: false, message: error.message || 'Erreur lors du comptage des articles.' };
+  }
+}
+
+/**
+ * Import WordPress Posts / Blog Articles in batches (safe for 60s function timeout)
+ */
+export async function importWordPressArticlesBatch(
+  url: string,
+  consumerKey: string,
+  consumerSecret: string,
+  page: number = 1,
+  perPage: number = 5
+) {
+  await requireAdmin();
+  const baseUrl = url.replace(/\/$/, '');
+  const apiUrl = `${baseUrl}/wp-json/wp/v2/posts?_embed=true&per_page=${perPage}&page=${page}`;
+
+  try {
+    const response = await fetchWordPressEndpoint(apiUrl, consumerKey, consumerSecret);
+
+    if (response.status === 400 && page > 1) {
+      return { success: true, count: 0 };
+    }
+    if (!response.ok) {
+      throw new Error(`Erreur API WordPress Posts: ${response.status} ${response.statusText}`);
+    }
+
+    const posts = await response.json();
+    if (!Array.isArray(posts) || posts.length === 0) {
+      return { success: true, count: 0 };
+    }
+
+    const count = await processAndSaveWpPosts(posts, baseUrl);
+    revalidatePath('/admin/blogs');
+    revalidatePath('/blog');
+    revalidatePath('/admin/media');
+    return { success: true, count };
+  } catch (error: any) {
+    console.error('Error importing WordPress articles batch:', error);
+    return { success: false, message: error.message || 'Erreur lors de l\'import des articles.' };
+  }
+}
+
+/**
+ * Import all WordPress Posts / Blog Articles (paginated safely)
  */
 export async function importWordPressArticles(
   url: string,
@@ -1284,16 +1816,22 @@ export async function importWordPressArticles(
     let page = 1;
     let hasMore = true;
 
-    while (hasMore && page <= 10) {
-      const response = await fetch(`${apiUrl}&per_page=100&page=${page}`, {
-        headers: {
-          'Authorization': 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64'),
-          'Content-Type': 'application/json'
-        },
-        cache: 'no-store'
-      });
+    while (hasMore && page <= 15) {
+      const response = await fetchWordPressEndpoint(
+        `${apiUrl}&per_page=20&page=${page}`,
+        consumerKey,
+        consumerSecret
+      );
+
+      if (response.status === 400 && page > 1) {
+        hasMore = false;
+        break;
+      }
 
       if (!response.ok) {
+        if (response.status === 404 && page === 1) {
+          return { success: true, count: 0 };
+        }
         throw new Error(`Erreur API WordPress Posts: ${response.status} ${response.statusText}`);
       }
 
@@ -1303,51 +1841,296 @@ export async function importWordPressArticles(
         break;
       }
 
-      for (const wpPost of posts) {
-        const title = unescapeHtml(wpPost.title?.rendered || '');
-        const slug = wpPost.slug || slugify(title);
-        const content = wpPost.content?.rendered || '';
-        const excerpt = unescapeHtml(wpPost.excerpt?.rendered || '');
+      const totalPages = parseInt(response.headers.get('x-wp-totalpages') || '0', 10);
+      totalImported += await processAndSaveWpPosts(posts, baseUrl);
 
-        let imageUrl: string | null = null;
-        const mediaSource = wpPost._embedded?.['wp:featuredmedia']?.[0]?.source_url;
-        if (mediaSource) {
-          imageUrl = await uploadImageFromUrlToCloudinary(mediaSource);
-        }
-
-        await prisma.article.upsert({
-          where: { slug },
-          update: {
-            title,
-            content,
-            excerpt,
-            image: imageUrl,
-            isPublished: wpPost.status === 'publish',
-            metaTitle: title,
-            metaDescription: excerpt.slice(0, 160)
-          },
-          create: {
-            title,
-            slug,
-            content,
-            excerpt,
-            image: imageUrl,
-            isPublished: wpPost.status === 'publish',
-            metaTitle: title,
-            metaDescription: excerpt.slice(0, 160)
-          }
-        });
-        totalImported++;
+      if (totalPages > 0 && page >= totalPages) {
+        hasMore = false;
+      } else {
+        page++;
       }
-      page++;
     }
 
     revalidatePath('/admin/blogs');
     revalidatePath('/blog');
+    revalidatePath('/admin/media');
     return { success: true, count: totalImported };
   } catch (error: any) {
     console.error('Error importing WordPress articles:', error);
     return { success: false, message: error.message || 'Erreur lors de l\'import des articles.' };
+  }
+}
+
+/**
+ * Import all WooCommerce Product Reviews (including for already-existing products, with deduplication)
+ */
+export async function importWooCommerceReviews(
+  url: string,
+  consumerKey: string,
+  consumerSecret: string
+) {
+  await requireAdmin();
+  const baseUrl = url.replace(/\/$/, '');
+  const authHeader = 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64');
+
+  try {
+    const localProducts = await prisma.product.findMany({
+      where: { isDeleted: false },
+      select: { id: true, title: true, slug: true }
+    });
+
+    const bySlug = new Map<string, string>();
+    const byTitleLower = new Map<string, string>();
+    for (const p of localProducts) {
+      if (p.slug) bySlug.set(p.slug.toLowerCase(), p.id);
+      if (p.title) byTitleLower.set(p.title.trim().toLowerCase(), p.id);
+    }
+
+    // Load existing reviews once for fast deduplication
+    const existingReviews = await prisma.review.findMany({
+      select: { productId: true, comment: true, reviewerEmail: true, reviewerName: true }
+    });
+    const seenReviewKeys = new Set(
+      existingReviews.map(
+        r => `${r.productId}::${r.comment}::${(r.reviewerEmail || r.reviewerName || '').toLowerCase()}`
+      )
+    );
+
+    let importedCount = 0;
+    let skippedCount = 0;
+    let page = 1;
+    let hasMore = true;
+
+    while (hasMore && page <= 20) {
+      const response = await fetch(
+        `${baseUrl}/wp-json/wc/v3/products/reviews?per_page=100&page=${page}`,
+        {
+          headers: {
+            'Authorization': authHeader,
+            'Content-Type': 'application/json'
+          },
+          cache: 'no-store'
+        }
+      );
+
+      if (response.status === 400 && page > 1) {
+        hasMore = false;
+        break;
+      }
+
+      if (!response.ok) {
+        throw new Error(`Erreur API WooCommerce Reviews: ${response.status} ${response.statusText}`);
+      }
+
+      const wcReviews = await response.json();
+      if (!Array.isArray(wcReviews) || wcReviews.length === 0) {
+        hasMore = false;
+        break;
+      }
+
+      const totalPages = parseInt(response.headers.get('x-wp-totalpages') || '0', 10);
+      const batchToCreate: Array<{
+        productId: string;
+        reviewerName: string | null;
+        reviewerEmail: string | null;
+        rating: number;
+        comment: string;
+        isApproved: boolean;
+        createdAt: Date;
+      }> = [];
+
+      for (const r of wcReviews) {
+        if (r.status !== 'approved' && r.status !== 'hold') {
+          skippedCount++;
+          continue;
+        }
+
+        // Match local product via permalink slug or product_name
+        let productId: string | undefined;
+
+        if (r.product_permalink) {
+          try {
+            const pathParts = new URL(r.product_permalink).pathname.split('/').filter(Boolean);
+            const rawSlug = pathParts[pathParts.length - 1];
+            if (rawSlug) {
+              const decodedSlug = decodeURIComponent(rawSlug).toLowerCase();
+              productId = bySlug.get(decodedSlug);
+              if (!productId) {
+                for (const [slugKey, id] of bySlug.entries()) {
+                  if (slugKey.startsWith(`${decodedSlug}-`)) {
+                    productId = id;
+                    break;
+                  }
+                }
+              }
+            }
+          } catch {}
+        }
+
+        if (!productId && r.product_name) {
+          const cleanProductName = decodeHtmlEntities(String(r.product_name)).trim().toLowerCase();
+          productId = byTitleLower.get(cleanProductName);
+        }
+
+        if (!productId) {
+          skippedCount++;
+          continue;
+        }
+
+        const comment = stripHtml(r.review || '');
+        const reviewerName = decodeHtmlEntities(r.reviewer || '').trim() || null;
+        const reviewerEmail = r.reviewer_email ? String(r.reviewer_email).trim() || null : null;
+        if (!comment && !reviewerName) {
+          skippedCount++;
+          continue;
+        }
+
+        const key = `${productId}::${comment}::${(reviewerEmail || reviewerName || '').toLowerCase()}`;
+        if (seenReviewKeys.has(key)) {
+          skippedCount++;
+          continue;
+        }
+        seenReviewKeys.add(key);
+
+        const ratingNum = parseInt(String(r.rating ?? 5), 10);
+        const rating = isNaN(ratingNum) ? 5 : Math.min(5, Math.max(1, ratingNum));
+
+        batchToCreate.push({
+          productId,
+          reviewerName,
+          reviewerEmail,
+          rating,
+          comment,
+          isApproved: r.status === 'approved',
+          createdAt: safeDate(r.date_created_gmt || r.date_created),
+        });
+      }
+
+      if (batchToCreate.length > 0) {
+        await prisma.review.createMany({ data: batchToCreate });
+        importedCount += batchToCreate.length;
+      }
+
+      if (totalPages > 0 && page >= totalPages) {
+        hasMore = false;
+      } else {
+        page++;
+      }
+    }
+
+    revalidatePath('/admin/reviews');
+    revalidatePath('/produto/[slug]', 'page');
+    return { success: true, count: importedCount, skipped: skippedCount };
+  } catch (error: any) {
+    console.error('Error importing WooCommerce reviews:', error);
+    return { success: false, message: error.message || 'Erreur lors de l\'import des avis.' };
+  }
+}
+
+/**
+ * Count WordPress Media Library items
+ */
+export async function countWordPressMedia(
+  url: string,
+  consumerKey: string,
+  consumerSecret: string
+) {
+  await requireAdmin();
+  const baseUrl = url.replace(/\/$/, '');
+
+  try {
+    const response = await fetchWordPressEndpoint(
+      `${baseUrl}/wp-json/wp/v2/media?per_page=1`,
+      consumerKey,
+      consumerSecret
+    );
+
+    if (response.status === 404) {
+      return { success: true, total: 0 };
+    }
+    if (!response.ok) {
+      throw new Error(`Erreur API WordPress Media: ${response.status} ${response.statusText}`);
+    }
+
+    const totalStr = response.headers.get('x-wp-total');
+    if (totalStr) {
+      const total = parseInt(totalStr, 10);
+      if (!isNaN(total)) return { success: true, total };
+    }
+
+    const data = await response.json().catch(() => []);
+    return { success: true, total: Array.isArray(data) ? data.length : 0 };
+  } catch (error: any) {
+    console.error('Error counting WordPress media:', error);
+    return { success: false, message: error.message || 'Erreur lors du comptage des médias.' };
+  }
+}
+
+/**
+ * Import WordPress Media Library items in batches (deduplicates items already imported via products/pages/blogs)
+ */
+export async function importWordPressMediaBatch(
+  url: string,
+  consumerKey: string,
+  consumerSecret: string,
+  page: number = 1,
+  perPage: number = 5
+) {
+  await requireAdmin();
+  const baseUrl = url.replace(/\/$/, '');
+
+  try {
+    const response = await fetchWordPressEndpoint(
+      `${baseUrl}/wp-json/wp/v2/media?per_page=${perPage}&page=${page}`,
+      consumerKey,
+      consumerSecret
+    );
+
+    if (response.status === 400 && page > 1) {
+      return { success: true, count: 0, alreadyExistsCount: 0, processedCount: 0 };
+    }
+    if (!response.ok) {
+      throw new Error(`Erreur API WordPress Media: ${response.status} ${response.statusText}`);
+    }
+
+    const items = await response.json();
+    if (!Array.isArray(items) || items.length === 0) {
+      return { success: true, count: 0, alreadyExistsCount: 0, processedCount: 0 };
+    }
+
+    let importedCount = 0;
+    let alreadyExistsCount = 0;
+
+    const results = await Promise.all(
+      items.map(async (item: any) => {
+        const sourceUrl = item?.source_url;
+        if (!sourceUrl) return null;
+
+        return uploadMediaFromUrlToCloudinary(sourceUrl, {
+          title: item.title?.rendered || null,
+          altText: item.alt_text || item.title?.rendered || null,
+          description: item.description?.rendered || null,
+          legend: item.caption?.rendered || null,
+        });
+      })
+    );
+
+    for (const res of results) {
+      if (!res) continue;
+      if (res.created) importedCount++;
+      else alreadyExistsCount++;
+    }
+
+    revalidatePath('/admin/media');
+    return {
+      success: true,
+      count: importedCount,
+      alreadyExistsCount,
+      processedCount: items.length,
+    };
+  } catch (error: any) {
+    console.error('Error importing WordPress media batch:', error);
+    return { success: false, message: error.message || 'Erreur lors de l\'import des médias.' };
   }
 }
 
