@@ -1345,7 +1345,9 @@
     "add_media_file": "Add media file",
     "search_media": "Search media",
     "delete_permanently": "Delete permanently",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "list_view": "List view",
+    "grid_view": "Grid view"
   },
   "AdminTrash": {
     "title": "Trash",

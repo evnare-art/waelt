@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
-import { getMediaList, uploadMediaAction, uploadMultipleMediaAction } from '@/actions/media';
+import { getMediaList, uploadMediaAction, uploadMultipleMediaAction, MediaUsageFilter } from '@/actions/media';
 import { useTranslations } from 'next-intl';
 import Image from "next/image";
 
@@ -23,8 +23,11 @@ export default function MediaPickerModal({
   const [media, setMedia] = useState<any[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
+  const [usageFilter, setUsageFilter] = useState<MediaUsageFilter>('products');
   const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
 
   // Multi-select state in library tab
   const [selectedUrls, setSelectedUrls] = useState<string[]>([]);
@@ -38,14 +41,17 @@ export default function MediaPickerModal({
 
   const t = useTranslations('AdminMedia');
 
-  const fetchMedia = async (p = 1, s = '') => {
+  const fetchMedia = async (p = 1, s = '', uf: MediaUsageFilter = usageFilter) => {
     setIsLoading(true);
+    setFetchError('');
     try {
-      const res = await getMediaList(p, 20, s);
+      const res = await getMediaList(p, 20, s, 'all', 'all', uf);
       setMedia(res.items);
       setTotalPages(res.totalPages || 1);
+      setTotal(res.total || 0);
     } catch (e) {
       console.error('Error fetching media', e);
+      setFetchError('Impossible de charger la bibliothèque de médias.');
     } finally {
       setIsLoading(false);
     }
@@ -53,9 +59,9 @@ export default function MediaPickerModal({
 
   useEffect(() => {
     if (activeTab === 'library') {
-      fetchMedia(page, search);
+      fetchMedia(page, search, usageFilter);
     }
-  }, [page, search, activeTab]);
+  }, [page, search, activeTab, usageFilter]);
 
   const isImageFile = (name: string) => /\.(jpg|jpeg|png|gif|webp|svg|avif)(\?|$)/i.test(name);
 
@@ -227,14 +233,37 @@ export default function MediaPickerModal({
           {/* LIBRARY TAB */}
           {activeTab === 'library' && (
             <>
-              <div className="p-4 border-b flex flex-col sm:flex-row justify-between items-center gap-3">
+              <div className="p-4 border-b flex flex-wrap justify-between items-center gap-3">
                 <input 
                   type="text" 
                   placeholder="Rechercher des médias..."
-                  className="w-full sm:w-1/2 px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-orange-500 focus:border-orange-500 outline-none"
+                  className="w-full sm:w-64 px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-orange-500 focus:border-orange-500 outline-none"
                   value={search}
                   onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                 />
+                <div className="flex items-center gap-2">
+                  <div className="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => { setUsageFilter('products'); setPage(1); }}
+                      className={`px-2.5 py-1 rounded-md font-semibold transition cursor-pointer ${
+                        usageFilter === 'products' ? 'bg-orange-600 text-white' : 'text-gray-600 hover:text-gray-900'
+                      }`}
+                    >
+                      Images produits
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setUsageFilter('all'); setPage(1); }}
+                      className={`px-2.5 py-1 rounded-md font-semibold transition cursor-pointer ${
+                        usageFilter === 'all' ? 'bg-orange-600 text-white' : 'text-gray-600 hover:text-gray-900'
+                      }`}
+                    >
+                      Tous les médias
+                    </button>
+                  </div>
+                  <span className="text-xs text-gray-500 font-medium">{total} résultat(s)</span>
+                </div>
                 {multiple && selectedUrls.length > 0 && (
                   <span className="text-xs font-semibold px-3 py-1 bg-orange-100 text-orange-800 rounded-full">
                     {selectedUrls.length} sélectionnée(s)
@@ -243,7 +272,18 @@ export default function MediaPickerModal({
               </div>
 
               <div className="p-4 overflow-y-auto flex-grow">
-                {isLoading ? (
+                {fetchError ? (
+                  <div className="flex flex-col items-center justify-center py-12 text-red-600 gap-3">
+                    <p className="text-sm font-medium">{fetchError}</p>
+                    <button
+                      type="button"
+                      onClick={() => fetchMedia(page, search, usageFilter)}
+                      className="px-4 py-1.5 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700"
+                    >
+                      Réessayer
+                    </button>
+                  </div>
+                ) : isLoading ? (
                   <div className="flex items-center justify-center py-16">
                     <div className="w-8 h-8 border-4 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
                   </div>

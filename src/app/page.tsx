@@ -2,6 +2,7 @@ import WaeltHeroSlider from '@/components/home/WaeltHeroSlider';
 import WelcomeCouponBanner from '@/components/home/WelcomeCouponBanner';
 import TrustBar from '@/components/home/TrustBar';
 import CategoryExplorer from '@/components/home/CategoryExplorer';
+import PromoProductsSection from '@/components/home/PromoProductsSection';
 import FeaturedProductTabs from '@/components/home/FeaturedProductTabs';
 import BrandShowcase from '@/components/home/BrandShowcase';
 import HeatingGuideBlogs from '@/components/home/HeatingGuideBlogs';
@@ -17,6 +18,7 @@ const DEFAULT_LAYOUT: SectionConfig[] = [
   { id: 'sec_1', type: 'Hero', name: 'Slider Hero & Réassurance', enabled: true, settings: {} },
   { id: 'sec_welcome_coupon', type: 'WelcomeCouponBanner', name: 'Bannière Code Promo (-20 CHF)', enabled: true, settings: {} },
   { id: 'sec_categories', type: 'CategoryExplorer', name: 'Explorer par Catégorie', enabled: true, settings: {} },
+  { id: 'sec_promos', type: 'PromoProductsSection', name: 'Articles en Promotion', enabled: true, settings: {} },
   { id: 'sec_featured', type: 'FeaturedProductTabs', name: 'Produits en Vedette', enabled: true, settings: {} },
   { id: 'sec_brands', type: 'BrandShowcase', name: 'Nos Grandes Marques', enabled: true, settings: {} },
   { id: 'sec_blogs', type: 'HeatingGuideBlogs', name: "Guides d'Achat & Conseils Tech", enabled: true, settings: {} },
@@ -29,7 +31,7 @@ export default async function Home() {
     getHomepageCatalogData(),
   ]);
 
-  const { explorerCategories, brandItems, featuredProducts } = catalogData;
+  const { explorerCategories, brandItems, promoProducts, featuredProducts } = catalogData;
 
   let layout: SectionConfig[] = DEFAULT_LAYOUT;
   try {
@@ -59,6 +61,8 @@ export default async function Home() {
         return <WelcomeCouponBanner key={section.id} config={section.settings} />;
       case 'CategoryExplorer':
         return <CategoryExplorer key={section.id} categories={explorerCategories} />;
+      case 'PromoProductsSection':
+        return <PromoProductsSection key={section.id} initialProducts={promoProducts} />;
       case 'FeaturedProductTabs':
       case 'BestDeals':
       case 'ProductGrid':

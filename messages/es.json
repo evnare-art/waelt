@@ -1345,7 +1345,9 @@
     "add_media_file": "Añadir archivo multimedia",
     "search_media": "Buscar medios",
     "delete_permanently": "Eliminar permanentemente",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "list_view": "Vista de lista",
+    "grid_view": "Vista de cuadrícula"
   },
   "AdminTrash": {
     "title": "Papelera",

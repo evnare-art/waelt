@@ -2,6 +2,7 @@ import WaeltHeroSlider from '@/components/home/WaeltHeroSlider';
 import WelcomeCouponBanner from '@/components/home/WelcomeCouponBanner';
 import TrustBar from '@/components/home/TrustBar';
 import CategoryExplorer from '@/components/home/CategoryExplorer';
+import PromoProductsSection from '@/components/home/PromoProductsSection';
 import FeaturedProductTabs from '@/components/home/FeaturedProductTabs';
 import BrandShowcase from '@/components/home/BrandShowcase';
 import HeatingGuideBlogs from '@/components/home/HeatingGuideBlogs';
@@ -26,7 +27,7 @@ export default async function PreviewPage() {
     getHomepageCatalogData(),
   ]);
 
-  const { explorerCategories, brandItems, featuredProducts } = catalogData;
+  const { explorerCategories, brandItems, promoProducts, featuredProducts } = catalogData;
   const layoutCookieStr = draftLayoutSetting?.value || '';
 
   let layout: SectionConfig[] = [];
@@ -69,6 +70,9 @@ export default async function PreviewPage() {
         break;
       case 'CategoryExplorer':
         content = <CategoryExplorer categories={explorerCategories} />;
+        break;
+      case 'PromoProductsSection':
+        content = <PromoProductsSection initialProducts={promoProducts} />;
         break;
       case 'FeaturedProductTabs':
         content = <FeaturedProductTabs initialProducts={featuredProducts} />;

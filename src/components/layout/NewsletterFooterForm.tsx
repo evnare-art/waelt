@@ -8,7 +8,7 @@ interface Props {
   placeholder?: string;
 }
 
-export default function NewsletterFooterForm({ placeholder = 'Geben Sie Ihre Email ein' }: Props) {
+export default function NewsletterFooterForm({ placeholder = 'Votre adresse e-mail...' }: Props) {
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [isPending, startTransition] = useTransition();
@@ -42,12 +42,12 @@ export default function NewsletterFooterForm({ placeholder = 'Geben Sie Ihre Ema
           placeholder={placeholder}
           required
           disabled={isPending}
-          className="flex-grow px-4 py-3 rounded-l-sm bg-gray-50 text-gray-900 text-sm focus:outline-none disabled:opacity-60"
+          className="flex-grow px-4 py-3 rounded-l-md bg-gray-50 text-gray-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#e11d48]/40 disabled:opacity-60"
         />
         <button
           type="submit"
           disabled={isPending}
-          className="bg-[#fbbf24] hover:bg-yellow-500 text-gray-900 px-4 py-3 rounded-r-sm transition flex items-center justify-center disabled:opacity-60"
+          className="bg-[#e11d48] hover:bg-rose-700 text-white px-4 py-3 rounded-r-md transition-colors flex items-center justify-center disabled:opacity-60 cursor-pointer"
           aria-label="S'inscrire à la newsletter"
         >
           {isPending ? (

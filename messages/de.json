@@ -1345,7 +1345,9 @@
     "add_media_file": "Mediendatei hinzufügen",
     "search_media": "Medien suchen",
     "delete_permanently": "Dauerhaft löschen",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "list_view": "Listenansicht",
+    "grid_view": "Rasteransicht"
   },
   "AdminTrash": {
     "title": "Papierkorb",

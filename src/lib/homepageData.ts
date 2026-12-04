@@ -40,6 +40,7 @@ export interface HomepageProductItem {
 export interface HomepageCatalogData {
   explorerCategories: ExplorerCategoryItem[];
   brandItems: BrandShowcaseItem[];
+  promoProducts: HomepageProductItem[];
   featuredProducts: HomepageProductItem[];
 }
 
@@ -102,6 +103,109 @@ function classifyTechBucket(
   if (isLaptop) return 'laptops';
 
   return 'smartphones';
+}
+
+function extractModelKey(title: string): string {
+  const cleaned = title
+    .toLowerCase()
+    .replace(/\(.*?\)|\[.*?\]/g, ' ')
+    .replace(/\b(\d+\s*(gb|go|tb|to|mm|ml)|ram|ssd|5g|4g|wifi|wi-fi|cellular|esim|2 esim|global)\b/gi, ' ')
+    .replace(
+      /\b(noir|black|blanc|white|silver|argent|gris|grey|gray|bleu|blue|rouge|red|rose|pink|gold|or|vert|green|violet|purple|starlight|midnight|space black|titanium|titane)\b/gi,
+      ' '
+    )
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+  const words = cleaned.split(/\s+/).filter(Boolean);
+  return words.slice(0, 3).join(' ') || title.toLowerCase();
+}
+
+function diversifyWithinGroup<T extends { title: string; images: string[] }>(items: T[]): T[] {
+  if (items.length <= 1) return items;
+
+  const sorted = [...items].sort((a, b) => {
+    const imgScoreA = a.images.length > 0 ? 1 : 0;
+    const imgScoreB = b.images.length > 0 ? 1 : 0;
+    return imgScoreB - imgScoreA;
+  });
+
+  const modelGroups = new Map<string, T[]>();
+  for (const item of sorted) {
+    const key = extractModelKey(item.title);
+    const group = modelGroups.get(key);
+    if (group) group.push(item);
+    else modelGroups.set(key, [item]);
+  }
+
+  const queues = Array.from(modelGroups.values());
+  const result: T[] = [];
+  let index = 0;
+  let remaining = true;
+
+  while (remaining) {
+    remaining = false;
+    for (const queue of queues) {
+      if (index < queue.length) {
+        result.push(queue[index]);
+        remaining = true;
+      }
+    }
+    index++;
+  }
+
+  return result;
+}
+
+function interleaveByKey<T extends { title: string; images: string[] }>(
+  items: T[],
+  getKey: (item: T) => string,
+  preferredOrder?: string[]
+): T[] {
+  if (items.length <= 1) return items;
+
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const key = getKey(item) || 'other';
+    const existing = groups.get(key);
+    if (existing) existing.push(item);
+    else groups.set(key, [item]);
+  }
+
+  const orderedKeys: string[] = [];
+  if (preferredOrder) {
+    for (const key of preferredOrder) {
+      if (groups.has(key)) orderedKeys.push(key);
+    }
+  }
+  for (const key of groups.keys()) {
+    if (!orderedKeys.includes(key)) orderedKeys.push(key);
+  }
+
+  const queues = orderedKeys.map((key) => diversifyWithinGroup(groups.get(key) || []));
+  const result: T[] = [];
+  let index = 0;
+  let remaining = true;
+
+  while (remaining) {
+    remaining = false;
+    for (const queue of queues) {
+      if (index < queue.length) {
+        result.push(queue[index]);
+        remaining = true;
+      }
+    }
+    index++;
+  }
+
+  return result;
+}
+
+function pickProductSubKey(p: HomepageProductItem, excludeSlugs: string[] = []): string {
+  const cats = p.categories || [];
+  const specific = cats.find((c) => c.slug && !excludeSlugs.includes(c.slug));
+  if (specific?.slug) return specific.slug;
+  return p.categorySlug || p.tabBucket;
 }
 
 const PRIORITY_CATEGORY_SPECS: Array<{
@@ -293,43 +397,63 @@ export async function getHomepageCatalogData(): Promise<HomepageCatalogData> {
       };
     });
 
-    const selectedMap = new Map<string, HomepageProductItem>();
+    // 1. Dedicated mixed promo products block (interleaved across brands/categories & models)
+    const rawPromos = mappedProducts.filter((p) => p.isPromo);
+    const promoProducts = interleaveByKey(rawPromos, (p) =>
+      pickProductSubKey(p, ['smartphones', 'tablette-2', 'ordinateur-portable'])
+    );
 
-    // Prioritize promos first (up to 24)
-    const promos = mappedProducts.filter((p) => p.isPromo);
-    for (const item of promos.slice(0, 24)) {
-      selectedMap.set(item.id, item);
-    }
+    // 2. Diversified catalog buckets for the Category Tabs section
+    const smartphonePool = interleaveByKey(
+      mappedProducts.filter((p) => p.tabBucket === 'smartphones'),
+      (p) => pickProductSubKey(p, ['smartphones']),
+      ['apple-tablette-2', 'samsumg', 'xiaomi', 'vivo', 'huawei', 'motorola', 'smartphone-gaming', 'honor', 'crosscall']
+    ).slice(0, 20);
 
-    // Ensure balanced coverage across all 4 High-Tech buckets (up to 16 each, prioritizing images & promos)
-    const buckets: TechTabBucket[] = ['smartphones', 'smartwatches', 'laptops', 'tablets'];
-    for (const bucket of buckets) {
-      const bucketCandidates = mappedProducts
-        .filter((p) => p.tabBucket === bucket)
-        .sort((a, b) => {
-          const scoreA = (a.isPromo ? 2 : 0) + (a.images.length > 0 ? 1 : 0);
-          const scoreB = (b.isPromo ? 2 : 0) + (b.images.length > 0 ? 1 : 0);
-          return scoreB - scoreA;
-        });
+    const smartwatchPool = diversifyWithinGroup(
+      mappedProducts.filter((p) => p.tabBucket === 'smartwatches')
+    ).slice(0, 20);
 
-      let addedForBucket = 0;
-      for (const item of bucketCandidates) {
-        if (addedForBucket >= 16) break;
-        selectedMap.set(item.id, item);
-        addedForBucket++;
+    const laptopPool = interleaveByKey(
+      mappedProducts.filter((p) => p.tabBucket === 'laptops'),
+      (p) => pickProductSubKey(p, ['ordinateur-portable']),
+      ['macbook', 'notebook']
+    ).slice(0, 20);
+
+    const tabletPool = interleaveByKey(
+      mappedProducts.filter((p) => p.tabBucket === 'tablets'),
+      (p) => pickProductSubKey(p, ['tablette-2']),
+      ['apple-tablette-2', 'samsung', 'tcl', 'crosscoll']
+    ).slice(0, 16);
+
+    // 3. Strictly interleave across the 4 categories so "Tous" always presents a clean mix
+    const bucketQueues = [smartphonePool, smartwatchPool, laptopPool, tabletPool];
+    const featuredProducts: HomepageProductItem[] = [];
+    const seenFeaturedIds = new Set<string>();
+    const maxLen = Math.max(...bucketQueues.map((q) => q.length), 0);
+
+    for (let i = 0; i < maxLen; i++) {
+      for (const queue of bucketQueues) {
+        const item = queue[i];
+        if (item && !seenFeaturedIds.has(item.id)) {
+          seenFeaturedIds.add(item.id);
+          featuredProducts.push(item);
+        }
       }
     }
 
     return {
       explorerCategories,
       brandItems,
-      featuredProducts: Array.from(selectedMap.values()),
+      promoProducts,
+      featuredProducts,
     };
   } catch (error) {
     console.error('Failed to load homepage catalog data:', error);
     return {
       explorerCategories: [],
       brandItems: [],
+      promoProducts: [],
       featuredProducts: [],
     };
   }
