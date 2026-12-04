@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Great_Vibes } from "next/font/google";
 import "./globals.css";
 import prisma from "@/lib/prisma";
 import CurrencyProvider from "@/components/CurrencyProvider";
@@ -18,6 +18,12 @@ import { safeJsonLd } from '@/lib/security';
 import { SITE_URL } from '@/lib/site';
 const inter = Inter({
   variable: "--font-inter",
+  subsets: ["latin"],
+});
+
+const greatVibes = Great_Vibes({
+  weight: "400",
+  variable: "--font-script",
   subsets: ["latin"],
 });
 
@@ -239,7 +245,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang={locale}
-      className={`${inter.variable} h-full antialiased`}
+      className={`${inter.variable} ${greatVibes.variable} h-full antialiased`}
     >
       <head>
         <link rel="alternate" type="application/rss+xml" title={`${storeName} - Blog RSS`} href="/rss.xml" />

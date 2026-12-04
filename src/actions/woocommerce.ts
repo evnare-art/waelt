@@ -8,11 +8,30 @@ import { v2 as cloudinary } from 'cloudinary';
 import { getTranslations } from 'next-intl/server';
 
 // Configure Cloudinary
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME || process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-});
+function ensureCloudinaryConfig() {
+  cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME || process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET,
+  });
+}
+
+ensureCloudinaryConfig();
+
+/**
+ * Fetch wrapper with AbortSignal timeout to prevent hung server actions
+ */
+async function fetchWithTimeout(
+  resourceUrl: string,
+  init: RequestInit = {},
+  timeoutMs: number = 20000
+): Promise<Response> {
+  return fetch(resourceUrl, {
+    ...init,
+    cache: 'no-store',
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+}
 
 /**
  * Decode common HTML and numeric entities cleanly
@@ -61,21 +80,19 @@ async function fetchWordPressEndpoint(
   consumerKey: string,
   consumerSecret: string
 ): Promise<Response> {
-  const response = await fetch(endpointUrl, {
+  const response = await fetchWithTimeout(endpointUrl, {
     headers: {
       'Content-Type': 'application/json',
     },
-    cache: 'no-store',
-  });
+  }, 20000);
 
   if ((response.status === 401 || response.status === 403) && consumerKey && consumerSecret) {
-    return fetch(endpointUrl, {
+    return fetchWithTimeout(endpointUrl, {
       headers: {
         'Authorization': 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64'),
         'Content-Type': 'application/json',
       },
-      cache: 'no-store',
-    });
+    }, 20000);
   }
 
   return response;
@@ -142,16 +159,28 @@ async function uploadMediaFromUrlToCloudinary(
       return { url: existingByLink.url, created: false };
     }
 
-    const response = await fetch(trimmedUrl, { cache: 'no-store' });
+    let normalizedFetchUrl = trimmedUrl;
+    try {
+      normalizedFetchUrl = new URL(trimmedUrl).href;
+    } catch {}
+
+    const response = await fetchWithTimeout(normalizedFetchUrl, {}, 15000);
     if (!response.ok) throw new Error(`Failed to fetch media: ${response.status} ${response.statusText}`);
 
     const arrayBuffer = await response.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
+    ensureCloudinaryConfig();
+
     const secureUrl = await new Promise<string>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        reject(new Error('Cloudinary upload timeout (25s)'));
+      }, 25000);
+
       cloudinary.uploader.upload_stream(
         { folder: 'waeltishop/woocommerce-import', resource_type: 'auto' },
         (error, result) => {
+          clearTimeout(timer);
           if (error || !result) {
             console.error('Cloudinary upload error:', error);
             reject(error || new Error('Empty Cloudinary upload result'));
@@ -478,18 +507,17 @@ export interface ProcessWcProductsResult {
 }
 
 export async function testWooCommerceConnection(url: string, consumerKey: string, consumerSecret: string) {
-  await requireAdmin();
-  const baseUrl = url.replace(/\/$/, '');
-  const apiUrl = `${baseUrl}/wp-json/wc/v3/system_status`;
-
   try {
-    const response = await fetch(apiUrl, {
+    await requireAdmin();
+    const baseUrl = url.replace(/\/$/, '');
+    const apiUrl = `${baseUrl}/wp-json/wc/v3/system_status`;
+
+    const response = await fetchWithTimeout(apiUrl, {
       headers: {
         'Authorization': 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64'),
         'Content-Type': 'application/json'
       },
-      cache: 'no-store'
-    });
+    }, 20000);
 
     if (!response.ok) {
       return { success: false, message: `Connexion refusée : ${response.status} ${response.statusText}` };
@@ -505,24 +533,27 @@ export async function testWooCommerceConnection(url: string, consumerKey: string
  * Fetch remote categories list with product count
  */
 export async function fetchWooCommerceCategoriesList(url: string, consumerKey: string, consumerSecret: string) {
-  await requireAdmin();
-  const baseUrl = url.replace(/\/$/, '');
-  const apiUrl = `${baseUrl}/wp-json/wc/v3/products/categories`;
-
   try {
+    await requireAdmin();
+    const baseUrl = url.replace(/\/$/, '');
+    const apiUrl = `${baseUrl}/wp-json/wc/v3/products/categories`;
+
     let allCategories: Array<{ id: number; name: string; count: number; slug: string }> = [];
     let page = 1;
     let hasMore = true;
 
     while (hasMore && page <= 10) {
-      const response = await fetch(`${apiUrl}?per_page=100&page=${page}&hide_empty=false`, {
+      const response = await fetchWithTimeout(`${apiUrl}?per_page=100&page=${page}&hide_empty=false`, {
         headers: {
           'Authorization': 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64'),
           'Content-Type': 'application/json'
         },
-        cache: 'no-store'
-      });
+      }, 20000);
 
+      if (response.status === 400 && page > 1) {
+        hasMore = false;
+        break;
+      }
       if (!response.ok) {
         throw new Error(`Erreur API WooCommerce: ${response.status} ${response.statusText}`);
       }
@@ -539,7 +570,12 @@ export async function fetchWooCommerceCategoriesList(url: string, consumerKey: s
             slug: c.slug
           });
         });
-        page++;
+        const totalPages = parseInt(response.headers.get('x-wp-totalpages') || '0', 10);
+        if (totalPages > 0 && page >= totalPages) {
+          hasMore = false;
+        } else {
+          page++;
+        }
       }
     }
 
@@ -561,25 +597,24 @@ export async function fetchWooCommerceProductsList(
   page: number = 1,
   categoryFilter?: number
 ) {
-  await requireAdmin();
-  const baseUrl = url.replace(/\/$/, '');
-  let apiUrl = `${baseUrl}/wp-json/wc/v3/products?per_page=20&page=${page}`;
-
-  if (search) {
-    apiUrl += `&search=${encodeURIComponent(search)}`;
-  }
-  if (categoryFilter) {
-    apiUrl += `&category=${categoryFilter}`;
-  }
-
   try {
-    const response = await fetch(apiUrl, {
+    await requireAdmin();
+    const baseUrl = url.replace(/\/$/, '');
+    let apiUrl = `${baseUrl}/wp-json/wc/v3/products?per_page=20&page=${page}`;
+
+    if (search) {
+      apiUrl += `&search=${encodeURIComponent(search)}`;
+    }
+    if (categoryFilter) {
+      apiUrl += `&category=${categoryFilter}`;
+    }
+
+    const response = await fetchWithTimeout(apiUrl, {
       headers: {
         'Authorization': 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64'),
         'Content-Type': 'application/json'
       },
-      cache: 'no-store'
-    });
+    }, 20000);
 
     if (!response.ok) {
       throw new Error(`Erreur API WooCommerce: ${response.status} ${response.statusText}`);
@@ -633,23 +668,27 @@ export async function importWooCommerceCategories(
   consumerSecret: string,
   categoryIds?: number[]
 ) {
-  await requireAdmin();
-  const baseUrl = url.replace(/\/$/, '');
-  const apiUrl = `${baseUrl}/wp-json/wc/v3/products/categories`;
-
   try {
+    await requireAdmin();
+    const baseUrl = url.replace(/\/$/, '');
+    const apiUrl = `${baseUrl}/wp-json/wc/v3/products/categories`;
+
     let allCategories: any[] = [];
     let page = 1;
     let hasMore = true;
 
     while (hasMore && page <= 20) {
-      const response = await fetch(`${apiUrl}?per_page=100&page=${page}`, {
+      const response = await fetchWithTimeout(`${apiUrl}?per_page=100&page=${page}`, {
         headers: {
           'Authorization': 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64'),
           'Content-Type': 'application/json'
         },
-        cache: 'no-store'
-      });
+      }, 20000);
+
+      if (response.status === 400 && page > 1) {
+        hasMore = false;
+        break;
+      }
 
       if (!response.ok) {
         throw new Error(`Erreur API WooCommerce (Catégories): ${response.status} ${response.statusText}`);
@@ -664,11 +703,16 @@ export async function importWooCommerceCategories(
       }
 
       const cats = await response.json();
-      if (cats.length === 0) {
+      if (!Array.isArray(cats) || cats.length === 0) {
         hasMore = false;
       } else {
         allCategories = [...allCategories, ...cats];
-        page++;
+        const totalPages = parseInt(response.headers.get('x-wp-totalpages') || '0', 10);
+        if (totalPages > 0 && page >= totalPages) {
+          hasMore = false;
+        } else {
+          page++;
+        }
       }
     }
 
@@ -735,7 +779,6 @@ export async function importWooCommerceCategories(
       }
     }
 
-    revalidatePath('/admin/categories');
     return { success: true, count: categoriesToImport.length };
 
   } catch (error: any) {
@@ -753,22 +796,21 @@ export async function countWooCommerceProducts(
   consumerSecret: string,
   categoryIds?: number[]
 ) {
-  await requireAdmin();
-  const baseUrl = url.replace(/\/$/, '');
-  let apiUrl = `${baseUrl}/wp-json/wc/v3/products?per_page=1`;
-
-  if (categoryIds && categoryIds.length > 0) {
-    apiUrl += `&category=${categoryIds.join(',')}`;
-  }
-
   try {
-    const response = await fetch(apiUrl, {
+    await requireAdmin();
+    const baseUrl = url.replace(/\/$/, '');
+    let apiUrl = `${baseUrl}/wp-json/wc/v3/products?per_page=1`;
+
+    if (categoryIds && categoryIds.length > 0) {
+      apiUrl += `&category=${categoryIds.join(',')}`;
+    }
+
+    const response = await fetchWithTimeout(apiUrl, {
       headers: {
         'Authorization': 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64'),
         'Content-Type': 'application/json'
       },
-      cache: 'no-store'
-    });
+    }, 20000);
 
     if (!response.ok) {
       throw new Error(`Erreur API WooCommerce: ${response.status} ${response.statusText}`);
@@ -955,13 +997,12 @@ async function processAndSaveWcProducts(
           let hasMoreVars = true;
 
           while (hasMoreVars && varPage <= 10) {
-            const varResponse = await fetch(`${apiUrl}/${wcProduct.id}/variations?per_page=100&page=${varPage}`, {
+            const varResponse = await fetchWithTimeout(`${apiUrl}/${wcProduct.id}/variations?per_page=100&page=${varPage}`, {
               headers: {
                 'Authorization': 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64'),
                 'Content-Type': 'application/json'
               },
-              cache: 'no-store'
-            });
+            }, 20000);
             if (!varResponse.ok) break;
 
             const wcVariations = await varResponse.json();
@@ -1066,13 +1107,12 @@ async function processAndSaveWcProducts(
         let hasMoreReviews = true;
 
         while (hasMoreReviews && revPage <= 10) {
-          const reviewsResponse = await fetch(`${apiUrl}/reviews?product=${wcProduct.id}&per_page=100&page=${revPage}`, {
+          const reviewsResponse = await fetchWithTimeout(`${apiUrl}/reviews?product=${wcProduct.id}&per_page=100&page=${revPage}`, {
             headers: {
               'Authorization': 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64'),
               'Content-Type': 'application/json'
             },
-            cache: 'no-store'
-          });
+          }, 20000);
 
           if (!reviewsResponse.ok) break;
           const wcReviews = await reviewsResponse.json();
@@ -1171,24 +1211,23 @@ export async function importWooCommerceProductsBatch(
   perPage: number = 5,
   categoryIds?: number[]
 ) {
-  await requireAdmin();
-
-  const baseUrl = url.replace(/\/$/, '');
-  const apiUrl = `${baseUrl}/wp-json/wc/v3/products`;
-
   try {
+    await requireAdmin();
+
+    const baseUrl = url.replace(/\/$/, '');
+    const apiUrl = `${baseUrl}/wp-json/wc/v3/products`;
+
     let queryUrl = `${apiUrl}?per_page=${perPage}&page=${page}`;
     if (categoryIds && categoryIds.length > 0) {
       queryUrl += `&category=${categoryIds.join(',')}`;
     }
 
-    const response = await fetch(queryUrl, {
+    const response = await fetchWithTimeout(queryUrl, {
       headers: {
         'Authorization': 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64'),
         'Content-Type': 'application/json'
       },
-      cache: 'no-store'
-    });
+    }, 20000);
 
     if (!response.ok) {
       throw new Error(`Erreur API WooCommerce: ${response.status} ${response.statusText}`);
@@ -1216,15 +1255,6 @@ export async function importWooCommerceProductsBatch(
 
     const batchResult = await processAndSaveWcProducts(products, apiUrl, consumerKey, consumerSecret, categoryIds);
 
-    revalidatePath('/admin/products');
-    revalidatePath('/admin/media');
-    revalidatePath('/shop');
-    revalidatePath('/');
-
-    const { updateTag } = await import('next/cache');
-    updateTag('products');
-    updateTag('categories');
-
     return {
       success: true,
       count: batchResult.importedCount,
@@ -1249,34 +1279,33 @@ export async function importWooCommerceSelectedProducts(
   consumerSecret: string,
   productIds: number[]
 ) {
-  await requireAdmin();
-
-  if (!productIds || productIds.length === 0) {
-    return { success: true, count: 0, successCount: 0, alreadyExistsCount: 0, failedCount: 0, results: [] };
-  }
-
-  const baseUrl = url.replace(/\/$/, '');
-  const apiUrl = `${baseUrl}/wp-json/wc/v3/products`;
-
   try {
+    await requireAdmin();
+
+    if (!productIds || productIds.length === 0) {
+      return { success: true, count: 0, successCount: 0, alreadyExistsCount: 0, failedCount: 0, results: [] };
+    }
+
+    const baseUrl = url.replace(/\/$/, '');
+    const apiUrl = `${baseUrl}/wp-json/wc/v3/products`;
+
     let totalImported = 0;
     let totalAlreadyExists = 0;
     let totalFailed = 0;
     const allResults: WcProductImportItemResult[] = [];
 
-    // Chunk requests by 5 to respect Cloudinary & network timeout limits
-    const chunkSize = 5;
+    // Chunk requests by 2 to respect Cloudinary & network timeout limits
+    const chunkSize = 2;
     for (let i = 0; i < productIds.length; i += chunkSize) {
       const slice = productIds.slice(i, i + chunkSize);
       const queryUrl = `${apiUrl}?include=${slice.join(',')}&per_page=${chunkSize}`;
 
-      const response = await fetch(queryUrl, {
+      const response = await fetchWithTimeout(queryUrl, {
         headers: {
           'Authorization': 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64'),
           'Content-Type': 'application/json'
         },
-        cache: 'no-store'
-      });
+      }, 20000);
 
       if (!response.ok) {
         throw new Error(`Erreur API WooCommerce: ${response.status} ${response.statusText}`);
@@ -1291,15 +1320,6 @@ export async function importWooCommerceSelectedProducts(
         allResults.push(...batchResult.items);
       }
     }
-
-    revalidatePath('/admin/products');
-    revalidatePath('/admin/media');
-    revalidatePath('/shop');
-    revalidatePath('/');
-
-    const { updateTag } = await import('next/cache');
-    updateTag('products');
-    updateTag('categories');
 
     return {
       success: true,
@@ -1316,31 +1336,245 @@ export async function importWooCommerceSelectedProducts(
 }
 
 /**
- * Import WooCommerce Orders
+ * Shared helper to persist an array of WooCommerce orders
+ */
+async function processAndSaveWcOrders(orders: any[]): Promise<number> {
+  let totalImported = 0;
+
+  for (const wcOrder of orders) {
+    const customerEmail = wcOrder.billing?.email || `customer-${wcOrder.customer_id || wcOrder.id}@waeltishop.com`;
+
+    let user = await prisma.user.findUnique({
+      where: { email: customerEmail }
+    });
+    if (!user) {
+      user = await prisma.user.create({
+        data: {
+          email: customerEmail,
+          role: 'CUSTOMER',
+          createdAt: safeDate(wcOrder.date_created_gmt || wcOrder.date_created)
+        }
+      });
+    }
+
+    let status: 'PENDING' | 'PAID' | 'PROCESSING' | 'SHIPPED' | 'IN_TRANSIT' | 'DELIVERED' | 'CANCELLED' = 'PENDING';
+    switch (wcOrder.status) {
+      case 'completed':
+        status = 'DELIVERED';
+        break;
+      case 'processing':
+        status = 'PROCESSING';
+        break;
+      case 'on-hold':
+      case 'pending':
+        status = 'PENDING';
+        break;
+      case 'cancelled':
+      case 'refunded':
+      case 'failed':
+        status = 'CANCELLED';
+        break;
+      default:
+        status = 'PROCESSING';
+    }
+
+    let paymentMethod: 'STRIPE' | 'PAYPAL' | 'BANK_TRANSFER' = 'STRIPE';
+    if (wcOrder.payment_method === 'bacs' || wcOrder.payment_method === 'bank_transfer') {
+      paymentMethod = 'BANK_TRANSFER';
+    } else if (wcOrder.payment_method === 'paypal') {
+      paymentMethod = 'PAYPAL';
+    }
+
+    const orderRef = `WC-${wcOrder.id}`;
+    const existingOrder = await prisma.order.findUnique({
+      where: { trackingNumber: orderRef }
+    });
+
+    if (existingOrder) {
+      continue;
+    }
+
+    const destinationAddress = [
+      wcOrder.shipping?.address_1 || wcOrder.billing?.address_1,
+      wcOrder.shipping?.postcode || wcOrder.billing?.postcode,
+      wcOrder.shipping?.city || wcOrder.billing?.city,
+      wcOrder.shipping?.country || wcOrder.billing?.country
+    ].filter(Boolean).join(', ');
+
+    const createdOrder = await prisma.order.create({
+      data: {
+        userId: user.id,
+        status,
+        paymentMethod,
+        total: parseFloat(wcOrder.total) || 0,
+        trackingNumber: orderRef,
+        destinationAddress: destinationAddress || null,
+        destinationCountry: wcOrder.shipping?.country || wcOrder.billing?.country || 'CH',
+        createdAt: safeDate(wcOrder.date_created_gmt || wcOrder.date_created),
+        updatedAt: safeDate(wcOrder.date_modified_gmt || wcOrder.date_modified)
+      }
+    });
+
+    if (wcOrder.line_items && Array.isArray(wcOrder.line_items)) {
+      for (const item of wcOrder.line_items) {
+        const cleanItemName = decodeHtmlEntities(item.name || '').trim();
+        const baseItemName = cleanItemName.split(',')[0].trim();
+        const itemSlug = slugify(cleanItemName);
+        const baseSlug = slugify(baseItemName);
+
+        let product = await prisma.product.findFirst({
+          where: {
+            isDeleted: false,
+            OR: [
+              { title: cleanItemName },
+              { title: item.name },
+              { slug: itemSlug },
+              ...(baseSlug ? [{ slug: baseSlug }, { slug: { startsWith: `${baseSlug}-` } }] : []),
+              ...(baseItemName.length > 5 ? [{ title: { contains: baseItemName, mode: 'insensitive' as const } }] : [])
+            ]
+          }
+        });
+
+        if (!product) {
+          product = await prisma.product.create({
+            data: {
+              title: cleanItemName,
+              slug: `${itemSlug || 'produit'}-${item.id}`,
+              price: parseFloat(item.price) || 0,
+              stock: 0,
+              description: item.name,
+              isDeleted: true,
+              deletedAt: new Date()
+            }
+          });
+        }
+
+        await prisma.orderItem.create({
+          data: {
+            orderId: createdOrder.id,
+            productId: product.id,
+            quantity: item.quantity || 1,
+            price: parseFloat(item.price) || 0,
+            attributes: item.meta_data ? item.meta_data : undefined
+          }
+        });
+      }
+    }
+
+    totalImported++;
+  }
+
+  return totalImported;
+}
+
+/**
+ * Count WooCommerce Orders
+ */
+export async function countWooCommerceOrders(
+  url: string,
+  consumerKey: string,
+  consumerSecret: string
+) {
+  try {
+    await requireAdmin();
+    const baseUrl = url.replace(/\/$/, '');
+    const response = await fetchWithTimeout(`${baseUrl}/wp-json/wc/v3/orders?per_page=1`, {
+      headers: {
+        'Authorization': 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64'),
+        'Content-Type': 'application/json'
+      },
+    }, 20000);
+
+    if (response.status === 404) {
+      return { success: true, total: 0 };
+    }
+    if (!response.ok) {
+      throw new Error(`Erreur API WooCommerce Orders: ${response.status} ${response.statusText}`);
+    }
+
+    const totalStr = response.headers.get('x-wp-total');
+    if (totalStr) {
+      const total = parseInt(totalStr, 10);
+      if (!isNaN(total)) return { success: true, total };
+    }
+
+    const data = await response.json().catch(() => []);
+    return { success: true, total: Array.isArray(data) ? data.length : 0 };
+  } catch (error: any) {
+    console.error('Error counting WooCommerce orders:', error);
+    return { success: false, message: error.message || 'Erreur lors du comptage des commandes.' };
+  }
+}
+
+/**
+ * Import WooCommerce Orders in batches (safe for 60s timeout)
+ */
+export async function importWooCommerceOrdersBatch(
+  url: string,
+  consumerKey: string,
+  consumerSecret: string,
+  page: number = 1,
+  perPage: number = 10
+) {
+  try {
+    await requireAdmin();
+    const baseUrl = url.replace(/\/$/, '');
+    const response = await fetchWithTimeout(`${baseUrl}/wp-json/wc/v3/orders?per_page=${perPage}&page=${page}`, {
+      headers: {
+        'Authorization': 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64'),
+        'Content-Type': 'application/json'
+      },
+    }, 20000);
+
+    if (response.status === 400 && page > 1) {
+      return { success: true, count: 0 };
+    }
+    if (!response.ok) {
+      throw new Error(`Erreur API WooCommerce Orders: ${response.status} ${response.statusText}`);
+    }
+
+    const orders = await response.json();
+    if (!Array.isArray(orders) || orders.length === 0) {
+      return { success: true, count: 0 };
+    }
+
+    const count = await processAndSaveWcOrders(orders);
+    return { success: true, count };
+  } catch (error: any) {
+    console.error('Error importing WooCommerce orders batch:', error);
+    return { success: false, message: error.message || 'Erreur lors de l\'import des commandes.' };
+  }
+}
+
+/**
+ * Import WooCommerce Orders (all pages)
  */
 export async function importWooCommerceOrders(
   url: string,
   consumerKey: string,
   consumerSecret: string
 ) {
-  await requireAdmin();
-  const baseUrl = url.replace(/\/$/, '');
-  const apiUrl = `${baseUrl}/wp-json/wc/v3/orders`;
-
   try {
+    await requireAdmin();
+    const baseUrl = url.replace(/\/$/, '');
+    const apiUrl = `${baseUrl}/wp-json/wc/v3/orders`;
+
     let totalImported = 0;
     let page = 1;
     let hasMore = true;
 
     while (hasMore && page <= 50) {
-      const response = await fetch(`${apiUrl}?per_page=50&page=${page}`, {
+      const response = await fetchWithTimeout(`${apiUrl}?per_page=50&page=${page}`, {
         headers: {
           'Authorization': 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64'),
           'Content-Type': 'application/json'
         },
-        cache: 'no-store'
-      });
+      }, 20000);
 
+      if (response.status === 400 && page > 1) {
+        hasMore = false;
+        break;
+      }
       if (!response.ok) {
         throw new Error(`Erreur API WooCommerce Orders: ${response.status} ${response.statusText}`);
       }
@@ -1351,134 +1585,15 @@ export async function importWooCommerceOrders(
         break;
       }
 
-      for (const wcOrder of orders) {
-        const customerEmail = wcOrder.billing?.email || `customer-${wcOrder.customer_id || wcOrder.id}@waeltishop.com`;
-
-        let user = await prisma.user.findUnique({
-          where: { email: customerEmail }
-        });
-        if (!user) {
-          user = await prisma.user.create({
-            data: {
-              email: customerEmail,
-              role: 'CUSTOMER',
-              createdAt: new Date(wcOrder.date_created_gmt || wcOrder.date_created || Date.now())
-            }
-          });
-        }
-
-        let status: 'PENDING' | 'PAID' | 'PROCESSING' | 'SHIPPED' | 'IN_TRANSIT' | 'DELIVERED' | 'CANCELLED' = 'PENDING';
-        switch (wcOrder.status) {
-          case 'completed':
-            status = 'DELIVERED';
-            break;
-          case 'processing':
-            status = 'PROCESSING';
-            break;
-          case 'on-hold':
-          case 'pending':
-            status = 'PENDING';
-            break;
-          case 'cancelled':
-          case 'refunded':
-          case 'failed':
-            status = 'CANCELLED';
-            break;
-          default:
-            status = 'PROCESSING';
-        }
-
-        let paymentMethod: 'STRIPE' | 'PAYPAL' | 'BANK_TRANSFER' = 'STRIPE';
-        if (wcOrder.payment_method === 'bacs' || wcOrder.payment_method === 'bank_transfer') {
-          paymentMethod = 'BANK_TRANSFER';
-        } else if (wcOrder.payment_method === 'paypal') {
-          paymentMethod = 'PAYPAL';
-        }
-
-        const orderRef = `WC-${wcOrder.id}`;
-        const existingOrder = await prisma.order.findUnique({
-          where: { trackingNumber: orderRef }
-        });
-
-        if (existingOrder) {
-          continue;
-        }
-
-        const destinationAddress = [
-          wcOrder.shipping?.address_1 || wcOrder.billing?.address_1,
-          wcOrder.shipping?.postcode || wcOrder.billing?.postcode,
-          wcOrder.shipping?.city || wcOrder.billing?.city,
-          wcOrder.shipping?.country || wcOrder.billing?.country
-        ].filter(Boolean).join(', ');
-
-        const createdOrder = await prisma.order.create({
-          data: {
-            userId: user.id,
-            status,
-            paymentMethod,
-            total: parseFloat(wcOrder.total) || 0,
-            trackingNumber: orderRef,
-            destinationAddress: destinationAddress || null,
-            destinationCountry: wcOrder.shipping?.country || wcOrder.billing?.country || 'PT',
-            createdAt: new Date(wcOrder.date_created_gmt || wcOrder.date_created || Date.now()),
-            updatedAt: new Date(wcOrder.date_modified_gmt || wcOrder.date_modified || Date.now())
-          }
-        });
-
-        if (wcOrder.line_items && Array.isArray(wcOrder.line_items)) {
-          for (const item of wcOrder.line_items) {
-            const cleanItemName = unescapeHtml(item.name || '').trim();
-            const baseItemName = cleanItemName.split(',')[0].trim();
-            const itemSlug = slugify(cleanItemName);
-            const baseSlug = slugify(baseItemName);
-
-            // Robust multi-step product lookup to avoid phantom duplicates
-            let product = await prisma.product.findFirst({
-              where: {
-                isDeleted: false,
-                OR: [
-                  { title: cleanItemName },
-                  { title: item.name },
-                  { slug: itemSlug },
-                  ...(baseSlug ? [{ slug: baseSlug }, { slug: { startsWith: `${baseSlug}-` } }] : []),
-                  ...(baseItemName.length > 5 ? [{ title: { contains: baseItemName, mode: 'insensitive' as const } }] : [])
-                ]
-              }
-            });
-
-            if (!product) {
-              product = await prisma.product.create({
-                data: {
-                  title: cleanItemName,
-                  slug: `${itemSlug}-${item.id}`,
-                  price: parseFloat(item.price) || 0,
-                  stock: 0,
-                  description: item.name,
-                  isDeleted: true,
-                  deletedAt: new Date()
-                }
-              });
-            }
-
-            await prisma.orderItem.create({
-              data: {
-                orderId: createdOrder.id,
-                productId: product.id,
-                quantity: item.quantity || 1,
-                price: parseFloat(item.price) || 0,
-                attributes: item.meta_data ? item.meta_data : undefined
-              }
-            });
-          }
-        }
-
-        totalImported++;
+      totalImported += await processAndSaveWcOrders(orders);
+      const totalPages = parseInt(response.headers.get('x-wp-totalpages') || '0', 10);
+      if (totalPages > 0 && page >= totalPages) {
+        hasMore = false;
+      } else {
+        page++;
       }
-
-      page++;
     }
 
-    revalidatePath('/admin/orders');
     return { success: true, count: totalImported };
   } catch (error: any) {
     console.error('Error importing WooCommerce orders:', error);
@@ -1487,25 +1602,152 @@ export async function importWooCommerceOrders(
 }
 
 /**
- * Import WordPress Pages
+ * Shared helper to persist WordPress Pages
+ */
+async function processAndSaveWpPages(pages: any[], baseUrl: string): Promise<number> {
+  let totalImported = 0;
+
+  for (const wpPage of pages) {
+    const title = decodeHtmlEntities(wpPage.title?.rendered || '');
+    const slug = wpPage.slug || slugify(title);
+    if (!slug) continue;
+
+    const content = await migrateHtmlImagesToCloudinary(
+      wpPage.content?.rendered || '',
+      baseUrl,
+      title
+    );
+    const cleanExcerpt = stripHtml(wpPage.excerpt?.rendered || '');
+    const metaTitle = wpPage.yoast_head_json?.title
+      ? decodeHtmlEntities(String(wpPage.yoast_head_json.title))
+      : title;
+    const metaDescription = wpPage.yoast_head_json?.description
+      ? decodeHtmlEntities(String(wpPage.yoast_head_json.description)).slice(0, 160)
+      : cleanExcerpt.slice(0, 160);
+
+    await prisma.page.upsert({
+      where: { slug },
+      update: {
+        title,
+        desktopContent: content,
+        mobileContent: content,
+        isPublished: wpPage.status === 'publish',
+        metaTitle,
+        metaDescription
+      },
+      create: {
+        title,
+        slug,
+        desktopContent: content,
+        mobileContent: content,
+        isPublished: wpPage.status === 'publish',
+        metaTitle,
+        metaDescription
+      }
+    });
+    totalImported++;
+  }
+
+  return totalImported;
+}
+
+/**
+ * Count WordPress Pages
+ */
+export async function countWordPressPages(
+  url: string,
+  consumerKey: string,
+  consumerSecret: string
+) {
+  try {
+    await requireAdmin();
+    const baseUrl = url.replace(/\/$/, '');
+    const response = await fetchWordPressEndpoint(
+      `${baseUrl}/wp-json/wp/v2/pages?per_page=1`,
+      consumerKey,
+      consumerSecret
+    );
+
+    if (response.status === 404) {
+      return { success: true, total: 0 };
+    }
+    if (!response.ok) {
+      throw new Error(`Erreur API WordPress Pages: ${response.status} ${response.statusText}`);
+    }
+
+    const totalStr = response.headers.get('x-wp-total');
+    if (totalStr) {
+      const total = parseInt(totalStr, 10);
+      if (!isNaN(total)) return { success: true, total };
+    }
+
+    const data = await response.json().catch(() => []);
+    return { success: true, total: Array.isArray(data) ? data.length : 0 };
+  } catch (error: any) {
+    console.error('Error counting WordPress pages:', error);
+    return { success: false, message: error.message || 'Erreur lors du comptage des pages.' };
+  }
+}
+
+/**
+ * Import WordPress Pages in batches (safe for 60s timeout)
+ */
+export async function importWordPressPagesBatch(
+  url: string,
+  consumerKey: string,
+  consumerSecret: string,
+  page: number = 1,
+  perPage: number = 3
+) {
+  try {
+    await requireAdmin();
+    const baseUrl = url.replace(/\/$/, '');
+    const response = await fetchWordPressEndpoint(
+      `${baseUrl}/wp-json/wp/v2/pages?per_page=${perPage}&page=${page}`,
+      consumerKey,
+      consumerSecret
+    );
+
+    if (response.status === 400 && page > 1) {
+      return { success: true, count: 0 };
+    }
+    if (!response.ok) {
+      throw new Error(`Erreur API WordPress Pages: ${response.status} ${response.statusText}`);
+    }
+
+    const pages = await response.json();
+    if (!Array.isArray(pages) || pages.length === 0) {
+      return { success: true, count: 0 };
+    }
+
+    const count = await processAndSaveWpPages(pages, baseUrl);
+    return { success: true, count };
+  } catch (error: any) {
+    console.error('Error importing WordPress pages batch:', error);
+    return { success: false, message: error.message || 'Erreur lors de l\'import des pages.' };
+  }
+}
+
+/**
+ * Import WordPress Pages (all pages)
  */
 export async function importWordPressPages(
   url: string,
   consumerKey: string,
   consumerSecret: string
 ) {
-  await requireAdmin();
-  const baseUrl = url.replace(/\/$/, '');
-  const apiUrl = `${baseUrl}/wp-json/wp/v2/pages`;
-
   try {
+    await requireAdmin();
+    const baseUrl = url.replace(/\/$/, '');
+    const apiUrl = `${baseUrl}/wp-json/wp/v2/pages`;
+
     let totalImported = 0;
     let page = 1;
     let hasMore = true;
 
     while (hasMore && page <= 15) {
       const response = await fetchWordPressEndpoint(
-        `${apiUrl}?per_page=50&page=${page}`,
+        `${apiUrl}?per_page=20&page=${page}`,
         consumerKey,
         consumerSecret
       );
@@ -1529,47 +1771,7 @@ export async function importWordPressPages(
       }
 
       const totalPages = parseInt(response.headers.get('x-wp-totalpages') || '0', 10);
-
-      for (const wpPage of pages) {
-        const title = decodeHtmlEntities(wpPage.title?.rendered || '');
-        const slug = wpPage.slug || slugify(title);
-        if (!slug) continue;
-
-        const content = await migrateHtmlImagesToCloudinary(
-          wpPage.content?.rendered || '',
-          baseUrl,
-          title
-        );
-        const cleanExcerpt = stripHtml(wpPage.excerpt?.rendered || '');
-        const metaTitle = wpPage.yoast_head_json?.title
-          ? decodeHtmlEntities(String(wpPage.yoast_head_json.title))
-          : title;
-        const metaDescription = wpPage.yoast_head_json?.description
-          ? decodeHtmlEntities(String(wpPage.yoast_head_json.description)).slice(0, 160)
-          : cleanExcerpt.slice(0, 160);
-
-        await prisma.page.upsert({
-          where: { slug },
-          update: {
-            title,
-            desktopContent: content,
-            mobileContent: content,
-            isPublished: wpPage.status === 'publish',
-            metaTitle,
-            metaDescription
-          },
-          create: {
-            title,
-            slug,
-            desktopContent: content,
-            mobileContent: content,
-            isPublished: wpPage.status === 'publish',
-            metaTitle,
-            metaDescription
-          }
-        });
-        totalImported++;
-      }
+      totalImported += await processAndSaveWpPages(pages, baseUrl);
 
       if (totalPages > 0 && page >= totalPages) {
         hasMore = false;
@@ -1578,8 +1780,6 @@ export async function importWordPressPages(
       }
     }
 
-    revalidatePath('/admin/pages');
-    revalidatePath('/admin/media');
     return { success: true, count: totalImported };
   } catch (error: any) {
     console.error('Error importing WordPress pages:', error);
@@ -1728,10 +1928,9 @@ export async function countWordPressArticles(
   consumerKey: string,
   consumerSecret: string
 ) {
-  await requireAdmin();
-  const baseUrl = url.replace(/\/$/, '');
-
   try {
+    await requireAdmin();
+    const baseUrl = url.replace(/\/$/, '');
     const response = await fetchWordPressEndpoint(
       `${baseUrl}/wp-json/wp/v2/posts?per_page=1`,
       consumerKey,
@@ -1767,13 +1966,12 @@ export async function importWordPressArticlesBatch(
   consumerKey: string,
   consumerSecret: string,
   page: number = 1,
-  perPage: number = 5
+  perPage: number = 3
 ) {
-  await requireAdmin();
-  const baseUrl = url.replace(/\/$/, '');
-  const apiUrl = `${baseUrl}/wp-json/wp/v2/posts?_embed=true&per_page=${perPage}&page=${page}`;
-
   try {
+    await requireAdmin();
+    const baseUrl = url.replace(/\/$/, '');
+    const apiUrl = `${baseUrl}/wp-json/wp/v2/posts?_embed=true&per_page=${perPage}&page=${page}`;
     const response = await fetchWordPressEndpoint(apiUrl, consumerKey, consumerSecret);
 
     if (response.status === 400 && page > 1) {
@@ -1789,9 +1987,6 @@ export async function importWordPressArticlesBatch(
     }
 
     const count = await processAndSaveWpPosts(posts, baseUrl);
-    revalidatePath('/admin/blogs');
-    revalidatePath('/blog');
-    revalidatePath('/admin/media');
     return { success: true, count };
   } catch (error: any) {
     console.error('Error importing WordPress articles batch:', error);
@@ -1807,11 +2002,11 @@ export async function importWordPressArticles(
   consumerKey: string,
   consumerSecret: string
 ) {
-  await requireAdmin();
-  const baseUrl = url.replace(/\/$/, '');
-  const apiUrl = `${baseUrl}/wp-json/wp/v2/posts?_embed=true`;
-
   try {
+    await requireAdmin();
+    const baseUrl = url.replace(/\/$/, '');
+    const apiUrl = `${baseUrl}/wp-json/wp/v2/posts?_embed=true`;
+
     let totalImported = 0;
     let page = 1;
     let hasMore = true;
@@ -1851,13 +2046,208 @@ export async function importWordPressArticles(
       }
     }
 
-    revalidatePath('/admin/blogs');
-    revalidatePath('/blog');
-    revalidatePath('/admin/media');
     return { success: true, count: totalImported };
   } catch (error: any) {
     console.error('Error importing WordPress articles:', error);
     return { success: false, message: error.message || 'Erreur lors de l\'import des articles.' };
+  }
+}
+
+/**
+ * Shared helper to match & persist WooCommerce reviews with deduplication
+ */
+async function processAndSaveWcReviews(wcReviews: any[]) {
+  const localProducts = await prisma.product.findMany({
+    where: { isDeleted: false },
+    select: { id: true, title: true, slug: true }
+  });
+
+  const bySlug = new Map<string, string>();
+  const byTitleLower = new Map<string, string>();
+  for (const p of localProducts) {
+    if (p.slug) bySlug.set(p.slug.toLowerCase(), p.id);
+    if (p.title) byTitleLower.set(p.title.trim().toLowerCase(), p.id);
+  }
+
+  const existingReviews = await prisma.review.findMany({
+    select: { productId: true, comment: true, reviewerEmail: true, reviewerName: true }
+  });
+  const seenReviewKeys = new Set(
+    existingReviews.map(
+      r => `${r.productId}::${r.comment}::${(r.reviewerEmail || r.reviewerName || '').toLowerCase()}`
+    )
+  );
+
+  let importedCount = 0;
+  let skippedCount = 0;
+  const batchToCreate: Array<{
+    productId: string;
+    reviewerName: string | null;
+    reviewerEmail: string | null;
+    rating: number;
+    comment: string;
+    isApproved: boolean;
+    createdAt: Date;
+  }> = [];
+
+  for (const r of wcReviews) {
+    if (r.status !== 'approved' && r.status !== 'hold') {
+      skippedCount++;
+      continue;
+    }
+
+    let productId: string | undefined;
+
+    if (r.product_permalink) {
+      try {
+        const pathParts = new URL(r.product_permalink).pathname.split('/').filter(Boolean);
+        const rawSlug = pathParts[pathParts.length - 1];
+        if (rawSlug) {
+          const decodedSlug = decodeURIComponent(rawSlug).toLowerCase();
+          productId = bySlug.get(decodedSlug);
+          if (!productId) {
+            for (const [slugKey, id] of bySlug.entries()) {
+              if (slugKey.startsWith(`${decodedSlug}-`)) {
+                productId = id;
+                break;
+              }
+            }
+          }
+        }
+      } catch {}
+    }
+
+    if (!productId && r.product_name) {
+      const cleanProductName = decodeHtmlEntities(String(r.product_name)).trim().toLowerCase();
+      productId = byTitleLower.get(cleanProductName);
+    }
+
+    if (!productId) {
+      skippedCount++;
+      continue;
+    }
+
+    const comment = stripHtml(r.review || '');
+    const reviewerName = decodeHtmlEntities(r.reviewer || '').trim() || null;
+    const reviewerEmail = r.reviewer_email ? String(r.reviewer_email).trim() || null : null;
+    if (!comment && !reviewerName) {
+      skippedCount++;
+      continue;
+    }
+
+    const key = `${productId}::${comment}::${(reviewerEmail || reviewerName || '').toLowerCase()}`;
+    if (seenReviewKeys.has(key)) {
+      skippedCount++;
+      continue;
+    }
+    seenReviewKeys.add(key);
+
+    const ratingNum = parseInt(String(r.rating ?? 5), 10);
+    const rating = isNaN(ratingNum) ? 5 : Math.min(5, Math.max(1, ratingNum));
+
+    batchToCreate.push({
+      productId,
+      reviewerName,
+      reviewerEmail,
+      rating,
+      comment,
+      isApproved: r.status === 'approved',
+      createdAt: safeDate(r.date_created_gmt || r.date_created),
+    });
+  }
+
+  if (batchToCreate.length > 0) {
+    await prisma.review.createMany({ data: batchToCreate });
+    importedCount += batchToCreate.length;
+  }
+
+  return { importedCount, skippedCount };
+}
+
+/**
+ * Count WooCommerce Product Reviews
+ */
+export async function countWooCommerceReviews(
+  url: string,
+  consumerKey: string,
+  consumerSecret: string
+) {
+  try {
+    await requireAdmin();
+    const baseUrl = url.replace(/\/$/, '');
+    const authHeader = 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64');
+
+    const response = await fetchWithTimeout(`${baseUrl}/wp-json/wc/v3/products/reviews?per_page=1`, {
+      headers: {
+        'Authorization': authHeader,
+        'Content-Type': 'application/json'
+      },
+    }, 20000);
+
+    if (response.status === 404) {
+      return { success: true, total: 0 };
+    }
+    if (!response.ok) {
+      throw new Error(`Erreur API WooCommerce Reviews: ${response.status} ${response.statusText}`);
+    }
+
+    const totalStr = response.headers.get('x-wp-total');
+    if (totalStr) {
+      const total = parseInt(totalStr, 10);
+      if (!isNaN(total)) return { success: true, total };
+    }
+
+    const data = await response.json().catch(() => []);
+    return { success: true, total: Array.isArray(data) ? data.length : 0 };
+  } catch (error: any) {
+    console.error('Error counting WooCommerce reviews:', error);
+    return { success: false, message: error.message || 'Erreur lors du comptage des avis.' };
+  }
+}
+
+/**
+ * Import WooCommerce Product Reviews in batches
+ */
+export async function importWooCommerceReviewsBatch(
+  url: string,
+  consumerKey: string,
+  consumerSecret: string,
+  page: number = 1,
+  perPage: number = 50
+) {
+  try {
+    await requireAdmin();
+    const baseUrl = url.replace(/\/$/, '');
+    const authHeader = 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64');
+
+    const response = await fetchWithTimeout(
+      `${baseUrl}/wp-json/wc/v3/products/reviews?per_page=${perPage}&page=${page}`,
+      {
+        headers: {
+          'Authorization': authHeader,
+          'Content-Type': 'application/json'
+        },
+      },
+      20000
+    );
+
+    if (response.status === 400 && page > 1) {
+      return { success: true, count: 0, skipped: 0 };
+    }
+    if (!response.ok) {
+      throw new Error(`Erreur API WooCommerce Reviews: ${response.status} ${response.statusText}`);
+    }
+
+    const wcReviews = await response.json();
+    if (!Array.isArray(wcReviews) || wcReviews.length === 0) {
+      return { success: true, count: 0, skipped: 0 };
+    }
+
+    const { importedCount, skippedCount } = await processAndSaveWcReviews(wcReviews);
+    return { success: true, count: importedCount, skipped: skippedCount };
+  } catch (error: any) {
+    console.error('Error importing WooCommerce reviews batch:', error);
+    return { success: false, message: error.message || 'Erreur lors de l\'import des avis.' };
   }
 }
 
@@ -1869,32 +2259,10 @@ export async function importWooCommerceReviews(
   consumerKey: string,
   consumerSecret: string
 ) {
-  await requireAdmin();
-  const baseUrl = url.replace(/\/$/, '');
-  const authHeader = 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64');
-
   try {
-    const localProducts = await prisma.product.findMany({
-      where: { isDeleted: false },
-      select: { id: true, title: true, slug: true }
-    });
-
-    const bySlug = new Map<string, string>();
-    const byTitleLower = new Map<string, string>();
-    for (const p of localProducts) {
-      if (p.slug) bySlug.set(p.slug.toLowerCase(), p.id);
-      if (p.title) byTitleLower.set(p.title.trim().toLowerCase(), p.id);
-    }
-
-    // Load existing reviews once for fast deduplication
-    const existingReviews = await prisma.review.findMany({
-      select: { productId: true, comment: true, reviewerEmail: true, reviewerName: true }
-    });
-    const seenReviewKeys = new Set(
-      existingReviews.map(
-        r => `${r.productId}::${r.comment}::${(r.reviewerEmail || r.reviewerName || '').toLowerCase()}`
-      )
-    );
+    await requireAdmin();
+    const baseUrl = url.replace(/\/$/, '');
+    const authHeader = 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64');
 
     let importedCount = 0;
     let skippedCount = 0;
@@ -1902,15 +2270,15 @@ export async function importWooCommerceReviews(
     let hasMore = true;
 
     while (hasMore && page <= 20) {
-      const response = await fetch(
+      const response = await fetchWithTimeout(
         `${baseUrl}/wp-json/wc/v3/products/reviews?per_page=100&page=${page}`,
         {
           headers: {
             'Authorization': authHeader,
             'Content-Type': 'application/json'
           },
-          cache: 'no-store'
-        }
+        },
+        20000
       );
 
       if (response.status === 400 && page > 1) {
@@ -1929,87 +2297,9 @@ export async function importWooCommerceReviews(
       }
 
       const totalPages = parseInt(response.headers.get('x-wp-totalpages') || '0', 10);
-      const batchToCreate: Array<{
-        productId: string;
-        reviewerName: string | null;
-        reviewerEmail: string | null;
-        rating: number;
-        comment: string;
-        isApproved: boolean;
-        createdAt: Date;
-      }> = [];
-
-      for (const r of wcReviews) {
-        if (r.status !== 'approved' && r.status !== 'hold') {
-          skippedCount++;
-          continue;
-        }
-
-        // Match local product via permalink slug or product_name
-        let productId: string | undefined;
-
-        if (r.product_permalink) {
-          try {
-            const pathParts = new URL(r.product_permalink).pathname.split('/').filter(Boolean);
-            const rawSlug = pathParts[pathParts.length - 1];
-            if (rawSlug) {
-              const decodedSlug = decodeURIComponent(rawSlug).toLowerCase();
-              productId = bySlug.get(decodedSlug);
-              if (!productId) {
-                for (const [slugKey, id] of bySlug.entries()) {
-                  if (slugKey.startsWith(`${decodedSlug}-`)) {
-                    productId = id;
-                    break;
-                  }
-                }
-              }
-            }
-          } catch {}
-        }
-
-        if (!productId && r.product_name) {
-          const cleanProductName = decodeHtmlEntities(String(r.product_name)).trim().toLowerCase();
-          productId = byTitleLower.get(cleanProductName);
-        }
-
-        if (!productId) {
-          skippedCount++;
-          continue;
-        }
-
-        const comment = stripHtml(r.review || '');
-        const reviewerName = decodeHtmlEntities(r.reviewer || '').trim() || null;
-        const reviewerEmail = r.reviewer_email ? String(r.reviewer_email).trim() || null : null;
-        if (!comment && !reviewerName) {
-          skippedCount++;
-          continue;
-        }
-
-        const key = `${productId}::${comment}::${(reviewerEmail || reviewerName || '').toLowerCase()}`;
-        if (seenReviewKeys.has(key)) {
-          skippedCount++;
-          continue;
-        }
-        seenReviewKeys.add(key);
-
-        const ratingNum = parseInt(String(r.rating ?? 5), 10);
-        const rating = isNaN(ratingNum) ? 5 : Math.min(5, Math.max(1, ratingNum));
-
-        batchToCreate.push({
-          productId,
-          reviewerName,
-          reviewerEmail,
-          rating,
-          comment,
-          isApproved: r.status === 'approved',
-          createdAt: safeDate(r.date_created_gmt || r.date_created),
-        });
-      }
-
-      if (batchToCreate.length > 0) {
-        await prisma.review.createMany({ data: batchToCreate });
-        importedCount += batchToCreate.length;
-      }
+      const res = await processAndSaveWcReviews(wcReviews);
+      importedCount += res.importedCount;
+      skippedCount += res.skippedCount;
 
       if (totalPages > 0 && page >= totalPages) {
         hasMore = false;
@@ -2018,8 +2308,6 @@ export async function importWooCommerceReviews(
       }
     }
 
-    revalidatePath('/admin/reviews');
-    revalidatePath('/produto/[slug]', 'page');
     return { success: true, count: importedCount, skipped: skippedCount };
   } catch (error: any) {
     console.error('Error importing WooCommerce reviews:', error);
@@ -2035,10 +2323,9 @@ export async function countWordPressMedia(
   consumerKey: string,
   consumerSecret: string
 ) {
-  await requireAdmin();
-  const baseUrl = url.replace(/\/$/, '');
-
   try {
+    await requireAdmin();
+    const baseUrl = url.replace(/\/$/, '');
     const response = await fetchWordPressEndpoint(
       `${baseUrl}/wp-json/wp/v2/media?per_page=1`,
       consumerKey,
@@ -2074,12 +2361,11 @@ export async function importWordPressMediaBatch(
   consumerKey: string,
   consumerSecret: string,
   page: number = 1,
-  perPage: number = 5
+  perPage: number = 4
 ) {
-  await requireAdmin();
-  const baseUrl = url.replace(/\/$/, '');
-
   try {
+    await requireAdmin();
+    const baseUrl = url.replace(/\/$/, '');
     const response = await fetchWordPressEndpoint(
       `${baseUrl}/wp-json/wp/v2/media?per_page=${perPage}&page=${page}`,
       consumerKey,
@@ -2121,7 +2407,6 @@ export async function importWordPressMediaBatch(
       else alreadyExistsCount++;
     }
 
-    revalidatePath('/admin/media');
     return {
       success: true,
       count: importedCount,
@@ -2142,19 +2427,18 @@ export async function importWooCommerceShipping(
   consumerKey: string,
   consumerSecret: string
 ) {
-  await requireAdmin();
-  const baseUrl = url.replace(/\/$/, '');
-  const authHeader = 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64');
-
   try {
+    await requireAdmin();
+    const baseUrl = url.replace(/\/$/, '');
+    const authHeader = 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64');
+
     const zonesUrl = `${baseUrl}/wp-json/wc/v3/shipping/zones`;
-    const response = await fetch(zonesUrl, {
+    const response = await fetchWithTimeout(zonesUrl, {
       headers: {
         'Authorization': authHeader,
         'Content-Type': 'application/json'
       },
-      cache: 'no-store'
-    });
+    }, 20000);
 
     if (!response.ok) {
       throw new Error(`Erreur API WooCommerce Shipping Zones: ${response.status} ${response.statusText}`);
@@ -2174,10 +2458,9 @@ export async function importWooCommerceShipping(
       let locationsSummary = '';
       if (wcZone.id > 0) {
         try {
-          const locRes = await fetch(`${baseUrl}/wp-json/wc/v3/shipping/zones/${wcZone.id}/locations`, {
+          const locRes = await fetchWithTimeout(`${baseUrl}/wp-json/wc/v3/shipping/zones/${wcZone.id}/locations`, {
             headers: { 'Authorization': authHeader, 'Content-Type': 'application/json' },
-            cache: 'no-store'
-          });
+          }, 15000);
           if (locRes.ok) {
             const locData = await locRes.json();
             if (Array.isArray(locData) && locData.length > 0) {
@@ -2194,10 +2477,9 @@ export async function importWooCommerceShipping(
 
       // 2. Fetch shipping methods for this zone
       const methodsUrl = `${baseUrl}/wp-json/wc/v3/shipping/zones/${wcZone.id}/methods`;
-      const methodsRes = await fetch(methodsUrl, {
+      const methodsRes = await fetchWithTimeout(methodsUrl, {
         headers: { 'Authorization': authHeader, 'Content-Type': 'application/json' },
-        cache: 'no-store'
-      });
+      }, 15000);
 
       if (!methodsRes.ok) {
         continue;
@@ -2205,13 +2487,11 @@ export async function importWooCommerceShipping(
 
       const methods = await methodsRes.json();
       if (!Array.isArray(methods) || methods.length === 0) {
-        // If it's zone 0 and has no methods, skip it
         if (wcZone.id === 0) continue;
       }
 
       const zoneName = (wcZone.name || `Zona ${wcZone.id}`).trim();
 
-      // Upsert the zone in Prisma
       const dbZone = await prisma.shippingZone.upsert({
         where: { name: zoneName },
         update: { isActive: true },
@@ -2235,7 +2515,6 @@ export async function importWooCommerceShipping(
           if (!isNaN(parsedMin)) minOrderAmount = parsedMin;
         }
 
-        // Upsert or create shipping method
         const existing = await prisma.shippingMethod.findFirst({
           where: { zoneId: dbZone.id, type: title }
         });
@@ -2271,8 +2550,6 @@ export async function importWooCommerceShipping(
       });
     }
 
-    revalidatePath('/admin/shipping');
-    revalidatePath('/checkout');
     return {
       success: true,
       zonesCount: importedZonesCount,
@@ -2294,21 +2571,20 @@ export async function syncWooCommerceRankMathSEO(
   consumerKey: string,
   consumerSecret: string
 ) {
-  await requireAdmin();
-
-  const baseUrl = url.replace(/\/$/, '');
-  const authHeader = 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64');
-
   let updatedProductsCount = 0;
   let updatedCategoriesCount = 0;
   let totalProductsScanned = 0;
 
   try {
+    await requireAdmin();
+
+    const baseUrl = url.replace(/\/$/, '');
+    const authHeader = 'Basic ' + Buffer.from(`${consumerKey}:${consumerSecret}`).toString('base64');
+
     // 1. Sync Categories SEO
-    const catResponse = await fetch(`${baseUrl}/wp-json/wc/v3/products/categories?per_page=100&hide_empty=false`, {
+    const catResponse = await fetchWithTimeout(`${baseUrl}/wp-json/wc/v3/products/categories?per_page=100&hide_empty=false`, {
       headers: { 'Authorization': authHeader, 'Content-Type': 'application/json' },
-      cache: 'no-store'
-    });
+    }, 20000);
 
     if (catResponse.ok) {
       const remoteCategories = await catResponse.json();
@@ -2349,11 +2625,14 @@ export async function syncWooCommerceRankMathSEO(
     let hasMore = true;
 
     while (hasMore && page <= 20) {
-      const prodResponse = await fetch(`${baseUrl}/wp-json/wc/v3/products?per_page=100&page=${page}`, {
+      const prodResponse = await fetchWithTimeout(`${baseUrl}/wp-json/wc/v3/products?per_page=100&page=${page}`, {
         headers: { 'Authorization': authHeader, 'Content-Type': 'application/json' },
-        cache: 'no-store'
-      });
+      }, 20000);
 
+      if (prodResponse.status === 400 && page > 1) {
+        hasMore = false;
+        break;
+      }
       if (!prodResponse.ok) {
         throw new Error(`Erreur API WooCommerce: ${prodResponse.status} ${prodResponse.statusText}`);
       }
@@ -2399,7 +2678,12 @@ export async function syncWooCommerceRankMathSEO(
         }
       }
 
-      page++;
+      const totalPages = parseInt(prodResponse.headers.get('x-wp-totalpages') || '0', 10);
+      if (totalPages > 0 && page >= totalPages) {
+        hasMore = false;
+      } else {
+        page++;
+      }
     }
 
     revalidatePath('/admin/products');
@@ -2419,5 +2703,34 @@ export async function syncWooCommerceRankMathSEO(
       success: false,
       message: error.message || 'Erro durante a sincronização dos dados SEO do RankMath.'
     };
+  }
+}
+
+/**
+ * Single deferred cache invalidation at the end of a WooCommerce/WordPress import
+ */
+export async function finalizeWooCommerceImport() {
+  try {
+    await requireAdmin();
+    revalidatePath('/admin/products');
+    revalidatePath('/admin/categories');
+    revalidatePath('/admin/orders');
+    revalidatePath('/admin/reviews');
+    revalidatePath('/admin/pages');
+    revalidatePath('/admin/blogs');
+    revalidatePath('/admin/media');
+    revalidatePath('/admin/shipping');
+    revalidatePath('/shop');
+    revalidatePath('/blog');
+    revalidatePath('/');
+    try {
+      const { updateTag } = await import('next/cache');
+      updateTag('products');
+      updateTag('categories');
+    } catch {}
+    return { success: true };
+  } catch (error: any) {
+    console.error('Error finalizing WooCommerce import cache:', error);
+    return { success: false, message: error?.message || 'Cache revalidation skipped' };
   }
 }

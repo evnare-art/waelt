@@ -12,15 +12,19 @@ import {
   fetchWooCommerceProductsList,
   importWooCommerceSelectedProducts,
   testWooCommerceConnection,
-  importWooCommerceOrders,
-  importWooCommerceReviews,
-  importWordPressPages,
+  countWooCommerceOrders,
+  importWooCommerceOrdersBatch,
+  countWooCommerceReviews,
+  importWooCommerceReviewsBatch,
+  countWordPressPages,
+  importWordPressPagesBatch,
   countWordPressArticles,
   importWordPressArticlesBatch,
   countWordPressMedia,
   importWordPressMediaBatch,
   importWooCommerceShipping,
   syncWooCommerceRankMathSEO,
+  finalizeWooCommerceImport,
   type WcProductImportItemResult
 } from '@/actions/woocommerce';
 
@@ -210,6 +214,14 @@ export default function WooCommerceImportModal() {
     }
   };
 
+  const formatActionError = (err: any, stepName: string) => {
+    const raw = err?.message || (typeof err === 'string' ? err : 'Erreur inattendue');
+    if (raw.includes('An unexpected response was received from the server')) {
+      return `[${stepName}] ${raw} (La connexion serveur a été interrompue ou rechargée — actualisez la page avec Ctrl+F5 si le serveur vient de redémarrer, puis réessayez.)`;
+    }
+    return `[${stepName}] ${raw}`;
+  };
+
   // Launch Import
   const handleStartImport = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -249,7 +261,7 @@ export default function WooCommerceImportModal() {
           setResultMessage({ type: 'error', text: seoRes.message });
         }
       } catch (err: any) {
-        setResultMessage({ type: 'error', text: err.message || 'Erreur lors de la synchronisation SEO.' });
+        setResultMessage({ type: 'error', text: formatActionError(err, 'Synchronisation SEO') });
         setLoading(false);
       }
       return;
@@ -272,7 +284,15 @@ export default function WooCommerceImportModal() {
       setImportingCategories(true);
       setCurrentStepLabel('Synchronisation des catégories...');
       const catIdsToSync = importMode === 'CATEGORIES' ? selectedCategoryIds : undefined;
-      const catRes = await importWooCommerceCategories(url, consumerKey, consumerSecret, catIdsToSync);
+      let catRes;
+      try {
+        catRes = await importWooCommerceCategories(url, consumerKey, consumerSecret, catIdsToSync);
+      } catch (catErr: any) {
+        setImportingCategories(false);
+        setResultMessage({ type: 'error', text: formatActionError(catErr, 'Catégories') });
+        setLoading(false);
+        return;
+      }
       setImportingCategories(false);
 
       if (!catRes.success) {
@@ -293,39 +313,79 @@ export default function WooCommerceImportModal() {
           }
         } catch (shipErr: any) {
           console.error('Erreur import livraison:', shipErr);
-          collectedExtraErrors.push(`Livraison : ${shipErr?.message || 'Erreur inattendue'}`);
+          collectedExtraErrors.push(formatActionError(shipErr, 'Livraison'));
         }
       }
 
-      // 3. Importer les produits (et leurs images, variations, avis associés)
+      // 3. Importer les produits par lots de 2 (et leurs images, variations, avis associés)
       if (importMode === 'INDIVIDUAL') {
         setCurrentStepLabel(`Importation de ${selectedProductIds.length} produit(s) sélectionné(s)...`);
         setTotalProducts(selectedProductIds.length);
-        const importRes = await importWooCommerceSelectedProducts(url, consumerKey, consumerSecret, selectedProductIds);
+        const chunkSize = 2;
+        const totalChunks = Math.ceil(selectedProductIds.length / chunkSize);
 
-        if (!importRes.success) {
-          setResultMessage({ type: 'error', text: t('import_error') + ': ' + importRes.message });
-          setLoading(false);
-          return;
+        for (let i = 0; i < selectedProductIds.length; i += chunkSize) {
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('user-activity'));
+          }
+          const slice = selectedProductIds.slice(i, i + chunkSize);
+          const chunkIndex = Math.floor(i / chunkSize) + 1;
+          setCurrentStepLabel(`Importation des produits sélectionnés (lot ${chunkIndex}/${totalChunks})...`);
+
+          try {
+            const importRes = await importWooCommerceSelectedProducts(url, consumerKey, consumerSecret, slice);
+            if (importRes.success && importRes.results) {
+              accumulatedLogs = [...accumulatedLogs, ...importRes.results];
+              currentSuccess += (importRes.successCount || 0);
+              currentAlreadyExists += (importRes.alreadyExistsCount || 0);
+              currentFailed += (importRes.failedCount || 0);
+
+              setImportLogs([...accumulatedLogs]);
+              setLiveSuccessCount(currentSuccess);
+              setLiveAlreadyExistsCount(currentAlreadyExists);
+              setLiveFailedCount(currentFailed);
+              setImportedProducts(accumulatedLogs.length);
+            } else if (!importRes.success) {
+              currentFailed += slice.length;
+              const failedChunkItem: WcProductImportItemResult = {
+                id: chunkIndex,
+                name: `Sélection lot #${chunkIndex}`,
+                status: 'FAILED',
+                error: importRes.message || 'Erreur lors du traitement du lot sélectionné'
+              };
+              accumulatedLogs = [...accumulatedLogs, failedChunkItem];
+              setImportLogs([...accumulatedLogs]);
+              setLiveFailedCount(currentFailed);
+              setImportedProducts(accumulatedLogs.length);
+            }
+          } catch (chunkErr: any) {
+            currentFailed += slice.length;
+            const failedChunkItem: WcProductImportItemResult = {
+              id: chunkIndex,
+              name: `Sélection lot #${chunkIndex}`,
+              status: 'FAILED',
+              error: formatActionError(chunkErr, `Produits sélectionnés lot ${chunkIndex}`)
+            };
+            accumulatedLogs = [...accumulatedLogs, failedChunkItem];
+            setImportLogs([...accumulatedLogs]);
+            setLiveFailedCount(currentFailed);
+            setImportedProducts(accumulatedLogs.length);
+          }
         }
 
-        const newItems = importRes.results || [];
-        accumulatedLogs = newItems;
-        currentSuccess = importRes.successCount || 0;
-        currentAlreadyExists = importRes.alreadyExistsCount || 0;
-        currentFailed = importRes.failedCount || 0;
-
-        setImportLogs(newItems);
-        setLiveSuccessCount(currentSuccess);
-        setLiveAlreadyExistsCount(currentAlreadyExists);
-        setLiveFailedCount(currentFailed);
-        setImportedProducts(newItems.length);
         setSelectedProductIds([]);
         await handleSearchProducts(productPage);
       } else {
         setCurrentStepLabel('Comptage des produits WooCommerce...');
         const catFilter = importMode === 'CATEGORIES' ? selectedCategoryIds : undefined;
-        const countRes = await countWooCommerceProducts(url, consumerKey, consumerSecret, catFilter);
+        let countRes;
+        try {
+          countRes = await countWooCommerceProducts(url, consumerKey, consumerSecret, catFilter);
+        } catch (countErr: any) {
+          setResultMessage({ type: 'error', text: formatActionError(countErr, 'Comptage produits') });
+          setLoading(false);
+          return;
+        }
         if (!countRes.success || countRes.total === undefined) {
           setResultMessage({ type: 'error', text: t('import_error') + ': ' + countRes.message });
           setLoading(false);
@@ -377,7 +437,7 @@ export default function WooCommerceImportModal() {
                 id: page,
                 name: `Lot #${page}`,
                 status: 'FAILED',
-                error: batchErr?.message || 'Erreur réseau ou délai dépassé'
+                error: formatActionError(batchErr, `Produits lot ${page}`)
               };
               accumulatedLogs = [...accumulatedLogs, failedBatchItem];
               setImportLogs([...accumulatedLogs]);
@@ -388,55 +448,130 @@ export default function WooCommerceImportModal() {
         }
       }
 
-      // 4. Importer les commandes (APRES les produits pour lier aux vrais produits)
+      // 4. Importer les commandes par lots de 10 (APRES les produits)
       if (includeOrders) {
         setCurrentStepLabel('Importation des commandes et clients...');
         try {
-          const ordRes = await importWooCommerceOrders(url, consumerKey, consumerSecret);
-          if (ordRes.success) {
-            setOrdersImportedCount(ordRes.count || 0);
-          } else if (ordRes.message) {
-            collectedExtraErrors.push(`Commandes : ${ordRes.message}`);
+          const ordCountRes = await countWooCommerceOrders(url, consumerKey, consumerSecret);
+          if (!ordCountRes.success) {
+            collectedExtraErrors.push(`Commandes : ${ordCountRes.message || 'Erreur de comptage'}`);
+          } else {
+            const totalOrders = ordCountRes.total || 0;
+            if (totalOrders === 0) {
+              setOrdersImportedCount(0);
+            } else {
+              const ordPerPage = 10;
+              const ordPages = Math.ceil(totalOrders / ordPerPage);
+              let importedOrdTotal = 0;
+
+              for (let p = 1; p <= ordPages; p++) {
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new Event('user-activity'));
+                }
+                setCurrentStepLabel(`Importation des commandes (lot ${p}/${ordPages})...`);
+                try {
+                  const batchOrd = await importWooCommerceOrdersBatch(url, consumerKey, consumerSecret, p, ordPerPage);
+                  if (batchOrd.success) {
+                    importedOrdTotal += (batchOrd.count || 0);
+                  } else {
+                    collectedExtraErrors.push(`Commandes lot ${p} : ${batchOrd.message || 'Erreur'}`);
+                  }
+                } catch (lotErr: any) {
+                  collectedExtraErrors.push(formatActionError(lotErr, `Commandes lot ${p}`));
+                }
+              }
+              setOrdersImportedCount(importedOrdTotal);
+            }
           }
         } catch (ordErr: any) {
           console.error('Erreur import commandes:', ordErr);
-          collectedExtraErrors.push(`Commandes : ${ordErr?.message || 'Erreur inattendue'}`);
+          collectedExtraErrors.push(formatActionError(ordErr, 'Commandes'));
         }
       }
 
-      // 5. Importer tous les avis produits (y compris sur produits existants)
+      // 5. Importer tous les avis produits par lots de 50 (y compris sur produits existants)
       if (includeReviews) {
         setCurrentStepLabel('Importation des avis clients...');
         try {
-          const revRes = await importWooCommerceReviews(url, consumerKey, consumerSecret);
-          if (revRes.success) {
-            setReviewsImportedCount(revRes.count || 0);
-          } else if (revRes.message) {
-            collectedExtraErrors.push(`Avis clients : ${revRes.message}`);
+          const revCountRes = await countWooCommerceReviews(url, consumerKey, consumerSecret);
+          if (!revCountRes.success) {
+            collectedExtraErrors.push(`Avis clients : ${revCountRes.message || 'Erreur de comptage'}`);
+          } else {
+            const totalReviews = revCountRes.total || 0;
+            if (totalReviews === 0) {
+              setReviewsImportedCount(0);
+            } else {
+              const revPerPage = 50;
+              const revPages = Math.ceil(totalReviews / revPerPage);
+              let importedRevTotal = 0;
+
+              for (let p = 1; p <= revPages; p++) {
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new Event('user-activity'));
+                }
+                setCurrentStepLabel(`Importation des avis clients (lot ${p}/${revPages})...`);
+                try {
+                  const batchRev = await importWooCommerceReviewsBatch(url, consumerKey, consumerSecret, p, revPerPage);
+                  if (batchRev.success) {
+                    importedRevTotal += (batchRev.count || 0);
+                  } else {
+                    collectedExtraErrors.push(`Avis lot ${p} : ${batchRev.message || 'Erreur'}`);
+                  }
+                } catch (lotErr: any) {
+                  collectedExtraErrors.push(formatActionError(lotErr, `Avis lot ${p}`));
+                }
+              }
+              setReviewsImportedCount(importedRevTotal);
+            }
           }
         } catch (revErr: any) {
           console.error('Erreur import avis:', revErr);
-          collectedExtraErrors.push(`Avis clients : ${revErr?.message || 'Erreur inattendue'}`);
+          collectedExtraErrors.push(formatActionError(revErr, 'Avis clients'));
         }
       }
 
-      // 6. Importer les pages institutionnelles (+ migration des images intégrées)
+      // 6. Importer les pages institutionnelles par lots de 3 (+ migration des images intégrées)
       if (includePages) {
         setCurrentStepLabel('Importation des pages institutionnelles...');
         try {
-          const pgsRes = await importWordPressPages(url, consumerKey, consumerSecret);
-          if (pgsRes.success) {
-            setPagesImportedCount(pgsRes.count || 0);
-          } else if (pgsRes.message) {
-            collectedExtraErrors.push(`Pages : ${pgsRes.message}`);
+          const pgsCountRes = await countWordPressPages(url, consumerKey, consumerSecret);
+          if (!pgsCountRes.success) {
+            collectedExtraErrors.push(`Pages : ${pgsCountRes.message || 'Erreur de comptage'}`);
+          } else {
+            const totalPagesCount = pgsCountRes.total || 0;
+            if (totalPagesCount === 0) {
+              setPagesImportedCount(0);
+            } else {
+              const pgsPerPage = 3;
+              const pgsPages = Math.ceil(totalPagesCount / pgsPerPage);
+              let importedPgsTotal = 0;
+
+              for (let p = 1; p <= pgsPages; p++) {
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new Event('user-activity'));
+                }
+                setCurrentStepLabel(`Importation des pages (lot ${p}/${pgsPages})...`);
+                try {
+                  const batchPgs = await importWordPressPagesBatch(url, consumerKey, consumerSecret, p, pgsPerPage);
+                  if (batchPgs.success) {
+                    importedPgsTotal += (batchPgs.count || 0);
+                  } else {
+                    collectedExtraErrors.push(`Pages lot ${p} : ${batchPgs.message || 'Erreur'}`);
+                  }
+                } catch (lotErr: any) {
+                  collectedExtraErrors.push(formatActionError(lotErr, `Pages lot ${p}`));
+                }
+              }
+              setPagesImportedCount(importedPgsTotal);
+            }
           }
         } catch (pgsErr: any) {
           console.error('Erreur import pages:', pgsErr);
-          collectedExtraErrors.push(`Pages : ${pgsErr?.message || 'Erreur inattendue'}`);
+          collectedExtraErrors.push(formatActionError(pgsErr, 'Pages'));
         }
       }
 
-      // 7. Importer les articles de blog par lots (+ images à la une, images intégrées, commentaires)
+      // 7. Importer les articles de blog par lots de 3 (+ images à la une, images intégrées, commentaires)
       if (includeArticles) {
         setCurrentStepLabel('Importation des articles de blog...');
         try {
@@ -448,7 +583,7 @@ export default function WooCommerceImportModal() {
             if (totalArticles === 0) {
               setArticlesImportedCount(0);
             } else {
-              const artPerPage = 5;
+              const artPerPage = 3;
               const artPages = Math.ceil(totalArticles / artPerPage);
               let importedArtTotal = 0;
 
@@ -457,11 +592,15 @@ export default function WooCommerceImportModal() {
                   window.dispatchEvent(new Event('user-activity'));
                 }
                 setCurrentStepLabel(`Importation des articles de blog (lot ${p}/${artPages})...`);
-                const batchArt = await importWordPressArticlesBatch(url, consumerKey, consumerSecret, p, artPerPage);
-                if (batchArt.success) {
-                  importedArtTotal += (batchArt.count || 0);
-                } else {
-                  collectedExtraErrors.push(`Articles lot ${p} : ${batchArt.message || 'Erreur'}`);
+                try {
+                  const batchArt = await importWordPressArticlesBatch(url, consumerKey, consumerSecret, p, artPerPage);
+                  if (batchArt.success) {
+                    importedArtTotal += (batchArt.count || 0);
+                  } else {
+                    collectedExtraErrors.push(`Articles lot ${p} : ${batchArt.message || 'Erreur'}`);
+                  }
+                } catch (lotErr: any) {
+                  collectedExtraErrors.push(formatActionError(lotErr, `Articles lot ${p}`));
                 }
               }
               setArticlesImportedCount(importedArtTotal);
@@ -469,11 +608,11 @@ export default function WooCommerceImportModal() {
           }
         } catch (artErr: any) {
           console.error('Erreur import articles:', artErr);
-          collectedExtraErrors.push(`Articles de blog : ${artErr?.message || 'Erreur inattendue'}`);
+          collectedExtraErrors.push(formatActionError(artErr, 'Articles de blog'));
         }
       }
 
-      // 8. Importer le reste de la bibliothèque Médias WordPress par lots (avec déduplication)
+      // 8. Importer le reste de la bibliothèque Médias WordPress par lots de 4 (avec déduplication)
       if (includeMedia) {
         setCurrentStepLabel('Synchronisation de la bibliothèque Médias...');
         try {
@@ -485,7 +624,7 @@ export default function WooCommerceImportModal() {
             if (totalMedia === 0) {
               setMediaImportedCount({ imported: 0, existing: 0 });
             } else {
-              const mediaPerPage = 5;
+              const mediaPerPage = 4;
               const mediaPages = Math.ceil(totalMedia / mediaPerPage);
               let importedMediaTotal = 0;
               let existingMediaTotal = 0;
@@ -495,12 +634,16 @@ export default function WooCommerceImportModal() {
                   window.dispatchEvent(new Event('user-activity'));
                 }
                 setCurrentStepLabel(`Importation des médias WordPress (lot ${p}/${mediaPages})...`);
-                const batchMedia = await importWordPressMediaBatch(url, consumerKey, consumerSecret, p, mediaPerPage);
-                if (batchMedia.success) {
-                  importedMediaTotal += (batchMedia.count || 0);
-                  existingMediaTotal += (batchMedia.alreadyExistsCount || 0);
-                } else {
-                  collectedExtraErrors.push(`Médias lot ${p} : ${batchMedia.message || 'Erreur'}`);
+                try {
+                  const batchMedia = await importWordPressMediaBatch(url, consumerKey, consumerSecret, p, mediaPerPage);
+                  if (batchMedia.success) {
+                    importedMediaTotal += (batchMedia.count || 0);
+                    existingMediaTotal += (batchMedia.alreadyExistsCount || 0);
+                  } else {
+                    collectedExtraErrors.push(`Médias lot ${p} : ${batchMedia.message || 'Erreur'}`);
+                  }
+                } catch (lotErr: any) {
+                  collectedExtraErrors.push(formatActionError(lotErr, `Médias lot ${p}`));
                 }
               }
               setMediaImportedCount({ imported: importedMediaTotal, existing: existingMediaTotal });
@@ -508,9 +651,13 @@ export default function WooCommerceImportModal() {
           }
         } catch (mediaErr: any) {
           console.error('Erreur import médias:', mediaErr);
-          collectedExtraErrors.push(`Médias : ${mediaErr?.message || 'Erreur inattendue'}`);
+          collectedExtraErrors.push(formatActionError(mediaErr, 'Médias'));
         }
       }
+
+      // 9. Invalider le cache en une seule fois à la fin de l'import
+      setCurrentStepLabel('Finalisation et rafraîchissement du cache...');
+      await finalizeWooCommerceImport().catch(() => {});
 
       // Import loop complete! Open summary notification modal
       setExtraErrors(collectedExtraErrors);
@@ -524,7 +671,7 @@ export default function WooCommerceImportModal() {
       setShowSummaryModal(true);
 
     } catch (error: any) {
-      setResultMessage({ type: 'error', text: t('import_error') + ': ' + error.message });
+      setResultMessage({ type: 'error', text: t('import_error') + ': ' + formatActionError(error, 'Import WooCommerce') });
     } finally {
       setLoading(false);
     }

@@ -1,4 +1,4 @@
-import ThermalHero from '@/components/home/ThermalHero';
+import WaeltHeroSlider from '@/components/home/WaeltHeroSlider';
 import FeaturedProductTabs from '@/components/home/FeaturedProductTabs';
 import ShippingSimulator from '@/components/home/ShippingSimulator';
 import HeatingGuideBlogs from '@/components/home/HeatingGuideBlogs';
@@ -149,36 +149,13 @@ export default async function PreviewPage() {
     console.error('Failed to fetch products for preview:', e);
   }
 
-  // Extract best selling products for Hero Showcase Card rotation
-  const heroShowcaseProducts = formattedProducts
-    .filter(p => p.images && p.images.length > 0)
-    .slice(0, 8)
-    .map(p => {
-      const savings = p.compareAtPrice && p.compareAtPrice > p.price ? p.compareAtPrice - p.price : 0;
-      const discountPct = p.compareAtPrice && p.compareAtPrice > p.price
-        ? Math.round(((p.compareAtPrice - p.price) / p.compareAtPrice) * 100)
-        : null;
-      return {
-        id: p.id,
-        title: p.title,
-        subtitle: p.categoryName ? `${p.categoryName} • Alta Eficiência EcoDesign` : 'Qualidade Garantida WÄLTY SHOP',
-        price: p.price,
-        compareAtPrice: p.compareAtPrice,
-        image: p.images[0],
-        badge: discountPct ? `POUPANÇA -${discountPct}%` : 'TOP VENDAS',
-        badgeTech: p.categoryName ? `🔥 ${p.categoryName}` : '🔥 Alto Rendimento',
-        badgeTech2: savings > 0 ? `Poupe ${savings.toFixed(2).replace('.', ',')} €` : 'Stock Garantido',
-        categoryName: p.categoryName || ''
-      };
-    });
-
   const renderSection = (section: SectionConfig) => {
     let content = null;
     switch (section.type) {
       case 'Hero':
         content = (
           <div>
-            <ThermalHero config={section.settings} showcaseProducts={heroShowcaseProducts} isPreview={true} sectionId={section.id} />
+            <WaeltHeroSlider config={section.settings} isPreview={true} sectionId={section.id} />
             <TrustBar />
             <CategoryExplorer />
           </div>
