@@ -8,7 +8,7 @@ export default function NavigationForm({ initialSettings }: { initialSettings: R
   const tSettings = useTranslations('AdminSettings');
   const router = useRouter();
   
-  const [mobileAboutTitle, setMobileAboutTitle] = useState(initialSettings.MOBILE_ABOUT_TITLE || 'WÄLTY SHOP');
+  const [mobileAboutTitle, setMobileAboutTitle] = useState(initialSettings.MOBILE_ABOUT_TITLE || 'WÄLTI SHOP');
   const [mobileAboutDesc, setMobileAboutDesc] = useState(initialSettings.MOBILE_ABOUT_DESC || 'Especialistas em biomassa e aquecimento.');
   const [mobileContactAddress, setMobileContactAddress] = useState(initialSettings.MOBILE_CONTACT_ADDRESS ?? (initialSettings.FOOTER_ADDRESS_1 || ''));
   const [mobileContactPhone, setMobileContactPhone] = useState(initialSettings.MOBILE_CONTACT_PHONE ?? (initialSettings.FOOTER_SUPPORT_PHONE || ''));

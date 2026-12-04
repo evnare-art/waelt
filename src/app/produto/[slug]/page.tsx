@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   
   const product = await getCachedProductBySlug(slug);
   
-  const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "WÄLTY SHOP";
+  const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "WÄLTI SHOP";
 
   if (!product) {
     return {
@@ -82,7 +82,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const { data: { user } } = await supabase.auth.getUser();
   const isLoggedIn = !!user;
 
-  const storeName = process.env.NEXT_PUBLIC_STORE_NAME || 'WÄLTY SHOP';
+  const storeName = process.env.NEXT_PUBLIC_STORE_NAME || 'WÄLTI SHOP';
   const storeCurrency = (settingsMap.currency || 'CHF').toUpperCase();
   const storeCountry = settingsMap.STORE_COUNTRY || 'CH';
 

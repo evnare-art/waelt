@@ -615,7 +615,7 @@ export default function CheckoutClient({ settings, zones }: CheckoutClientProps)
                 <div className="flex items-center gap-2.5">
                   <span className="text-xl">🚛</span>
                   <div>
-                    <span className="font-extrabold text-xs sm:text-sm block text-emerald-950">Frete Calibrado pelo Simulador WÄLTY SHOP</span>
+                    <span className="font-extrabold text-xs sm:text-sm block text-emerald-950">Frete Calibrado pelo Simulador WÄLTI SHOP</span>
                     <span className="text-emerald-700 font-medium">{customShipping.label} • {customShipping.district || 'Portugal Continental'}</span>
                   </div>
                 </div>

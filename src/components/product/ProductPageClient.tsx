@@ -49,7 +49,7 @@ interface ProductPageClientProps {
   contactSlug?: string;
 }
 
-export default function ProductPageClient({ product, enableBuyNow = false, storeName = 'WÄLTY SHOP', translations, shippingInfo, contactSlug = 'contact' }: ProductPageClientProps) {
+export default function ProductPageClient({ product, enableBuyNow = false, storeName = 'WÄLTI SHOP', translations, shippingInfo, contactSlug = 'contact' }: ProductPageClientProps) {
   // L'image active de la galerie, pilotée par la variation sélectionnée
   const [variationImage, setVariationImage] = useState<string | null>(null);
 

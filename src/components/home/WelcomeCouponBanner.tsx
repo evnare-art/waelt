@@ -34,7 +34,7 @@ export default function WelcomeCouponBanner({
   const badgeText = config?.badgeText ?? 'OFFRE DE BIENVENUE';
   const discountPill = config?.discountPill ?? '-20 CHF';
   const titlePrefix = config?.titlePrefix ?? 'VOTRE PREMIÈRE FOIS SUR';
-  const titleHighlight = config?.titleHighlight ?? 'WÄLTY SHOP ?';
+  const titleHighlight = config?.titleHighlight ?? 'WÄLTI SHOP ?';
   const subtitleBefore = config?.subtitleBefore ?? 'Utilisez le code';
   const couponCode = config?.couponCode ?? 'NOE2728KP';
   const subtitleAfter =
@@ -123,11 +123,21 @@ export default function WelcomeCouponBanner({
         {/* Left Zone: Badge + Title + Subtitle */}
         <div className="flex-1 text-center lg:text-left min-w-0">
           {(badgeText || discountPill) && (
-            <div className="inline-flex flex-wrap items-center justify-center lg:justify-start gap-2 mb-2">
+            <div
+              className={`inline-flex flex-wrap items-center justify-center lg:justify-start gap-2 ${
+                embedded ? 'mb-1.5' : 'mb-2'
+              }`}
+            >
               {badgeText && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/90 border border-stone-200 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-stone-700">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full bg-white/90 border border-stone-200 font-bold uppercase tracking-[0.14em] text-stone-700 ${
+                    embedded
+                      ? 'px-2 py-0.5 text-[9.5px] sm:text-[10px]'
+                      : 'px-2.5 py-0.5 text-[10px] sm:text-[11px]'
+                  }`}
+                >
                   <svg
-                    className="w-3.5 h-3.5 shrink-0"
+                    className="w-3 h-3 shrink-0"
                     style={{ color: accentColor }}
                     fill="none"
                     stroke="currentColor"
@@ -145,7 +155,9 @@ export default function WelcomeCouponBanner({
               )}
               {discountPill && (
                 <span
-                  className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider text-white shadow-xs"
+                  className={`inline-flex items-center rounded-full font-extrabold uppercase tracking-wider text-white shadow-xs ${
+                    embedded ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-0.5 text-[11px]'
+                  }`}
                   style={{ backgroundColor: accentColor }}
                 >
                   {discountPill}
@@ -155,25 +167,33 @@ export default function WelcomeCouponBanner({
           )}
 
           <h2
-            className={`font-extrabold uppercase tracking-[0.02em] text-stone-900 leading-snug ${
+            className={`font-extrabold uppercase text-stone-900 leading-snug ${
               embedded
-                ? 'text-base sm:text-lg xl:text-[19px]'
-                : 'text-lg sm:text-xl lg:text-[22px]'
+                ? 'text-[14px] sm:text-[15px] xl:text-[16.5px] tracking-[0.01em]'
+                : 'text-lg sm:text-xl lg:text-[22px] tracking-[0.02em]'
             }`}
           >
             {titlePrefix && <span>{titlePrefix} </span>}
-            {titleHighlight && <span style={{ color: accentColor }}>{titleHighlight}</span>}
+            {titleHighlight && (
+              <span className="whitespace-nowrap" style={{ color: accentColor }}>
+                {titleHighlight}
+              </span>
+            )}
           </h2>
 
           <p
-            className={`mt-1 text-stone-600 leading-relaxed ${
-              embedded ? 'text-xs sm:text-[13.5px]' : 'text-sm sm:text-[15px]'
+            className={`mt-1 text-stone-600 leading-snug ${
+              embedded ? 'text-[11.5px] sm:text-xs xl:text-[12.5px]' : 'text-sm sm:text-[15px] leading-relaxed'
             }`}
           >
             {subtitleBefore && <span>{subtitleBefore} </span>}
             {couponCode && (
               <strong
-                className="font-mono font-bold tracking-wider px-1.5 py-0.5 rounded bg-white/80 border border-stone-200/80"
+                className={
+                  embedded
+                    ? 'font-mono font-bold tracking-wide'
+                    : 'font-mono font-bold tracking-wider px-1.5 py-0.5 rounded bg-white/80 border border-stone-200/80'
+                }
                 style={{ color: accentColor }}
               >
                 {couponCode}
@@ -185,8 +205,8 @@ export default function WelcomeCouponBanner({
 
         {/* Right Zone: Interactive Copy Pill + Optional CTA */}
         <div
-          className={`flex flex-col sm:flex-row items-center justify-center lg:justify-end gap-2.5 sm:gap-3 lg:border-l lg:border-dashed lg:border-stone-300 shrink-0 ${
-            embedded ? 'lg:pl-5' : 'lg:pl-8'
+          className={`flex flex-col sm:flex-row items-center justify-center lg:justify-end gap-2 lg:border-l lg:border-dashed lg:border-stone-300 shrink-0 ${
+            embedded ? 'lg:pl-4' : 'sm:gap-3 lg:pl-8'
           }`}
         >
           {couponCode && (
@@ -194,8 +214,8 @@ export default function WelcomeCouponBanner({
               type="button"
               onClick={handleCopy}
               aria-label={`Copier le code promo ${couponCode}`}
-              className={`group/copy inline-flex items-center justify-between gap-2.5 rounded-lg border text-left transition-all duration-200 cursor-pointer select-none shadow-xs ${
-                embedded ? 'px-3 py-2' : 'px-4 py-2.5'
+              className={`group/copy inline-flex items-center justify-between gap-2 rounded-lg border text-left transition-all duration-200 cursor-pointer select-none shadow-xs ${
+                embedded ? 'px-2.5 py-1.5' : 'gap-2.5 px-4 py-2.5'
               } ${
                 copied
                   ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
@@ -203,12 +223,12 @@ export default function WelcomeCouponBanner({
               }`}
             >
               <div className="flex flex-col">
-                <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-stone-400 leading-none mb-1">
+                <span className="text-[8.5px] font-bold uppercase tracking-[0.14em] text-stone-400 leading-none mb-0.5">
                   Code promo
                 </span>
                 <span
-                  className={`font-mono font-extrabold tracking-[0.12em] ${
-                    embedded ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'
+                  className={`font-mono font-extrabold tracking-[0.1em] ${
+                    embedded ? 'text-xs' : 'text-sm sm:text-base tracking-[0.12em]'
                   }`}
                   style={{ color: copied ? '#047857' : accentColor }}
                 >
@@ -218,7 +238,9 @@ export default function WelcomeCouponBanner({
 
               <span
                 aria-live="polite"
-                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold transition-colors ${
+                className={`inline-flex items-center gap-1 rounded-md font-bold transition-colors ${
+                  embedded ? 'px-2 py-1 text-[10.5px]' : 'px-2 py-1 text-[11px]'
+                } ${
                   copied
                     ? 'bg-emerald-600 text-white'
                     : 'bg-stone-100 text-stone-700 group-hover/copy:bg-stone-200'
@@ -251,8 +273,8 @@ export default function WelcomeCouponBanner({
           {showCta && ctaText && (
             <Link
               href={ctaLink}
-              className={`group/cta inline-flex items-center justify-center gap-1.5 rounded-full font-bold uppercase tracking-[0.08em] text-white shadow-sm transition-all duration-200 hover:opacity-90 hover:scale-[1.02] whitespace-nowrap ${
-                embedded ? 'px-4 py-2.5 text-[11px] sm:text-xs' : 'px-6 py-3 text-xs sm:text-[13px]'
+              className={`group/cta inline-flex items-center justify-center gap-1.5 rounded-full font-bold uppercase tracking-[0.07em] text-white shadow-sm transition-all duration-200 hover:opacity-90 hover:scale-[1.02] whitespace-nowrap ${
+                embedded ? 'px-3.5 py-2 text-[10.5px] sm:text-[11px]' : 'px-6 py-3 text-xs sm:text-[13px]'
               }`}
               style={{ backgroundColor: accentColor }}
             >

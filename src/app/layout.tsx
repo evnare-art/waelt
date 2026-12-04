@@ -27,7 +27,7 @@ const greatVibes = Great_Vibes({
   subsets: ["latin"],
 });
 
-const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "WÄLTY SHOP";
+const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "WÄLTI SHOP";
 
 export async function generateMetadata(): Promise<Metadata> {
   const settingsDb = await prisma.setting.findMany({
@@ -151,7 +151,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   const { newCount: newProductsCount, hotCount: hotProductsCount, saleCount: saleProductsCount } = await getCachedProductCounts();
 
-  const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "WÄLTY SHOP";
+  const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "WÄLTI SHOP";
 
   const storeSettings = {
     announcement: settingsMap.HEADER_ANNOUNCEMENT_TEXT || settingsMap.HEADER_ANNOUNCEMENT || 'Envios para todo o Portugal Continental com descarga por plataforma elevatória',
@@ -171,7 +171,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     footerAddress1: settingsMap.FOOTER_ADDRESS_1 ?? 'Steinstrasse 52, 8106 Adlikon b. Regensdorf',
     footerAddress2: settingsMap.FOOTER_ADDRESS_2 ?? 'Entregas regulares com camião plataforma em todo o território continental',
     footerLocationsTitle: settingsMap.FOOTER_LOCATIONS_TITLE || 'Área de Entrega',
-    footerNewsletterTitle: settingsMap.FOOTER_NEWSLETTER_TITLE || 'Newsletter WÄLTY SHOP',
+    footerNewsletterTitle: settingsMap.FOOTER_NEWSLETTER_TITLE || 'Newsletter WÄLTI SHOP',
     footerNewsletterText: settingsMap.FOOTER_NEWSLETTER_TEXT || 'Receba dicas sazonais de poupança térmica, novidades em biomassa e ofertas exclusivas antes do inverno.',
     footerNewsletterPlaceholder: settingsMap.FOOTER_NEWSLETTER_PLACEHOLDER || 'O seu endereço de email...',
     footerCallUsText: settingsMap.FOOTER_CALL_US_TEXT || 'Apoio ao Cliente',
@@ -182,7 +182,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     footerSocialLinkedin: settingsMap.FOOTER_SOCIAL_LINKEDIN || '#',
     footerColumns: footerColumns,
     footerLogoImage: settingsMap.FOOTER_LOGO_IMAGE || '',
-    footerDescription: settingsMap.FOOTER_DESCRIPTION || 'A WÄLTY SHOP é especialista em soluções de aquecimento a biomassa, pellets certificados ENplus A1, lenha selecionada, recuperadores de calor e salamandras de alto rendimento. Entregamos em todo o Portugal Continental com camião plataforma e serviço personalizado.',
+    footerDescription: settingsMap.FOOTER_DESCRIPTION || 'A WÄLTI SHOP é especialista em soluções de aquecimento a biomassa, pellets certificados ENplus A1, lenha selecionada, recuperadores de calor e salamandras de alto rendimento. Entregamos em todo o Portugal Continental com camião plataforma e serviço personalizado.',
     footerShowAddress: settingsMap.FOOTER_SHOW_ADDRESS !== 'false',
     footerShowEmail: settingsMap.FOOTER_SHOW_EMAIL !== 'false',
     footerShowPhone: settingsMap.FOOTER_SHOW_PHONE !== 'false',
@@ -205,7 +205,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     showNew: newProductsCount > 0,
     showHot: hotProductsCount >= 3,
     showSale: saleProductsCount > 0,
-    mobileAboutTitle: settingsMap.MOBILE_ABOUT_TITLE || 'WÄLTY SHOP',
+    mobileAboutTitle: settingsMap.MOBILE_ABOUT_TITLE || 'WÄLTI SHOP',
     mobileAboutDesc: settingsMap.MOBILE_ABOUT_DESC || 'Especialistas em biomassa, lenha de qualidade superior, recuperadores e soluções térmicas sustentáveis em Portugal.',
     mobileMenuLinks: (() => {
       try {
@@ -305,7 +305,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 {children}
                 <DeferredWidgets 
                   chatEnabled={settingsMap.CHAT_ENABLED !== 'false'} 
-                  chatStoreName={settingsMap.CHAT_STORE_NAME || settingsMap.STORE_NAME || 'WÄLTY SHOP'} 
+                  chatStoreName={settingsMap.CHAT_STORE_NAME || settingsMap.STORE_NAME || 'WÄLTI SHOP'} 
                   chatStoreIcon={settingsMap.CHAT_STORE_ICON || settingsMap.HEADER_LOGO_IMAGE || settingsMap.FAVICON_IMAGE || '/logo.png'} 
                 />
               </StoreLayout>

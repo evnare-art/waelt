@@ -2,7 +2,7 @@ import { getSettings } from '@/actions/settings';
 import PaymentsForm from '@/components/admin/settings/PaymentsForm';
 
 export const metadata = {
-  title: 'Payments Settings | WÄLTY SHOP Admin',
+  title: 'Payments Settings | WÄLTI SHOP Admin',
 };
 
 export default async function PaymentsSettingsPage() {

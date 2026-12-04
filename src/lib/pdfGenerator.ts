@@ -33,8 +33,8 @@ const formatPaymentMethod = (method: string) => {
 
 export async function generateInvoicePDF(order: any): Promise<Buffer> {
   let logoBuffer: Buffer | null = null;
-  let storeName = 'WÄLTY SHOP';
-  let companyName = 'WÄLTY SHOP';
+  let storeName = 'WÄLTI SHOP';
+  let companyName = 'WÄLTI SHOP';
   let companyAddress = 'Steinstrasse 52, 8106 Adlikon b. Regensdorf';
   let companyEmail = 'info@waeltishop.com';
   let currencyOptions: CurrencyOptions = defaultCurrencyOptions;

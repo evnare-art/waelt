@@ -1,6 +1,6 @@
 {
   "Frontend": {
-    "welcome": "Bem-vindo à WÄLTY SHOP",
+    "welcome": "Bem-vindo à WÄLTI SHOP",
     "shop": "Comprar Agora",
     "cart": "O seu carrinho"
   },
@@ -432,7 +432,7 @@
     "newsletter_placeholder": "Introduce tu E-mail...",
     "call_us": "Llámanos ahora",
     "email": "E-mail",
-    "copyright": "© 2026 WÄLTY SHOP Todos os direitos reservados."
+    "copyright": "© 2026 WÄLTI SHOP Todos os direitos reservados."
   },
   "Messages": {
     "success": "Acción exitosa",
@@ -571,7 +571,7 @@
     "logging_in": "Iniciando sesión..."
   },
   "AdminLayout": {
-    "title": "WÄLTY SHOP Admin",
+    "title": "WÄLTI SHOP Admin",
     "dashboard": "Painel de Controlo",
     "products": "Produtos",
     "categories": "Categorias",
@@ -651,7 +651,7 @@
     "no_brand": "-- Sem marca --",
     "add_new_brand": "+ Adicionar nova marca",
     "brand_name_label": "Nome da marca *",
-    "brand_name_placeholder": "Ex: EcoPellets, WÄLTY SHOP...",
+    "brand_name_placeholder": "Ex: EcoPellets, WÄLTI SHOP...",
     "brand_logo_label": "Logótipo (Opcional)",
     "cancel_brand": "Cancelar",
     "save_error": "Ocorreu um erro ao guardar.",

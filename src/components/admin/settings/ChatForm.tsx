@@ -9,7 +9,7 @@ export default function ChatForm({ initialSettings }: { initialSettings: Record<
   const router = useRouter();
   
   const [chatEnabled, setChatEnabled] = useState(initialSettings.CHAT_ENABLED === 'true');
-  const [chatStoreName, setChatStoreName] = useState(initialSettings.CHAT_STORE_NAME || 'WÄLTY SHOP');
+  const [chatStoreName, setChatStoreName] = useState(initialSettings.CHAT_STORE_NAME || 'WÄLTI SHOP');
   const [chatStoreIcon, setChatStoreIcon] = useState(initialSettings.CHAT_STORE_ICON || '');
   
   const [isLoading, setIsLoading] = useState(false);

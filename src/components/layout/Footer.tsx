@@ -48,7 +48,7 @@ export default function Footer({
   footerNewsletterTitle = 'A Nossa Newsletter',
   footerNewsletterText = 'Subscreva para receber ofertas sazonais exclusivas e conselhos úteis sobre pellets e biomassa.',
   footerNewsletterPlaceholder = 'O seu endereço de e-mail...',
-  footerCopyright = '© 2026 WÄLTY SHOP. Todos os direitos reservados.',
+  footerCopyright = '© 2026 WÄLTI SHOP. Todos os direitos reservados.',
   footerColumns = [],
   categories = [],
   footerLogoImage = '',
@@ -85,14 +85,14 @@ export default function Footer({
                   <div className="relative h-9 w-auto shrink-0 flex items-center justify-center">
                     <Image
                       src="/logo-flame.png"
-                      alt="WÄLTY SHOP"
+                      alt="WÄLTI SHOP"
                       width={51}
                       height={82}
                       className="h-8 w-auto object-contain"
                     />
                   </div>
                   <div>
-                    <span className="font-extrabold text-base tracking-tight text-white block leading-tight">WÄLTY</span>
+                    <span className="font-extrabold text-base tracking-tight text-white block leading-tight">WÄLTI</span>
                     <span className="text-[10px] font-bold tracking-wider text-red-500 uppercase block">SHOP</span>
                   </div>
                 </div>

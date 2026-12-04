@@ -34,7 +34,7 @@ const DEFAULT_VALUES: Required<
   badgeText: 'OFFRE DE BIENVENUE',
   discountPill: '-20 CHF',
   titlePrefix: 'VOTRE PREMIÈRE FOIS SUR',
-  titleHighlight: 'WÄLTY SHOP ?',
+  titleHighlight: 'WÄLTI SHOP ?',
   subtitleBefore: 'Utilisez le code',
   couponCode: 'NOE2728KP',
   subtitleAfter: 'pour une réduction de 20 CHF sur votre premier achat',
@@ -113,7 +113,7 @@ export default function WelcomeCouponBannerEditor({
             value={getValue('titleHighlight')}
             onChange={(e) => updateSectionSettings(section.id, 'titleHighlight', e.target.value)}
             className="w-full rounded border border-stone-300 px-2 py-1.5 text-xs focus:border-rose-500 outline-none"
-            placeholder="WÄLTY SHOP ?"
+            placeholder="WÄLTI SHOP ?"
           />
         </div>
 

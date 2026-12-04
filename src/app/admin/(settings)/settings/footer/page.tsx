@@ -2,7 +2,7 @@ import { getSettings } from '@/actions/settings';
 import FooterForm from '@/components/admin/settings/FooterForm';
 
 export const metadata = {
-  title: 'Footer Settings | WÄLTY SHOP Admin',
+  title: 'Footer Settings | WÄLTI SHOP Admin',
 };
 
 export default async function FooterSettingsPage() {

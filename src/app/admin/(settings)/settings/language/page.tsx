@@ -2,7 +2,7 @@ import { getSettings } from '@/actions/settings';
 import LanguageForm from '@/components/admin/settings/LanguageForm';
 
 export const metadata = {
-  title: 'Language Settings | WÄLTY SHOP Admin',
+  title: 'Language Settings | WÄLTI SHOP Admin',
 };
 
 export default async function LanguageSettingsPage() {

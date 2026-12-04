@@ -320,7 +320,7 @@ async function migrateHtmlImagesToCloudinary(
 function extractRankMathSEO(
   metaData: any[],
   item: { name?: string; title?: string; description?: string; short_description?: string; price?: string | number },
-  storeName: string = 'WÄLTY SHOP'
+  storeName: string = 'WÄLTI SHOP'
 ) {
   if (!Array.isArray(metaData)) {
     return { metaTitle: null, metaDescription: null, metaKeywords: null, gtin: null };

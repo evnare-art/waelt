@@ -57,7 +57,7 @@ async function getTransporter() {
     },
   });
 
-  const storeName = settings.STORE_NAME || settings.NEXT_PUBLIC_STORE_NAME || process.env.NEXT_PUBLIC_STORE_NAME || "WÄLTY SHOP";
+  const storeName = settings.STORE_NAME || settings.NEXT_PUBLIC_STORE_NAME || process.env.NEXT_PUBLIC_STORE_NAME || "WÄLTI SHOP";
   const storeEmail = settings.CONTACT_EMAIL_DISPLAY || settings.FOOTER_SUPPORT_EMAIL || 'info@waeltishop.com';
   const storeAddress = settings.CONTACT_ADDRESS || settings.FOOTER_ADDRESS_1 || 'Steinstrasse 52, 8106 Adlikon b. Regensdorf';
   const logo = settings.HEADER_LOGO_IMAGE || settings.STYLE2_LOGO || '';
@@ -145,7 +145,7 @@ export async function sendClientOrderConfirmation(order: any, userEmail: string,
   try {
     const { logo, storeName, storeEmail, storeAddress, currencyOptions } = await getTransporter().catch(() => ({
       logo: '',
-      storeName: 'WÄLTY SHOP',
+      storeName: 'WÄLTI SHOP',
       storeEmail: 'info@waeltishop.com',
       storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf',
       currencyOptions: defaultCurrencyOptions
@@ -361,7 +361,7 @@ export async function sendAdminOrderNotification(order: any, adminEmail: string,
   try {
     const { logo, storeName, currencyOptions } = await getTransporter().catch(() => ({
       logo: '',
-      storeName: 'WÄLTY SHOP',
+      storeName: 'WÄLTI SHOP',
       currencyOptions: defaultCurrencyOptions
     }));
     
@@ -532,7 +532,7 @@ export async function sendOrderStatusUpdate(order: any, userEmail: string, statu
   try {
     const { logo, storeName, storeEmail, storeAddress, currencyOptions } = await getTransporter().catch(() => ({
       logo: '',
-      storeName: 'WÄLTY SHOP',
+      storeName: 'WÄLTI SHOP',
       storeEmail: 'info@waeltishop.com',
       storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf',
       currencyOptions: defaultCurrencyOptions
@@ -725,7 +725,7 @@ export async function sendAbandonedCartRecoveryEmail(cart: any, userEmail: strin
   try {
     const { logo, storeName, storeEmail, storeAddress, currencyOptions } = await getTransporter().catch(() => ({
       logo: '',
-      storeName: 'WÄLTY SHOP',
+      storeName: 'WÄLTI SHOP',
       storeEmail: 'info@waeltishop.com',
       storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf',
       currencyOptions: defaultCurrencyOptions
@@ -854,7 +854,7 @@ export async function sendReviewRequestEmail(order: any, userEmail: string, user
   try {
     const { logo, storeName, storeAddress } = await getTransporter().catch(() => ({
       logo: '',
-      storeName: 'WÄLTY SHOP',
+      storeName: 'WÄLTI SHOP',
       storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf'
     }));
     
@@ -961,7 +961,7 @@ export async function sendLowStockAlertEmail(
   try {
     const { logo, storeName, storeAddress } = await getTransporter().catch(() => ({
       logo: '',
-      storeName: 'WÄLTY SHOP',
+      storeName: 'WÄLTI SHOP',
       storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf'
     }));
     
@@ -1019,7 +1019,7 @@ export async function sendAdminNewChatMessageEmail(
   try {
     const { logo, storeName, storeAddress } = await getTransporter().catch(() => ({
       logo: '',
-      storeName: 'WÄLTY SHOP',
+      storeName: 'WÄLTI SHOP',
       storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf'
     }));
     
@@ -1082,7 +1082,7 @@ export async function sendNewsletterWelcomeEmail(userEmail: string) {
   try {
     const { logo, storeName, storeEmail, storeAddress, currencyOptions } = await getTransporter().catch(() => ({
       logo: '',
-      storeName: 'WÄLTY SHOP',
+      storeName: 'WÄLTI SHOP',
       storeEmail: 'info@waeltishop.com',
       storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf',
       currencyOptions: defaultCurrencyOptions
@@ -1120,7 +1120,7 @@ export async function sendNewsletterWelcomeEmail(userEmail: string) {
         </p>
         
         <h3 style="font-size: 15px; font-weight: bold; margin-bottom: 12px; color: #0f172a; border-bottom: 2px solid #ea580c; padding-bottom: 6px;">
-          Vantagens Exclusivas da Newsletter WÄLTY SHOP:
+          Vantagens Exclusivas da Newsletter WÄLTI SHOP:
         </h3>
         <ul style="font-size: 13px; color: #475569; padding-left: 20px; margin-bottom: 25px; line-height: 1.8;">
           <li>✨ Campanhas promocionais sazonais e descontos exclusivos</li>
@@ -1135,7 +1135,7 @@ export async function sendNewsletterWelcomeEmail(userEmail: string) {
         </div>
         
         <div style="text-align: center; margin-top: 35px; margin-bottom: 25px; font-size: 13px; color: #475569;">
-          <p style="font-weight: bold; color: #ea580c; margin-bottom: 4px;">🔥 A Equipa de WÄLTY SHOP</p>
+          <p style="font-weight: bold; color: #ea580c; margin-bottom: 4px;">🔥 A Equipa de WÄLTI SHOP</p>
           <p style="margin-top: 0; font-size: 12px; color: #64748b;">Contacto: ${storeEmail}</p>
         </div>
         
@@ -1148,7 +1148,7 @@ export async function sendNewsletterWelcomeEmail(userEmail: string) {
 
     return sendEmail({
       to: userEmail,
-      subject: `Bem-vindo(a) à WÄLTY SHOP! O seu voucher de 25 € de desconto 🎁`,
+      subject: `Bem-vindo(a) à WÄLTI SHOP! O seu voucher de 25 € de desconto 🎁`,
       html
     });
   } catch (e) {

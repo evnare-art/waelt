@@ -40,7 +40,7 @@ export async function GET(request: Request) {
 
     const settings = await getSettings();
     const receiverEmail = settings.CONTACT_RECEIVER_EMAIL || 'info@waeltishop.com';
-    const storeName = process.env.NEXT_PUBLIC_STORE_NAME || 'WÄLTY SHOP';
+    const storeName = process.env.NEXT_PUBLIC_STORE_NAME || 'WÄLTI SHOP';
 
     // 1. Send notification to admin
     await sendEmail({

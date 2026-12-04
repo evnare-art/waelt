@@ -358,7 +358,7 @@ export default function LandingForm({ initialSettings, categories }: { initialSe
             <span>{section.name}</span>
           </div>
           <p className="leading-relaxed">
-            Cette section dynamique de WÄLTY SHOP est synchronisée automatiquement avec votre catalogue produits, vos catégories et vos articles de blog.
+            Cette section dynamique de WÄLTI SHOP est synchronisée automatiquement avec votre catalogue produits, vos catégories et vos articles de blog.
           </p>
           <div className="p-2.5 bg-white border border-stone-200 rounded-lg text-stone-700">
             <span className="font-semibold block mb-0.5">Gestion automatique :</span>

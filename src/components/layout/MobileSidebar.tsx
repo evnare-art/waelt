@@ -106,7 +106,7 @@ export default function MobileSidebar({
             {logoImage && logoImage !== '/logo.png' && logoImage !== '/logo.jpg' ? (
               <Image
                 src={logoImage}
-                alt="WÄLTY SHOP"
+                alt="WÄLTI SHOP"
                 width={190}
                 height={60}
                 className="object-contain"
@@ -114,9 +114,9 @@ export default function MobileSidebar({
               />
             ) : (
               <div className="flex items-center gap-2.5">
-                <Image src="/logo-flame.png" alt="WÄLTY SHOP" width={32} height={52} className="h-8 w-auto object-contain shrink-0" />
+                <Image src="/logo-flame.png" alt="WÄLTI SHOP" width={32} height={52} className="h-8 w-auto object-contain shrink-0" />
                 <div>
-                  <span className="font-extrabold text-base tracking-tight text-stone-900 block leading-tight">WÄLTY</span>
+                  <span className="font-extrabold text-base tracking-tight text-stone-900 block leading-tight">WÄLTI</span>
                   <span className="text-[10px] font-bold tracking-wider text-red-600 uppercase block">SHOP</span>
                 </div>
               </div>

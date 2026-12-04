@@ -57,7 +57,7 @@ const DEFAULT_BENTO_VALUES: Required<
   badgeText: 'OFFRE DE BIENVENUE',
   discountPill: '-20 CHF',
   titlePrefix: 'VOTRE PREMIÈRE FOIS SUR',
-  titleHighlight: 'WÄLTY SHOP ?',
+  titleHighlight: 'WÄLTI SHOP ?',
   subtitleBefore: 'Utilisez le code',
   couponCode: 'NOE2728KP',
   subtitleAfter: 'pour une réduction de 20 CHF sur votre premier achat',
