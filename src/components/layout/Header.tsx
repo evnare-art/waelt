@@ -19,6 +19,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import Price from '@/components/Price';
 import { getUserRole } from '@/actions/auth';
 import LanguageSwitcher from '@/components/layout/LanguageSwitcher';
+import CurrencySwitcher from '@/components/layout/CurrencySwitcher';
 import { localizeCategoryName } from '@/lib/catalogTranslation';
 
 type HeaderProps = {
@@ -271,7 +272,10 @@ export default function Header({
                 ))}
             </div>
           )}
-          <LanguageSwitcher variant="topbar" />
+          <div className="flex items-center gap-2">
+            <CurrencySwitcher variant="topbar" />
+            <LanguageSwitcher variant="topbar" />
+          </div>
         </div>
       </div>
 
@@ -473,7 +477,8 @@ export default function Header({
             </div>
           </div>
 
-          {/* Mobile Compact FR/DE Switcher */}
+          {/* Mobile Compact Currency & FR/DE Switchers */}
+          <CurrencySwitcher variant="compact" />
           <LanguageSwitcher variant="compact" />
 
           {/* Mobile menu toggle */}

@@ -3,6 +3,14 @@ import prisma from '@/lib/prisma';
 import { getTranslations, getLocale } from 'next-intl/server';
 import { getSettings } from '@/actions/settings';
 import { formatPriceNumber, defaultCurrencyOptions } from '@/lib/formatPrice';
+import { cookies } from 'next/headers';
+import {
+  CURRENCY_COOKIE_NAME,
+  normalizeCurrency,
+  resolveChfToEurRate,
+  convertFromChf,
+  getCurrencyOptionsFor,
+} from '@/lib/currency';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,7 +64,7 @@ export default async function CheckoutSuccessPage({
     return new Intl.DateTimeFormat(locale, { month: 'long', day: 'numeric', year: 'numeric' }).format(date);
   };
   
-  const currencyOptions = {
+  const baseCurrencyOptions = {
     currencySymbol: settings.currencySymbol || defaultCurrencyOptions.currencySymbol,
     currencyPosition: (settings.currencyPosition as any) || defaultCurrencyOptions.currencyPosition,
     thousandSeparator: settings.thousandSeparator !== undefined ? settings.thousandSeparator : defaultCurrencyOptions.thousandSeparator,
@@ -65,8 +73,20 @@ export default async function CheckoutSuccessPage({
     defaultVatRate: Number(settings.DEFAULT_VAT_RATE) || 20,
   };
 
+  let rawCurrencyCookie: string | undefined;
+  try {
+    const cookieStore = await cookies();
+    rawCurrencyCookie = cookieStore.get(CURRENCY_COOKIE_NAME)?.value;
+  } catch {
+    rawCurrencyCookie = undefined;
+  }
+
+  const orderCurrency = normalizeCurrency(metadata?.displayCurrency || rawCurrencyCookie || settings.currency);
+  const orderRate = resolveChfToEurRate(metadata?.exchangeRate ?? settings.CHF_TO_EUR_RATE);
+  const currencyOptions = getCurrencyOptionsFor(orderCurrency, baseCurrencyOptions);
+
   const formatPrice = (price: number) => {
-    return formatPriceNumber(price, currencyOptions);
+    return formatPriceNumber(convertFromChf(price, orderCurrency, orderRate), currencyOptions);
   };
 
   const getPaymentMethodLabel = (method: string) => {

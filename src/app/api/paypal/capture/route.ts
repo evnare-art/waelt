@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import {
+  normalizeCurrency,
+  resolveChfToEurRate,
+  convertFromChf,
+} from '@/lib/currency';
 
 export const dynamic = 'force-dynamic';
 
@@ -97,9 +102,20 @@ export async function GET(request: Request) {
       );
     }
 
-    const expectedAmount = order.total.toFixed(2);
+    let orderMeta: any = null;
+    if (order.destinationAddress && order.destinationAddress.startsWith('{')) {
+      try {
+        orderMeta = JSON.parse(order.destinationAddress);
+      } catch {}
+    }
+
     const currencySetting = await prisma.setting.findUnique({ where: { key: 'currency' } });
-    const expectedCurrency = (currencySetting?.value || 'CHF').toUpperCase();
+    const expectedCurrency = normalizeCurrency(orderMeta?.displayCurrency || currencySetting?.value || 'CHF');
+    const orderRate = resolveChfToEurRate(orderMeta?.exchangeRate);
+    const expectedAmount =
+      typeof orderMeta?.paidAmount === 'number' && Number.isFinite(orderMeta.paidAmount)
+        ? orderMeta.paidAmount.toFixed(2)
+        : convertFromChf(order.total, expectedCurrency, orderRate).toFixed(2);
 
     // ===== SECURITY: verify the PayPal order BEFORE capturing =====
     // The PayPal order must belong to THIS shop order and have the exact amount.

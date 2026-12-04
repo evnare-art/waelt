@@ -11,11 +11,17 @@ import ZoomController from "@/components/layout/ZoomController";
 import GoogleAnalytics from '@/components/layout/GoogleAnalytics';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getLocale, getTranslations } from 'next-intl/server';
+import { cookies } from 'next/headers';
 import { PostHogProvider } from '@/components/providers/PostHogProvider';
 import { Toaster } from 'react-hot-toast';
 import { getCachedSettings, getCachedCategoriesTree, getCachedProductCounts } from '@/lib/cache';
 import { safeJsonLd } from '@/lib/security';
 import { SITE_URL } from '@/lib/site';
+import {
+  CURRENCY_COOKIE_NAME,
+  normalizeCurrency,
+  resolveChfToEurRate,
+} from '@/lib/currency';
 import {
   localizeCategoryName,
   localizeFooterColumn,
@@ -119,6 +125,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     taxIncludedInPrice: settingsMap.TAX_INCLUDED_IN_PRICE === 'true',
     defaultVatRate: Number(settingsMap.DEFAULT_VAT_RATE) || 20,
   };
+
+  let rawCurrencyCookie: string | undefined;
+  try {
+    const cookieStore = await cookies();
+    rawCurrencyCookie = cookieStore.get(CURRENCY_COOKIE_NAME)?.value;
+  } catch {
+    rawCurrencyCookie = undefined;
+  }
+  const activeCurrency = normalizeCurrency(rawCurrencyCookie || settingsMap.currency);
+  const chfToEurRate = resolveChfToEurRate(settingsMap.CHF_TO_EUR_RATE);
   const contactSlug = settingsMap.CONTACT_SLUG || 'contact';
   const defaultMenuLinks = [
     { label: tHeader('nav_home'), url: '/' },
@@ -391,7 +407,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <ZoomController />
         <NextIntlClientProvider messages={messages} locale={locale} key={locale}>
           <PostHogProvider>
-            <CurrencyProvider options={currencyOptions}>
+            <CurrencyProvider options={currencyOptions} initialCurrency={activeCurrency} chfToEurRate={chfToEurRate}>
               <StoreLayout settings={storeSettings} userRole={userRole}>
                 <Toaster position="bottom-right" />
                 {children}

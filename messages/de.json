@@ -29,7 +29,8 @@
     "nav_shipping": "Versand",
     "nav_contact": "Kontakt",
     "default_announcement": "20 CHF Rabatt auf Ihren ersten Einkauf mit dem Code NOE2728KP",
-    "default_search_placeholder": "Smartphone, Smartwatch, MacBook, Tablet suchen..."
+    "default_search_placeholder": "Smartphone, Smartwatch, MacBook, Tablet suchen...",
+    "currency_label": "Währung"
   },
   "MobileSidebar": {
     "categories": "Kategorien",
@@ -118,7 +119,7 @@
       "p1_sub": "Sendungsverfolgung & versichert (CH & Europa)",
       "p2_title": "100% Originalprodukte",
       "p2_sub": "Herstellergarantie & geprüfte Qualität",
-      "p3_title": "Sichere Zahlung (CHF)",
+      "p3_title": "Sichere Zahlung (CHF / EUR)",
       "p3_sub": "Karten, PayPal & Käuferschutz",
       "p4_title": "Schweizer Kundenservice",
       "p4_sub": "Team in Adlikon b. Regensdorf"
@@ -1847,7 +1848,8 @@
     "nav_aria": "Untere mobile Navigation",
     "search_aria": "Artikel suchen",
     "shop_aria": "Shop-Katalog",
-    "cart_aria": "Warenkorb ({count} Artikel)"
+    "cart_aria": "Warenkorb ({count} Artikel)",
+    "currency": "Währung"
   },
   "LegalPages": {
     "home": "Startseite",

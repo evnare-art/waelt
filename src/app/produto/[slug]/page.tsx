@@ -6,8 +6,15 @@ import Price from '@/components/Price';
 import ProductReviews from '@/components/product/ProductReviews';
 import { createClient } from '@/utils/supabase/server';
 import { getTranslations, getLocale } from 'next-intl/server';
+import { cookies } from 'next/headers';
 import { safeJsonLd } from '@/lib/security';
 import { localizeProduct, localizeCategoryName, localizeProductTitle } from '@/lib/catalogTranslation';
+import {
+  CURRENCY_COOKIE_NAME,
+  normalizeCurrency,
+  resolveChfToEurRate,
+  convertFromChf,
+} from '@/lib/currency';
 
 import { Metadata } from 'next';
 
@@ -109,7 +116,16 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const isLoggedIn = !!user;
 
   const storeName = process.env.NEXT_PUBLIC_STORE_NAME || 'WÄLTI SHOP';
-  const storeCurrency = (settingsMap.currency || 'CHF').toUpperCase();
+  let rawCurrencyCookie: string | undefined;
+  try {
+    const cookieStore = await cookies();
+    rawCurrencyCookie = cookieStore.get(CURRENCY_COOKIE_NAME)?.value;
+  } catch {
+    rawCurrencyCookie = undefined;
+  }
+  const activeCurrency = normalizeCurrency(rawCurrencyCookie || settingsMap.currency || 'CHF');
+  const chfToEurRate = resolveChfToEurRate(settingsMap.CHF_TO_EUR_RATE);
+  const storeCurrency = activeCurrency;
   const storeCountry = settingsMap.STORE_COUNTRY || 'CH';
 
   const reviews = (product as any).reviews || [];
@@ -128,7 +144,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       '@type': 'Offer',
       url: `${process.env.NEXT_PUBLIC_BASE_URL || 'https://waeltishop.com'}/produto/${product.slug}`,
       priceCurrency: storeCurrency,
-      price: product.price,
+      price: convertFromChf(product.price, activeCurrency, chfToEurRate),
       itemCondition: 'https://schema.org/NewCondition',
       availability: product.stock && product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       seller: {
@@ -147,7 +163,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         '@type': 'OfferShippingDetails',
         shippingRate: {
           '@type': 'MonetaryAmount',
-          value: lowestShippingRate,
+          value: convertFromChf(lowestShippingRate, activeCurrency, chfToEurRate),
           currency: storeCurrency
         },
         shippingDestination: {

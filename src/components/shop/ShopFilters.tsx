@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import Price from '@/components/Price';
 import { useCurrency } from '@/components/CurrencyProvider';
+import { convertFromChf, convertToChf } from '@/lib/currency';
 
 interface Category {
   id: string;
@@ -37,7 +38,7 @@ export default function ShopFilters({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const t = useTranslations('Shop');
-  const { options } = useCurrency();
+  const { options, currency, chfToEurRate } = useCurrency();
   const currencySymbol = options.currencySymbol || 'CHF';
 
   // Detect category from URL path if on /product-category/[slug]
@@ -71,8 +72,13 @@ export default function ShopFilters({
     // Min price
     const minParam = searchParams.get('minPrice');
     if (minParam !== null && minParam !== '') {
-      setMinInput(minParam);
-      setSliderMin(Number(minParam));
+      const minChf = Number(minParam);
+      setSliderMin(minChf);
+      setMinInput(
+        currency === 'EUR'
+          ? String(Math.round(convertFromChf(minChf, currency, chfToEurRate)))
+          : minParam
+      );
     } else {
       setMinInput('');
       setSliderMin(globalMinPrice);
@@ -81,8 +87,13 @@ export default function ShopFilters({
     // Max price
     const maxParam = searchParams.get('maxPrice');
     if (maxParam !== null && maxParam !== '') {
-      setMaxInput(maxParam);
-      setSliderMax(Number(maxParam));
+      const maxChf = Number(maxParam);
+      setSliderMax(maxChf);
+      setMaxInput(
+        currency === 'EUR'
+          ? String(Math.round(convertFromChf(maxChf, currency, chfToEurRate)))
+          : maxParam
+      );
     } else {
       setMaxInput('');
       setSliderMax(globalMaxPrice);
@@ -95,7 +106,7 @@ export default function ShopFilters({
     // Ratings
     const ratingParams = searchParams.getAll('rating').map(Number).filter((n) => !isNaN(n));
     setSelectedRatings(ratingParams);
-  }, [searchParams, pathname, pathCategorySlug, globalMinPrice, globalMaxPrice]);
+  }, [searchParams, pathname, pathCategorySlug, globalMinPrice, globalMaxPrice, currency, chfToEurRate]);
 
   // Core navigation handler
   const updateFilters = (
@@ -186,8 +197,14 @@ export default function ShopFilters({
   };
 
   const handlePriceApply = () => {
-    const minVal = minInput.trim() !== '' ? parseFloat(minInput) : globalMinPrice;
-    const maxVal = maxInput.trim() !== '' ? parseFloat(maxInput) : globalMaxPrice;
+    const rawMin = minInput.trim() !== '' ? parseFloat(minInput) : NaN;
+    const rawMax = maxInput.trim() !== '' ? parseFloat(maxInput) : NaN;
+    const minVal = !isNaN(rawMin)
+      ? (currency === 'EUR' ? convertToChf(rawMin, currency, chfToEurRate) : rawMin)
+      : globalMinPrice;
+    const maxVal = !isNaN(rawMax)
+      ? (currency === 'EUR' ? convertToChf(rawMax, currency, chfToEurRate) : rawMax)
+      : globalMaxPrice;
     const safeMin = isNaN(minVal) ? globalMinPrice : Math.max(globalMinPrice, minVal);
     const safeMax = isNaN(maxVal) ? globalMaxPrice : Math.min(globalMaxPrice, maxVal);
 
@@ -289,7 +306,11 @@ export default function ShopFilters({
             onChange={(e) => {
               const val = Math.min(Number(e.target.value), sliderMax - 1);
               setSliderMin(val);
-              setMinInput(val.toString());
+              setMinInput(
+                currency === 'EUR'
+                  ? String(Math.round(convertFromChf(val, currency, chfToEurRate)))
+                  : val.toString()
+              );
             }}
             onMouseUp={() =>
               updateFilters(
@@ -320,7 +341,11 @@ export default function ShopFilters({
             onChange={(e) => {
               const val = Math.max(Number(e.target.value), sliderMin + 1);
               setSliderMax(val);
-              setMaxInput(val.toString());
+              setMaxInput(
+                currency === 'EUR'
+                  ? String(Math.round(convertFromChf(val, currency, chfToEurRate)))
+                  : val.toString()
+              );
             }}
             onMouseUp={() =>
               updateFilters(
@@ -353,18 +378,19 @@ export default function ShopFilters({
               <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-[10px] font-semibold">{currencySymbol}</span>
               <input
                 type="number"
-                min={globalMinPrice}
-                max={sliderMax}
+                min={Math.round(convertFromChf(globalMinPrice, currency, chfToEurRate))}
+                max={Math.round(convertFromChf(sliderMax, currency, chfToEurRate))}
                 value={minInput}
                 onChange={(e) => {
                   const val = e.target.value;
                   setMinInput(val);
                   if (val !== '' && !isNaN(Number(val))) {
-                    setSliderMin(Math.max(globalMinPrice, Math.min(Number(val), sliderMax)));
+                    const chfVal = currency === 'EUR' ? convertToChf(Number(val), currency, chfToEurRate) : Number(val);
+                    setSliderMin(Math.max(globalMinPrice, Math.min(chfVal, sliderMax)));
                   }
                 }}
                 onKeyDown={handlePriceKeyDown}
-                placeholder={globalMinPrice.toString()}
+                placeholder={String(Math.round(convertFromChf(globalMinPrice, currency, chfToEurRate)))}
                 className="w-full pl-10 pr-2 py-1.5 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
               />
             </div>
@@ -376,18 +402,19 @@ export default function ShopFilters({
               <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-[10px] font-semibold">{currencySymbol}</span>
               <input
                 type="number"
-                min={sliderMin}
-                max={globalMaxPrice}
+                min={Math.round(convertFromChf(sliderMin, currency, chfToEurRate))}
+                max={Math.round(convertFromChf(globalMaxPrice, currency, chfToEurRate))}
                 value={maxInput}
                 onChange={(e) => {
                   const val = e.target.value;
                   setMaxInput(val);
                   if (val !== '' && !isNaN(Number(val))) {
-                    setSliderMax(Math.min(globalMaxPrice, Math.max(Number(val), sliderMin)));
+                    const chfVal = currency === 'EUR' ? convertToChf(Number(val), currency, chfToEurRate) : Number(val);
+                    setSliderMax(Math.min(globalMaxPrice, Math.max(chfVal, sliderMin)));
                   }
                 }}
                 onKeyDown={handlePriceKeyDown}
-                placeholder={globalMaxPrice.toString()}
+                placeholder={String(Math.round(convertFromChf(globalMaxPrice, currency, chfToEurRate)))}
                 className="w-full pl-10 pr-2 py-1.5 text-xs border border-gray-300 rounded focus:ring-1 focus:ring-orange-500 focus:border-orange-500"
               />
             </div>

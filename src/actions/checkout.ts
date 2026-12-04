@@ -3,6 +3,13 @@
 import prisma from '@/lib/prisma';
 import { createClient } from '@/utils/supabase/server';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
+import { cookies } from 'next/headers';
+import {
+  CURRENCY_COOKIE_NAME,
+  normalizeCurrency,
+  resolveChfToEurRate,
+  convertFromChf,
+} from '@/lib/currency';
 
 const ALLOWED_PAYMENT_METHODS = ['STRIPE', 'PAYPAL', 'BANK_TRANSFER'] as const;
 const MAX_CART_LINES = 50;
@@ -259,7 +266,27 @@ export async function processCheckout(formData: FormData, cartItems: any[], fina
     // Fetch settings once for currency and payment config
     const allSettings = await prisma.setting.findMany();
     const settingsMap = allSettings.reduce((acc, s) => ({ ...acc, [s.key]: s.value }), {} as Record<string, string>);
-    const storeCurrencyCode = settingsMap.currency || 'CHF';
+    const baseStoreCurrency = settingsMap.currency || 'CHF';
+
+    let rawCurrencyCookie: string | undefined;
+    try {
+      const cookieStore = await cookies();
+      rawCurrencyCookie = cookieStore.get(CURRENCY_COOKIE_NAME)?.value;
+    } catch {
+      rawCurrencyCookie = undefined;
+    }
+    const checkoutCurrency = normalizeCurrency(rawCurrencyCookie || baseStoreCurrency);
+    const chfToEurRate = resolveChfToEurRate(settingsMap.CHF_TO_EUR_RATE);
+    const activeRate = checkoutCurrency === 'EUR' ? chfToEurRate : 1;
+    const convertedTotal = convertFromChf(verifiedTotal, checkoutCurrency, chfToEurRate);
+
+    const orderMetadataWithCurrency = {
+      ...orderMetadata,
+      displayCurrency: checkoutCurrency,
+      exchangeRate: activeRate,
+      paidAmount: convertedTotal,
+    };
+
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://waeltishop.com';
 
     // Helper to determine the best active fallback payment method
@@ -280,8 +307,8 @@ export async function processCheckout(formData: FormData, cartItems: any[], fina
         const { createNotification } = await import('@/lib/notifications');
         sendAdminAlertEmail({
           title: "Tentativa de pagamento por Cartão (Stripe não configurado)",
-          message: `Um cliente (${email}) tentou pagar uma encomenda de ${verifiedTotal} € por Cartão de Crédito/Débito, mas o Stripe ainda não está configurado na administração.`,
-          details: { Cliente: email, Montante: `${verifiedTotal} €`, 'País': effectiveCountry }
+          message: `Um cliente (${email}) tentou pagar uma encomenda de ${convertedTotal.toFixed(2)} ${checkoutCurrency} por Cartão de Crédito/Débito, mas o Stripe ainda não está configurado na administração.`,
+          details: { Cliente: email, Montante: `${convertedTotal.toFixed(2)} ${checkoutCurrency}`, 'País': effectiveCountry }
         }).catch(e => console.error('[Supervision Live] Email alert error:', e));
 
         createNotification({
@@ -291,7 +318,7 @@ export async function processCheckout(formData: FormData, cartItems: any[], fina
             key: 'gateway_not_configured',
             gateway: 'Stripe (Carte)',
             email,
-            amount: `${verifiedTotal} €`
+            amount: `${convertedTotal.toFixed(2)} ${checkoutCurrency}`
           }),
           link: '/admin/settings/payments'
         }).catch(e => console.error('[Supervision Live] Admin notif error:', e));
@@ -311,8 +338,8 @@ export async function processCheckout(formData: FormData, cartItems: any[], fina
         const { createNotification } = await import('@/lib/notifications');
         sendAdminAlertEmail({
           title: "Tentativa de pagamento PayPal (Não configurado)",
-          message: `Um cliente (${email}) tentou pagar uma encomenda de ${verifiedTotal} € via PayPal, mas o PayPal ainda não está configurado na administração.`,
-          details: { Cliente: email, Montante: `${verifiedTotal} €`, 'País': effectiveCountry }
+          message: `Um cliente (${email}) tentou pagar uma encomenda de ${convertedTotal.toFixed(2)} ${checkoutCurrency} via PayPal, mas o PayPal ainda não está configurado na administração.`,
+          details: { Cliente: email, Montante: `${convertedTotal.toFixed(2)} ${checkoutCurrency}`, 'País': effectiveCountry }
         }).catch(e => console.error('[Supervision Live] Email alert error:', e));
 
         createNotification({
@@ -322,7 +349,7 @@ export async function processCheckout(formData: FormData, cartItems: any[], fina
             key: 'gateway_not_configured',
             gateway: 'PayPal',
             email,
-            amount: `${verifiedTotal} €`
+            amount: `${convertedTotal.toFixed(2)} ${checkoutCurrency}`
           }),
           link: '/admin/settings/payments'
         }).catch(e => console.error('[Supervision Live] Admin notif error:', e));
@@ -351,7 +378,7 @@ export async function processCheckout(formData: FormData, cartItems: any[], fina
             attributes: item.attributes || null
           }))
         },
-        destinationAddress: JSON.stringify(orderMetadata)
+        destinationAddress: JSON.stringify(orderMetadataWithCurrency)
       }
     });
 
@@ -361,7 +388,7 @@ export async function processCheckout(formData: FormData, cartItems: any[], fina
       try {
         const { default: Stripe } = await import('stripe');
       const stripe = new Stripe(stripeSecretKey);
-      const currency = storeCurrencyCode.toLowerCase();
+      const currency = checkoutCurrency.toLowerCase();
 
       const lineItems: any[] = verifiedItems.map(item => ({
         price_data: {
@@ -370,7 +397,7 @@ export async function processCheckout(formData: FormData, cartItems: any[], fina
             name: item.title,
             images: item.image && /^https:\/\//.test(item.image) ? [item.image] : [],
           },
-          unit_amount: Math.round(item.price * 100),
+          unit_amount: Math.round(convertFromChf(item.price, checkoutCurrency, chfToEurRate) * 100),
         },
         quantity: item.quantity,
       }));
@@ -381,7 +408,7 @@ export async function processCheckout(formData: FormData, cartItems: any[], fina
           price_data: {
             currency,
             product_data: { name: `Versand (${validZone.methods[0].type})` },
-            unit_amount: Math.round(shippingRate * 100),
+            unit_amount: Math.round(convertFromChf(shippingRate, checkoutCurrency, chfToEurRate) * 100),
           },
           quantity: 1,
         });
@@ -389,7 +416,7 @@ export async function processCheckout(formData: FormData, cartItems: any[], fina
 
       // Apply the server-verified coupon discount on Stripe as well
       let discounts: any[] | undefined;
-      const discountCents = Math.round(discountAmount * 100);
+      const discountCents = Math.round(convertFromChf(discountAmount, checkoutCurrency, chfToEurRate) * 100);
       if (discountCents > 0) {
         const stripeCoupon = await stripe.coupons.create({
           amount_off: discountCents,
@@ -461,8 +488,8 @@ export async function processCheckout(formData: FormData, cartItems: any[], fina
           purchase_units: [{
             reference_id: order.id,
             amount: {
-              currency_code: storeCurrencyCode,
-              value: verifiedTotal.toFixed(2)
+              currency_code: checkoutCurrency,
+              value: convertedTotal.toFixed(2)
             }
           }],
           application_context: {

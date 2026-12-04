@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import {
+  normalizeCurrency,
+  resolveChfToEurRate,
+  convertFromChf,
+} from '@/lib/currency';
 
 export const dynamic = 'force-dynamic';
 
@@ -102,7 +107,33 @@ export async function POST(request: Request) {
         console.error(`[Stripe Webhook] Session mismatch for order ${orderId}`);
         return NextResponse.json({ error: 'Session mismatch' }, { status: 400 });
       }
-      const expectedCents = Math.round(order.total * 100);
+      let orderMeta: any = null;
+      if (order.destinationAddress && order.destinationAddress.startsWith('{')) {
+        try {
+          orderMeta = JSON.parse(order.destinationAddress);
+        } catch {}
+      }
+
+      if (orderMeta?.displayCurrency && session.currency) {
+        const expectedCurr = normalizeCurrency(orderMeta.displayCurrency);
+        if (String(session.currency).toUpperCase() !== expectedCurr) {
+          console.error(`[Stripe Webhook] Currency mismatch for order ${orderId}: paid ${session.currency}, expected ${expectedCurr}`);
+          return NextResponse.json({ error: 'Currency mismatch' }, { status: 400 });
+        }
+      }
+
+      const expectedTotal =
+        typeof orderMeta?.paidAmount === 'number' && Number.isFinite(orderMeta.paidAmount)
+          ? orderMeta.paidAmount
+          : orderMeta?.displayCurrency
+          ? convertFromChf(
+              order.total,
+              normalizeCurrency(orderMeta.displayCurrency),
+              resolveChfToEurRate(orderMeta.exchangeRate)
+            )
+          : order.total;
+
+      const expectedCents = Math.round(expectedTotal * 100);
       // 2-cent tolerance for per-line rounding differences
       if (typeof session.amount_total === 'number' && session.amount_total < expectedCents - 2) {
         console.error(`[Stripe Webhook] Amount mismatch for order ${orderId}: paid ${session.amount_total}, expected ${expectedCents}`);

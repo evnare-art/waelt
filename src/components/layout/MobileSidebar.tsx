@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { useCartStore } from '@/store/cartStore';
 import { useTranslations, useLocale } from 'next-intl';
 import LanguageSwitcher from '@/components/layout/LanguageSwitcher';
+import CurrencySwitcher from '@/components/layout/CurrencySwitcher';
 import { localizeCategoryName } from '@/lib/catalogTranslation';
 
 type MobileSidebarProps = {
@@ -178,8 +179,9 @@ export default function MobileSidebar({
           </button>
         </div>
 
-        {/* Language Switcher (FR / DE) */}
+        {/* Language & Currency Switchers */}
         <LanguageSwitcher variant="drawer" onSwitched={onClose} />
+        <CurrencySwitcher variant="drawer" onSwitched={onClose} />
 
         {/* Navigation Section */}
         <nav className="p-3.5 flex-1 overflow-y-auto">
