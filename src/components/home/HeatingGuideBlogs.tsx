@@ -2,134 +2,188 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import prisma from '@/lib/prisma';
+import { decodeHtmlEntities } from '@/lib/homepageData';
+
+function getArticleTopicIcon(slug?: string, title?: string) {
+  const s = `${slug || ''} ${title || ''}`.toLowerCase();
+
+  if (s.includes('macbook') || s.includes('notebook') || s.includes('ordinateur') || s.includes('laptop')) {
+    return (
+      <svg className="w-12 h-12 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.5}
+          d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
+        />
+      </svg>
+    );
+  }
+
+  if (s.includes('tablette') || s.includes('ipad') || s.includes('tab')) {
+    return (
+      <svg className="w-12 h-12 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.5}
+          d="M12 18h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
+        />
+      </svg>
+    );
+  }
+
+  if (s.includes('montre') || s.includes('watch')) {
+    return (
+      <svg className="w-12 h-12 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.5}
+          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+        />
+      </svg>
+    );
+  }
+
+  return (
+    <svg className="w-12 h-12 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.5}
+        d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"
+      />
+    </svg>
+  );
+}
 
 export default async function HeatingGuideBlogs() {
-  let articles: any[] = [];
+  let articles: Array<{
+    id: string;
+    title: string;
+    slug: string;
+    category: string | null;
+    excerpt: string | null;
+    image: string | null;
+  }> = [];
+
   try {
     articles = await prisma.article.findMany({
       where: { isPublished: true },
       orderBy: { createdAt: 'desc' },
-      take: 3
+      take: 3,
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        category: true,
+        excerpt: true,
+        image: true,
+      },
     });
   } catch (e) {
     console.error('Error fetching articles for HeatingGuideBlogs', e);
   }
 
-  const fallbackArticles = [
-    {
-      id: 'a1',
-      title: 'Como escolher entre uma Salamandra a Pellets ou a Lenha?',
-      slug: 'como-escolher-salamandra-pellets-ou-lenha',
-      category: 'Guia de Compra',
-      excerpt: 'Descubra as diferenças de rendimento térmico, custo do combustível e autonomia diária para fazer a melhor escolha para a sua habitação.',
-      image: null,
-      icon: '🪵'
-    },
-    {
-      id: 'a2',
-      title: 'Dicas para aumentar a durabilidade do seu Recuperador de Calor',
-      slug: 'dicas-aumentar-durabilidade-recuperador-calor',
-      category: 'Manutenção',
-      excerpt: 'A limpeza correta dos tubos de exaustão e da câmara de combustão evita perdas de calor e garante máxima segurança no inverno.',
-      image: null,
-      icon: '🔥'
-    },
-    {
-      id: 'a3',
-      title: 'Por que os Pellets Certificados ENplus A1 geram mais economia?',
-      slug: 'vantagens-pellets-certificados-enplus-a1',
-      category: 'Poupança Energética',
-      excerpt: 'Menor humidade e baixa percentagem de cinzas reduzem o consumo de sacos em mais de 20% ao longo do inverno.',
-      image: null,
-      icon: '💰'
-    }
-  ];
-
-  const items = articles.length > 0 ? articles : fallbackArticles;
-
-  const getArticleIcon = (slug?: string, title?: string, fallbackIcon?: string) => {
-    if (fallbackIcon) return fallbackIcon;
-    const s = ((slug || '') + ' ' + (title || '')).toLowerCase();
-    if (s.includes('pellet') || s.includes('lenha') || s.includes('escolher')) return '🪵';
-    if (s.includes('recuperador') || s.includes('durabilidade')) return '🔥';
-    if (s.includes('economia') || s.includes('poupanca') || s.includes('certificado')) return '💰';
-    return '🪵';
-  };
+  if (articles.length === 0) {
+    return null;
+  }
 
   return (
-    <section id="blog-dicas" className="py-14 bg-white border-t border-stone-200">
-      <div className="max-w-7xl mx-auto px-4">
-        
+    <section
+      id="blog-tech"
+      aria-label="Guides d'achat et conseils tech"
+      className="py-12 sm:py-14 bg-white border-t border-stone-200"
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header Section */}
         <div className="flex items-end justify-between gap-3 mb-6 sm:mb-8">
           <div className="min-w-0">
-            <span className="text-red-600 font-bold text-[11px] sm:text-xs uppercase tracking-wider block">
-              Dicas & Artigos
+            <span className="text-[#e11d48] font-bold text-[11px] sm:text-xs uppercase tracking-[0.14em] block">
+              Guides &amp; Actualités Tech
             </span>
-            <h2 className="text-[17px] sm:text-2xl lg:text-3xl font-extrabold text-stone-900 tracking-tight leading-tight whitespace-nowrap sm:whitespace-normal">
-              Guia de Aquecimento Eficiente
+            <h2 className="text-lg sm:text-2xl lg:text-3xl font-extrabold text-stone-900 tracking-tight leading-tight mt-0.5">
+              Guides d&apos;Achat &amp; Conseils Tech
             </h2>
           </div>
-          <Link 
-            href="/blog" 
-            className="text-xs sm:text-sm font-bold text-red-600 hover:text-red-700 flex items-center gap-1 shrink-0 transition-colors group pb-0.5"
+          <Link
+            href="/blog"
+            className="text-xs sm:text-sm font-bold text-[#e11d48] hover:text-rose-700 flex items-center gap-1 shrink-0 transition-colors group pb-0.5 whitespace-nowrap"
           >
-            <span>Ver todos</span>
-            <span className="hidden sm:inline">artigos</span>
+            <span>Voir tous les articles</span>
             <span className="group-hover:translate-x-0.5 transition-transform">&rarr;</span>
           </Link>
         </div>
 
         {/* 3 Articles Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {items.map((art: any) => (
-            <article 
-              key={art.id} 
-              className="bg-stone-50 rounded-2xl border border-stone-200 overflow-hidden hover:shadow-lg hover:-translate-y-1 transition-all group flex flex-col justify-between"
-            >
-              <div>
-                <div className="h-44 bg-gradient-to-br from-stone-100 to-stone-200 flex items-center justify-center text-5xl overflow-hidden relative">
-                  {art.image ? (
-                    <Image 
-                      src={art.image} 
-                      alt={art.title} 
-                      width={600} 
-                      height={400} 
-                      unoptimized={art.image.startsWith('http')}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
-                    />
-                  ) : (
-                    <span className="select-none">{getArticleIcon(art.slug, art.title, art.icon)}</span>
-                  )}
-                </div>
-                
-                <div className="p-5">
-                  <span className="text-[11px] font-bold text-red-600 uppercase tracking-wider block">
-                    {art.category || 'Dicas de Aquecimento'}
-                  </span>
-                  <Link href={`/blog/${art.slug}`}>
-                    <h3 className="font-bold text-stone-900 text-base mt-1 group-hover:text-red-600 transition-colors line-clamp-2">
-                      {art.title}
-                    </h3>
+          {articles.map((art) => {
+            const cleanTitle = decodeHtmlEntities(art.title);
+            const cleanExcerpt = decodeHtmlEntities(art.excerpt || '');
+            const cleanCategory = decodeHtmlEntities(art.category || 'Tech & Conseils');
+
+            return (
+              <article
+                key={art.id}
+                className="bg-stone-50 rounded-2xl border border-stone-200 overflow-hidden hover:border-[#e11d48]/50 hover:shadow-lg hover:-translate-y-1 transition-all group flex flex-col justify-between"
+              >
+                <div>
+                  <Link href={`/blog/${art.slug}`} className="block h-44 relative overflow-hidden">
+                    {art.image ? (
+                      <Image
+                        src={art.image}
+                        alt={cleanTitle}
+                        width={600}
+                        height={400}
+                        unoptimized={art.image.startsWith('http')}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-stone-900 via-stone-800 to-rose-950 flex flex-col items-center justify-center p-6 relative">
+                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(225,29,72,0.22),transparent_55%)]" />
+                        <div className="relative z-10 flex flex-col items-center gap-2">
+                          <div className="w-16 h-16 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center backdrop-blur-xs group-hover:scale-105 transition-transform">
+                            {getArticleTopicIcon(art.slug, cleanTitle)}
+                          </div>
+                          <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-stone-300">
+                            WÄLTY TECH GUIDE
+                          </span>
+                        </div>
+                      </div>
+                    )}
                   </Link>
-                  <p className="text-xs text-stone-500 mt-2 line-clamp-3 leading-relaxed">
-                    {art.excerpt}
-                  </p>
+
+                  <div className="p-5">
+                    <span className="text-[11px] font-bold text-[#e11d48] uppercase tracking-wider block">
+                      {cleanCategory}
+                    </span>
+                    <Link href={`/blog/${art.slug}`}>
+                      <h3 className="font-bold text-stone-900 text-base mt-1 group-hover:text-[#e11d48] transition-colors line-clamp-2">
+                        {cleanTitle}
+                      </h3>
+                    </Link>
+                    {cleanExcerpt && (
+                      <p className="text-xs text-stone-500 mt-2 line-clamp-3 leading-relaxed">
+                        {cleanExcerpt}
+                      </p>
+                    )}
+                  </div>
                 </div>
-              </div>
 
-              <div className="px-5 pb-5 pt-0">
-                <Link 
-                  href={`/blog/${art.slug}`} 
-                  className="inline-flex items-center text-xs font-bold text-stone-900 hover:text-red-600 transition-colors gap-1"
-                >
-                  Ler Artigo Completo &rarr;
-                </Link>
-              </div>
-            </article>
-          ))}
+                <div className="px-5 pb-5 pt-0">
+                  <Link
+                    href={`/blog/${art.slug}`}
+                    className="inline-flex items-center text-xs font-bold text-stone-900 hover:text-[#e11d48] transition-colors gap-1"
+                  >
+                    <span>Lire l&apos;article</span>
+                    <span>&rarr;</span>
+                  </Link>
+                </div>
+              </article>
+            );
+          })}
         </div>
-
       </div>
     </section>
   );

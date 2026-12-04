@@ -1,150 +1,47 @@
 import WaeltHeroSlider from '@/components/home/WaeltHeroSlider';
 import WelcomeCouponBanner from '@/components/home/WelcomeCouponBanner';
+import TrustBar from '@/components/home/TrustBar';
+import CategoryExplorer from '@/components/home/CategoryExplorer';
+import FeaturedProductTabs from '@/components/home/FeaturedProductTabs';
+import BrandShowcase from '@/components/home/BrandShowcase';
+import HeatingGuideBlogs from '@/components/home/HeatingGuideBlogs';
 import Newsletter from '@/components/home/Newsletter';
 import PromoBanners from '@/components/home/PromoBanners';
 import FullWidthBanner from '@/components/home/FullWidthBanner';
-import TrustBar from '@/components/home/TrustBar';
-import CategoryExplorer from '@/components/home/CategoryExplorer';
-import ShippingSimulator from '@/components/home/ShippingSimulator';
-import FeaturedProductTabs from '@/components/home/FeaturedProductTabs';
-import HeatingGuideBlogs from '@/components/home/HeatingGuideBlogs';
-import prisma from '@/lib/prisma';
+import { getHomepageCatalogData } from '@/lib/homepageData';
 import { SectionConfig } from '@/app/admin/(dashboard)/landing/LandingForm';
 
 export const dynamic = 'force-dynamic';
 
+const DEFAULT_LAYOUT: SectionConfig[] = [
+  { id: 'sec_1', type: 'Hero', name: 'Slider Hero & Réassurance', enabled: true, settings: {} },
+  { id: 'sec_welcome_coupon', type: 'WelcomeCouponBanner', name: 'Bannière Code Promo (-20 CHF)', enabled: true, settings: {} },
+  { id: 'sec_categories', type: 'CategoryExplorer', name: 'Explorer par Catégorie', enabled: true, settings: {} },
+  { id: 'sec_featured', type: 'FeaturedProductTabs', name: 'Produits en Vedette', enabled: true, settings: {} },
+  { id: 'sec_brands', type: 'BrandShowcase', name: 'Nos Grandes Marques', enabled: true, settings: {} },
+  { id: 'sec_blogs', type: 'HeatingGuideBlogs', name: "Guides d'Achat & Conseils Tech", enabled: true, settings: {} },
+  { id: 'sec_newsletter', type: 'Newsletter', name: 'Newsletter', enabled: true, settings: {} },
+];
+
 export default async function Home() {
-  const settings = await import('@/lib/cache').then(m => m.getCachedSettings());
+  const [settings, catalogData] = await Promise.all([
+    import('@/lib/cache').then((m) => m.getCachedSettings()),
+    getHomepageCatalogData(),
+  ]);
 
-  // Fetch thermal products from Prisma
-  let formattedProducts: any[] = [];
-  let promoProducts: any[] = [];
-  let simulatorProducts = {
-    pallets: [] as any[],
-    fireplaces: [] as any[],
-    climate: [] as any[]
-  };
+  const { explorerCategories, brandItems, featuredProducts } = catalogData;
 
-  try {
-    const allDbProds = await prisma.product.findMany({
-      where: { isDeleted: false },
-      select: {
-        id: true,
-        title: true,
-        slug: true,
-        price: true,
-        compareAtPrice: true,
-        images: true,
-        discountLabel: true,
-        isBestSeller: true,
-        gtin: true,
-        brand: { select: { name: true } },
-        categories: { select: { name: true, slug: true } }
-      },
-      orderBy: { createdAt: 'desc' }
-    });
-
-    formattedProducts = allDbProds.map(p => ({
-      id: p.id,
-      title: p.title,
-      slug: p.slug,
-      price: p.price,
-      compareAtPrice: p.compareAtPrice,
-      images: p.images || [],
-      discountLabel: p.discountLabel || (p.compareAtPrice && p.compareAtPrice > p.price ? `-${Math.round(((p.compareAtPrice - p.price) / p.compareAtPrice) * 100)}%` : null),
-      categorySlug: p.categories[0]?.slug || '',
-      categoryName: p.categories[0]?.name || '',
-      categories: p.categories.map(c => ({ name: c.name, slug: c.slug || '' })),
-      allCategories: p.categories.map(c => `${c.name} ${c.slug}`).join(' ')
-    }));
-
-    promoProducts = formattedProducts.filter(p =>
-      (p.compareAtPrice && p.compareAtPrice > p.price) ||
-      (p.discountLabel && p.discountLabel.trim() !== '')
-    );
-
-    const classify = (p: any) => {
-      const t = p.title.toLowerCase();
-      if (
-        t.includes('salamandra') ||
-        t.includes('recuperador') ||
-        t.includes('lareira') ||
-        t.includes('fogão') ||
-        t.includes('fogao') ||
-        t.includes('forno') ||
-        t.includes('aquecedor') ||
-        t.includes('radiador') ||
-        t.includes('caldeira') ||
-        t.includes('cozinha') ||
-        t.includes('estufa')
-      ) {
-        return 'fireplaces';
-      }
-      if (
-        t.includes('ar condicionado') ||
-        t.includes('split') ||
-        t.includes('climatiz') ||
-        t.includes('desumidificador') ||
-        t.includes('ventilador') ||
-        t.includes('termoacumulador')
-      ) {
-        return 'climate';
-      }
-      if (
-        t.includes('palete') ||
-        t.includes('palet') ||
-        t.includes('pellet') ||
-        t.includes('lenha') ||
-        t.includes('big bag') ||
-        t.includes('aparas') ||
-        t.includes('carvão') ||
-        t.includes('carvao') ||
-        t.includes('bioetanol') ||
-        t.includes('combust')
-      ) {
-        return 'pallets';
-      }
-      return 'fireplaces';
-    };
-
-    for (const p of allDbProds) {
-      const type = classify(p);
-      simulatorProducts[type].push({
-        id: p.id,
-        title: p.title,
-        slug: p.slug,
-        price: p.price,
-        image: p.images?.[0] || '',
-        categoryName: p.categories?.[0]?.name || '',
-        brand: p.brand?.name || undefined,
-        sku: p.gtin || undefined
-      });
-    }
-  } catch (e) {
-    console.error('Failed to fetch products for homepage:', e);
-  }
-
-  let layout: SectionConfig[] = [];
+  let layout: SectionConfig[] = DEFAULT_LAYOUT;
   try {
     if (settings.HOMEPAGE_LAYOUT) {
       layout = JSON.parse(settings.HOMEPAGE_LAYOUT);
-    } else {
-      layout = [
-        { id: 'sec_1', type: 'Hero', name: 'Hero', enabled: true, settings: {} },
-        { id: 'sec_welcome_coupon', type: 'WelcomeCouponBanner', name: 'Bannière Code Promo (-20 CHF)', enabled: true, settings: {} },
-        { id: 'sec_featured', type: 'FeaturedProductTabs', name: 'Produtos em Destaque', enabled: true, settings: {} },
-        { id: 'sec_shipping', type: 'ShippingSimulator', name: 'Simulador de Envio', enabled: true, settings: {} },
-        { id: 'sec_blogs', type: 'HeatingGuideBlogs', name: 'Guia de Aquecimento', enabled: true, settings: {} },
-        { id: 'sec_newsletter', type: 'Newsletter', name: 'Newsletter', enabled: true, settings: {} }
-      ];
     }
   } catch (e) {
     console.error('Failed to parse HOMEPAGE_LAYOUT', e);
   }
 
-  // Filter only enabled sections
-  const activeSections = layout.filter(s => s.enabled);
-  const hasExplicitWelcomeCoupon = layout.some(s => s.type === 'WelcomeCouponBanner');
+  const activeSections = layout.filter((s) => s.enabled);
+  const hasExplicitWelcomeCoupon = layout.some((s) => s.type === 'WelcomeCouponBanner');
 
   const renderSection = (section: SectionConfig) => {
     switch (section.type) {
@@ -152,22 +49,22 @@ export default async function Home() {
         return (
           <div key={section.id}>
             <WaeltHeroSlider config={section.settings} />
+            <TrustBar />
             {!hasExplicitWelcomeCoupon && section.settings?.hideDefaultWelcomeCoupon !== true && (
               <WelcomeCouponBanner />
             )}
-            <TrustBar />
-            <CategoryExplorer />
           </div>
         );
       case 'WelcomeCouponBanner':
         return <WelcomeCouponBanner key={section.id} config={section.settings} />;
+      case 'CategoryExplorer':
+        return <CategoryExplorer key={section.id} categories={explorerCategories} />;
       case 'FeaturedProductTabs':
       case 'BestDeals':
       case 'ProductGrid':
-        return <FeaturedProductTabs key={section.id} initialProducts={promoProducts} />;
-      case 'ShippingSimulator':
-      case 'BestSeller':
-        return <ShippingSimulator key={section.id} productsData={simulatorProducts} />;
+        return <FeaturedProductTabs key={section.id} initialProducts={featuredProducts} />;
+      case 'BrandShowcase':
+        return <BrandShowcase key={section.id} brands={brandItems} />;
       case 'HeatingGuideBlogs':
       case 'LatestBlogs':
         return <HeatingGuideBlogs key={section.id} />;
@@ -184,9 +81,7 @@ export default async function Home() {
 
   return (
     <div className="min-h-screen bg-white">
-      <main>
-        {activeSections.map(renderSection)}
-      </main>
+      <main>{activeSections.map(renderSection)}</main>
     </div>
   );
 }

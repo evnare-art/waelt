@@ -12,7 +12,20 @@ import FullWidthBannerEditor from '@/components/admin/settings/FullWidthBannerEd
 import WelcomeCouponBannerEditor from '@/components/admin/settings/WelcomeCouponBannerEditor';
 import Cookies from 'js-cookie';
 
-export type SectionType = 'Hero' | 'WelcomeCouponBanner' | 'BestDeals' | 'BestSeller' | 'LatestBlogs' | 'Newsletter' | 'PromoBanners' | 'ProductGrid' | 'FullWidthBanner' | 'FeaturedProductTabs' | 'ShippingSimulator' | 'HeatingGuideBlogs';
+export type SectionType =
+  | 'Hero'
+  | 'WelcomeCouponBanner'
+  | 'CategoryExplorer'
+  | 'FeaturedProductTabs'
+  | 'BrandShowcase'
+  | 'HeatingGuideBlogs'
+  | 'Newsletter'
+  | 'BestDeals'
+  | 'BestSeller'
+  | 'LatestBlogs'
+  | 'PromoBanners'
+  | 'ProductGrid'
+  | 'FullWidthBanner';
 
 export interface SectionConfig {
   id: string;
@@ -23,12 +36,13 @@ export interface SectionConfig {
 }
 
 const DEFAULT_SECTIONS: SectionConfig[] = [
-  { id: 'sec_1', type: 'Hero', name: 'Main Header (Hero)', enabled: true, settings: {} },
+  { id: 'sec_1', type: 'Hero', name: 'Slider Hero & Réassurance', enabled: true, settings: {} },
   { id: 'sec_welcome_coupon', type: 'WelcomeCouponBanner', name: 'Bannière Code Promo (-20 CHF)', enabled: true, settings: {} },
-  { id: 'sec_featured', type: 'FeaturedProductTabs', name: 'Produtos em Destaque', enabled: true, settings: { title: "Produtos em Destaque" } },
-  { id: 'sec_shipping', type: 'ShippingSimulator', name: 'Simulador de Envio de Paletes', enabled: true, settings: {} },
-  { id: 'sec_blogs', type: 'HeatingGuideBlogs', name: 'Dicas & Artigos - Guia de Aquecimento', enabled: true, settings: { title: "Dicas & Artigos" } },
-  { id: 'sec_newsletter', type: 'Newsletter', name: 'Newsletter Subscription', enabled: true, settings: {} }
+  { id: 'sec_categories', type: 'CategoryExplorer', name: 'Explorer par Catégorie', enabled: true, settings: {} },
+  { id: 'sec_featured', type: 'FeaturedProductTabs', name: 'Produits en Vedette', enabled: true, settings: { title: 'Produits en Vedette' } },
+  { id: 'sec_brands', type: 'BrandShowcase', name: 'Nos Grandes Marques', enabled: true, settings: {} },
+  { id: 'sec_blogs', type: 'HeatingGuideBlogs', name: "Guides d'Achat & Conseils Tech", enabled: true, settings: { title: "Guides d'Achat & Conseils Tech" } },
+  { id: 'sec_newsletter', type: 'Newsletter', name: 'Newsletter', enabled: true, settings: {} }
 ];
 
 export default function LandingForm({ initialSettings, categories }: { initialSettings: Record<string, string>, categories: any[] }) {
@@ -193,10 +207,19 @@ export default function LandingForm({ initialSettings, categories }: { initialSe
 
 
   const addSection = (type: SectionType) => {
+    const sectionLabels: Partial<Record<SectionType, string>> = {
+      Hero: 'Slider Hero & Réassurance',
+      WelcomeCouponBanner: 'Bannière Code Promo (-20 CHF)',
+      CategoryExplorer: 'Explorer par Catégorie',
+      FeaturedProductTabs: 'Produits en Vedette',
+      BrandShowcase: 'Nos Grandes Marques',
+      HeatingGuideBlogs: "Guides d'Achat & Conseils Tech",
+      Newsletter: 'Newsletter',
+    };
     const newSec: SectionConfig = {
       id: 'sec_' + Date.now(),
       type,
-      name: type === 'WelcomeCouponBanner' ? 'Bannière Code Promo (-20 CHF)' : `New section (${type})`,
+      name: sectionLabels[type] || `Nouvelle section (${type})`,
       enabled: true,
       settings: {}
     };
@@ -302,26 +325,31 @@ export default function LandingForm({ initialSettings, categories }: { initialSe
       );
     }
 
-    if (section.type === 'FeaturedProductTabs' || section.type === 'ShippingSimulator' || section.type === 'HeatingGuideBlogs') {
+    if (
+      section.type === 'CategoryExplorer' ||
+      section.type === 'FeaturedProductTabs' ||
+      section.type === 'BrandShowcase' ||
+      section.type === 'HeatingGuideBlogs'
+    ) {
       return (
-        <div className="p-4 bg-gray-50 border rounded-xl text-xs text-gray-600 space-y-3">
+        <div className="p-4 bg-stone-50 border border-stone-200 rounded-xl text-xs text-stone-600 space-y-3">
           <div className="flex items-center gap-2 text-stone-900 font-bold text-sm">
-            <span>🔥</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-[#e11d48] shrink-0" />
             <span>{section.name}</span>
           </div>
           <p className="leading-relaxed">
-            Esta secção especializada em aquecimento a biomassa e equipamentos térmicos está integrada e ativa na loja.
+            Cette section dynamique de WÄLTY SHOP est synchronisée automatiquement avec votre catalogue produits, vos catégories et vos articles de blog.
           </p>
           <div className="p-2.5 bg-white border border-stone-200 rounded-lg text-stone-700">
-            <span className="font-semibold block mb-0.5">Gestão de Conteúdo:</span>
-            Os produtos e artigos são alimentados automaticamente a partir do catálogo e do blog.
+            <span className="font-semibold block mb-0.5">Gestion automatique :</span>
+            Vous pouvez activer, masquer, dupliquer ou réordonner cette section à tout moment depuis la liste principale.
           </div>
-          <button 
-            type="button" 
+          <button
+            type="button"
             onClick={() => setEditingId(null)}
             className="w-full py-2 bg-stone-800 hover:bg-stone-900 text-white font-medium rounded-lg transition-colors"
           >
-            Voltar à lista de secções
+            Retour à la liste des sections
           </button>
         </div>
       );
@@ -439,6 +467,14 @@ export default function LandingForm({ initialSettings, categories }: { initialSe
                   <button onClick={() => addSection('WelcomeCouponBanner')} className="border rounded bg-gray-50 hover:bg-gray-100 p-1.5 text-center text-[10px] flex flex-col items-center gap-1 transition text-gray-600 hover:text-gray-900 hover:border-gray-300">
                     <svg className="w-5 h-5 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" /></svg>
                     Code Promo
+                  </button>
+                  <button onClick={() => addSection('CategoryExplorer')} className="border rounded bg-gray-50 hover:bg-gray-100 p-1.5 text-center text-[10px] flex flex-col items-center gap-1 transition text-gray-600 hover:text-gray-900 hover:border-gray-300">
+                    <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
+                    Catégories
+                  </button>
+                  <button onClick={() => addSection('BrandShowcase')} className="border rounded bg-gray-50 hover:bg-gray-100 p-1.5 text-center text-[10px] flex flex-col items-center gap-1 transition text-gray-600 hover:text-gray-900 hover:border-gray-300">
+                    <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" /></svg>
+                    Marques
                   </button>
                 </div>
               </div>

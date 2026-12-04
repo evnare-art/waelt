@@ -1,10 +1,10 @@
 import WaeltHeroSlider from '@/components/home/WaeltHeroSlider';
 import WelcomeCouponBanner from '@/components/home/WelcomeCouponBanner';
-import FeaturedProductTabs from '@/components/home/FeaturedProductTabs';
-import ShippingSimulator from '@/components/home/ShippingSimulator';
-import HeatingGuideBlogs from '@/components/home/HeatingGuideBlogs';
 import TrustBar from '@/components/home/TrustBar';
 import CategoryExplorer from '@/components/home/CategoryExplorer';
+import FeaturedProductTabs from '@/components/home/FeaturedProductTabs';
+import BrandShowcase from '@/components/home/BrandShowcase';
+import HeatingGuideBlogs from '@/components/home/HeatingGuideBlogs';
 import BestDeals from '@/components/home/BestDeals';
 import BestSeller from '@/components/home/BestSeller';
 import LatestBlogs from '@/components/home/LatestBlogs';
@@ -12,21 +12,22 @@ import Newsletter from '@/components/home/Newsletter';
 import PromoBanners from '@/components/home/PromoBanners';
 import ProductGrid from '@/components/home/ProductGrid';
 import FullWidthBanner from '@/components/home/FullWidthBanner';
-import { SectionConfig, SectionType } from '@/app/admin/(dashboard)/landing/LandingForm';
+import { SectionConfig } from '@/app/admin/(dashboard)/landing/LandingForm';
 import PreviewSectionWrapper from '@/components/admin/PreviewSectionWrapper';
-import { cookies } from 'next/headers';
 import { getSettings } from '@/actions/settings';
-
+import { getHomepageCatalogData } from '@/lib/homepageData';
 import prisma from '@/lib/prisma';
 
 export const dynamic = 'force-dynamic';
 
 export default async function PreviewPage() {
-  const draftLayoutSetting = await prisma.setting.findUnique({ where: { key: 'PREVIEW_LAYOUT_DRAFT' } });
-  const draftFontSetting = await prisma.setting.findUnique({ where: { key: 'PREVIEW_FONT_DRAFT' } });
+  const [draftLayoutSetting, catalogData] = await Promise.all([
+    prisma.setting.findUnique({ where: { key: 'PREVIEW_LAYOUT_DRAFT' } }),
+    getHomepageCatalogData(),
+  ]);
 
-  let layoutCookieStr = draftLayoutSetting?.value || '';
-  // We can use the draft font if needed later
+  const { explorerCategories, brandItems, featuredProducts } = catalogData;
+  const layoutCookieStr = draftLayoutSetting?.value || '';
 
   let layout: SectionConfig[] = [];
   if (layoutCookieStr) {
@@ -38,118 +39,16 @@ export default async function PreviewPage() {
   } else {
     const settings = await getSettings();
     if (settings.HOMEPAGE_LAYOUT) {
-      layout = JSON.parse(settings.HOMEPAGE_LAYOUT);
+      try {
+        layout = JSON.parse(settings.HOMEPAGE_LAYOUT);
+      } catch (e) {
+        console.error(e);
+      }
     }
   }
 
-  const activeSections = layout.filter(s => s.enabled);
-  const hasExplicitWelcomeCoupon = layout.some(s => s.type === 'WelcomeCouponBanner');
-
-  // Fetch thermal products from Prisma
-  let formattedProducts: any[] = [];
-  let promoProducts: any[] = [];
-  let simulatorProducts = {
-    pallets: [] as any[],
-    fireplaces: [] as any[],
-    climate: [] as any[]
-  };
-
-  try {
-    const allDbProds = await prisma.product.findMany({
-      where: { isDeleted: false },
-      select: {
-        id: true,
-        title: true,
-        slug: true,
-        price: true,
-        compareAtPrice: true,
-        images: true,
-        discountLabel: true,
-        gtin: true,
-        brand: { select: { name: true } },
-        categories: { select: { name: true, slug: true } }
-      },
-      orderBy: { createdAt: 'desc' }
-    });
-
-    formattedProducts = allDbProds.map(p => ({
-      id: p.id,
-      title: p.title,
-      slug: p.slug,
-      price: p.price,
-      compareAtPrice: p.compareAtPrice,
-      images: p.images || [],
-      discountLabel: p.discountLabel || (p.compareAtPrice && p.compareAtPrice > p.price ? `-${Math.round(((p.compareAtPrice - p.price) / p.compareAtPrice) * 100)}%` : null),
-      categorySlug: p.categories[0]?.slug || '',
-      categoryName: p.categories[0]?.name || '',
-      allCategories: p.categories.map(c => `${c.name} ${c.slug}`).join(' ')
-    }));
-
-    promoProducts = formattedProducts.filter(p => 
-      (p.compareAtPrice && p.compareAtPrice > p.price) || 
-      (p.discountLabel && p.discountLabel.trim() !== '')
-    );
-
-    const classify = (p: any) => {
-      const t = p.title.toLowerCase();
-      if (
-        t.includes('salamandra') ||
-        t.includes('recuperador') ||
-        t.includes('lareira') ||
-        t.includes('fogão') ||
-        t.includes('fogao') ||
-        t.includes('forno') ||
-        t.includes('aquecedor') ||
-        t.includes('radiador') ||
-        t.includes('caldeira') ||
-        t.includes('cozinha') ||
-        t.includes('estufa')
-      ) {
-        return 'fireplaces';
-      }
-      if (
-        t.includes('ar condicionado') ||
-        t.includes('split') ||
-        t.includes('climatiz') ||
-        t.includes('desumidificador') ||
-        t.includes('ventilador') ||
-        t.includes('termoacumulador')
-      ) {
-        return 'climate';
-      }
-      if (
-        t.includes('palete') ||
-        t.includes('palet') ||
-        t.includes('pellet') ||
-        t.includes('lenha') ||
-        t.includes('big bag') ||
-        t.includes('aparas') ||
-        t.includes('carvão') ||
-        t.includes('carvao') ||
-        t.includes('bioetanol') ||
-        t.includes('combust')
-      ) {
-        return 'pallets';
-      }
-      return 'fireplaces';
-    };
-
-    for (const p of allDbProds) {
-      const type = classify(p);
-      simulatorProducts[type].push({
-        id: p.id,
-        title: p.title,
-        slug: p.slug,
-        price: p.price,
-        image: p.images?.[0] || '',
-        categoryName: p.categories?.[0]?.name || '',
-        brand: p.brand?.name || undefined,
-        sku: p.gtin || undefined
-      });
-    }
-  } catch (e) {
-    console.error('Failed to fetch products for preview:', e);
-  }
+  const activeSections = layout.filter((s) => s.enabled);
+  const hasExplicitWelcomeCoupon = layout.some((s) => s.type === 'WelcomeCouponBanner');
 
   const renderSection = (section: SectionConfig) => {
     let content = null;
@@ -158,22 +57,24 @@ export default async function PreviewPage() {
         content = (
           <div>
             <WaeltHeroSlider config={section.settings} isPreview={true} sectionId={section.id} />
+            <TrustBar />
             {!hasExplicitWelcomeCoupon && section.settings?.hideDefaultWelcomeCoupon !== true && (
               <WelcomeCouponBanner />
             )}
-            <TrustBar />
-            <CategoryExplorer />
           </div>
         );
         break;
       case 'WelcomeCouponBanner':
         content = <WelcomeCouponBanner config={section.settings} />;
         break;
-      case 'FeaturedProductTabs':
-        content = <FeaturedProductTabs initialProducts={promoProducts} />;
+      case 'CategoryExplorer':
+        content = <CategoryExplorer categories={explorerCategories} />;
         break;
-      case 'ShippingSimulator':
-        content = <ShippingSimulator productsData={simulatorProducts} />;
+      case 'FeaturedProductTabs':
+        content = <FeaturedProductTabs initialProducts={featuredProducts} />;
+        break;
+      case 'BrandShowcase':
+        content = <BrandShowcase brands={brandItems} />;
         break;
       case 'HeatingGuideBlogs':
         content = <HeatingGuideBlogs />;
@@ -204,7 +105,11 @@ export default async function PreviewPage() {
     }
 
     return (
-      <PreviewSectionWrapper key={section.id} sectionId={section.id} sectionName={section.name || section.type}>
+      <PreviewSectionWrapper
+        key={section.id}
+        sectionId={section.id}
+        sectionName={section.name || section.type}
+      >
         {content}
       </PreviewSectionWrapper>
     );
@@ -213,8 +118,12 @@ export default async function PreviewPage() {
   return (
     <div className="min-h-screen bg-white">
       <main>
-        {activeSections.length > 0 ? activeSections.map(renderSection) : (
-          <div className="flex items-center justify-center h-64 text-gray-500">No active sections.</div>
+        {activeSections.length > 0 ? (
+          activeSections.map(renderSection)
+        ) : (
+          <div className="flex items-center justify-center h-64 text-gray-500">
+            Aucune section active.
+          </div>
         )}
       </main>
     </div>

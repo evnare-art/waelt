@@ -16,7 +16,7 @@ export default function Newsletter({ config }: { config?: any }) {
     });
   }, [config?.title, t]);
 
-  const getResponsiveVars = (baseKey: string, defaultSizes: { m: string, t: string, d: string }) => {
+  const getResponsiveVars = (baseKey: string, defaultSizes: { m: string; t: string; d: string }) => {
     return {
       '--sz-m': config?.[`${baseKey}_SIZE_MOBILE`] || defaultSizes.m,
       '--sz-t': config?.[`${baseKey}_SIZE_TABLET`] || defaultSizes.t,
@@ -28,10 +28,10 @@ export default function Newsletter({ config }: { config?: any }) {
     e.preventDefault();
     setStatus('loading');
     setMessage('');
-    
+
     const formData = new FormData(e.currentTarget);
     const res = await submitNewsletter(formData);
-    
+
     if (res.error) {
       setStatus('error');
       setMessage(res.error);
@@ -41,51 +41,52 @@ export default function Newsletter({ config }: { config?: any }) {
       e.currentTarget.reset();
     }
   };
+
   return (
-    <div className="w-full border-t border-gray-200 mt-8 font-sans">
-      <section className="max-w-7xl mx-auto px-4 py-12 flex flex-col md:flex-row items-center justify-between gap-8">
-        
-        {/* Left Side: Text */}
-        <div className="flex-1">
-          <h2 
-            className="font-bold text-gray-900 mb-2 text-[length:var(--sz-m)] md:text-[length:var(--sz-t)] lg:text-[length:var(--sz-d)]"
-            style={getResponsiveVars('title', {m: '24px', t: '24px', d: '24px'})}
-            dangerouslySetInnerHTML={{ __html: sanitizedTitle || '' }}
-          />
-          <p className="text-gray-500 text-sm">
-            {t('newsletter_desc')}
-          </p>
-        </div>
+    <div className="w-full border-t border-stone-200 py-8 sm:py-10 bg-white font-sans">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-stone-50 border border-stone-200 rounded-2xl p-6 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-6 sm:gap-8 shadow-xs">
+          {/* Left Side: Text */}
+          <div className="flex-1 text-center md:text-left">
+            <h2
+              className="font-extrabold text-stone-900 mb-2 [&>span]:text-[#e11d48] text-[length:var(--sz-m)] md:text-[length:var(--sz-t)] lg:text-[length:var(--sz-d)]"
+              style={getResponsiveVars('title', { m: '22px', t: '24px', d: '26px' })}
+              dangerouslySetInnerHTML={{ __html: sanitizedTitle || '' }}
+            />
+            <p className="text-stone-600 text-sm">{t('newsletter_desc')}</p>
+          </div>
 
-        {/* Right Side: Form */}
-        <div className="flex-1 w-full max-w-lg">
-          {status === 'success' ? (
-            <div className="bg-green-50 text-green-700 p-4 rounded-md border border-green-200">
-              {message}
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="flex flex-col w-full gap-2">
-              <div className="flex w-full">
-                <input 
-                  type="email" 
-                  name="email"
-                  placeholder={t('email_placeholder')} 
-                  className="flex-1 bg-gray-50 border border-gray-100 rounded-l-md px-4 py-3 h-12 text-sm text-gray-700 outline-none focus:border-orange-300 transition"
-                  required
-                />
-                <button 
-                  type="submit"
-                  disabled={status === 'loading'} 
-                  className="bg-[#FF5C00] hover:bg-[#E55300] text-white font-bold px-8 h-12 rounded-r-md transition shadow-sm disabled:opacity-50"
-                >
-                  {status === 'loading' ? '...' : t('subscribe')}
-                </button>
+          {/* Right Side: Form */}
+          <div className="flex-1 w-full max-w-lg">
+            {status === 'success' ? (
+              <div className="bg-emerald-50 text-emerald-700 p-4 rounded-xl border border-emerald-200 text-sm font-semibold">
+                {message}
               </div>
-              {status === 'error' && <div className="text-red-500 text-sm mt-1">{message}</div>}
-            </form>
-          )}
+            ) : (
+              <form onSubmit={handleSubmit} className="flex flex-col w-full gap-2">
+                <div className="flex w-full shadow-xs rounded-xl overflow-hidden border border-stone-300 focus-within:border-[#e11d48] bg-white transition-colors">
+                  <input
+                    type="email"
+                    name="email"
+                    placeholder={t('email_placeholder')}
+                    className="flex-1 bg-transparent px-4 py-3 h-12 text-sm text-stone-800 outline-none placeholder:text-stone-400"
+                    required
+                  />
+                  <button
+                    type="submit"
+                    disabled={status === 'loading'}
+                    className="bg-[#e11d48] hover:bg-rose-700 text-white font-bold px-6 sm:px-8 h-12 transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap text-xs sm:text-sm uppercase tracking-wider"
+                  >
+                    {status === 'loading' ? '...' : t('subscribe')}
+                  </button>
+                </div>
+                {status === 'error' && (
+                  <div className="text-[#e11d48] text-xs font-medium mt-1">{message}</div>
+                )}
+              </form>
+            )}
+          </div>
         </div>
-
       </section>
     </div>
   );
