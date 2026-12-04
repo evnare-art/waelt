@@ -2,10 +2,11 @@ import PDFDocument from 'pdfkit';
 import prisma from '@/lib/prisma';
 import fs from 'fs';
 import path from 'path';
+import { formatPriceNumber, defaultCurrencyOptions, type CurrencyOptions } from '@/lib/formatPrice';
 
-// Format currency according to Portuguese locale (pt-PT)
-const formatPrice = (price: number) => {
-  return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(price);
+// Format currency dynamically using store settings (defaults to CHF)
+const formatPrice = (price: number, currencyOptions: CurrencyOptions = defaultCurrencyOptions) => {
+  return formatPriceNumber(price, currencyOptions);
 };
 
 // Format date in European Portuguese (pt-PT)
@@ -36,6 +37,7 @@ export async function generateInvoicePDF(order: any): Promise<Buffer> {
   let companyName = 'WÄLTY SHOP';
   let companyAddress = 'Steinstrasse 52, 8106 Adlikon b. Regensdorf';
   let companyEmail = 'info@waeltishop.com';
+  let currencyOptions: CurrencyOptions = defaultCurrencyOptions;
   
   try {
     const settingsDb = await prisma.setting.findMany({
@@ -49,7 +51,11 @@ export async function generateInvoicePDF(order: any): Promise<Buffer> {
             'CONTACT_ADDRESS',
             'FOOTER_ADDRESS_1',
             'CONTACT_EMAIL_DISPLAY',
-            'FOOTER_SUPPORT_EMAIL'
+            'FOOTER_SUPPORT_EMAIL',
+            'currencySymbol',
+            'currencyPosition',
+            'thousandSeparator',
+            'decimalSeparator'
           ]
         }
       }
@@ -64,6 +70,13 @@ export async function generateInvoicePDF(order: any): Promise<Buffer> {
 
     if (sMap.CONTACT_EMAIL_DISPLAY) companyEmail = sMap.CONTACT_EMAIL_DISPLAY;
     else if (sMap.FOOTER_SUPPORT_EMAIL) companyEmail = sMap.FOOTER_SUPPORT_EMAIL;
+
+    currencyOptions = {
+      currencySymbol: sMap.currencySymbol || defaultCurrencyOptions.currencySymbol,
+      currencyPosition: (sMap.currencyPosition as CurrencyOptions['currencyPosition']) || defaultCurrencyOptions.currencyPosition,
+      thousandSeparator: sMap.thousandSeparator !== undefined ? sMap.thousandSeparator : defaultCurrencyOptions.thousandSeparator,
+      decimalSeparator: sMap.decimalSeparator || defaultCurrencyOptions.decimalSeparator,
+    };
 
     // Remote logo attempt
     const logoSetting = sMap['HEADER_LOGO_IMAGE'] || sMap['STYLE2_LOGO'];
@@ -156,7 +169,7 @@ export async function generateInvoicePDF(order: any): Promise<Buffer> {
         customerNif,
         customerAddress
       );
-      generateInvoiceTable(doc, order, shippingCost, shippingMethodName);
+      generateInvoiceTable(doc, order, shippingCost, shippingMethodName, currencyOptions);
       generateFooter(doc, companyEmail);
 
       doc.end();
@@ -306,7 +319,8 @@ function generateInvoiceTable(
   doc: typeof PDFDocument,
   order: any,
   shippingCost: number,
-  shippingMethodName: string
+  shippingMethodName: string,
+  currencyOptions: CurrencyOptions
 ) {
   const invoiceTableTop = 265;
 
@@ -337,8 +351,8 @@ function generateInvoiceTable(
         position,
         title.length > 48 ? title.substring(0, 48) + '...' : title,
         quantity.toString(),
-        formatPrice(price),
-        formatPrice(lineTotal)
+        formatPrice(price, currencyOptions),
+        formatPrice(lineTotal, currencyOptions)
       );
 
       generateHr(doc, position + 18);
@@ -350,7 +364,7 @@ function generateInvoiceTable(
   const subTotal = order.orderItems?.reduce((sum: number, it: any) => sum + (it.price * it.quantity), 0) || order.total;
   const shippingLabel = shippingCost === 0
     ? `Gratuito${shippingMethodName ? ` (${shippingMethodName})` : ''}`
-    : formatPrice(shippingCost);
+    : formatPrice(shippingCost, currencyOptions);
 
   // Approximate IVA portion for informational breakdown (23% legal standard)
   const ivaRate = 0.23;
@@ -361,7 +375,7 @@ function generateInvoiceTable(
 
   doc.font('Helvetica').fontSize(9).fillColor('#64748b');
   doc.text('Subtotal:', 340, totalsY, { width: 100, align: 'right' });
-  doc.font('Helvetica').fillColor('#1e293b').text(formatPrice(subTotal), 450, totalsY, { width: 100, align: 'right' });
+  doc.font('Helvetica').fillColor('#1e293b').text(formatPrice(subTotal, currencyOptions), 450, totalsY, { width: 100, align: 'right' });
 
   totalsY += 16;
   doc.font('Helvetica').fillColor('#64748b').text('Portes de Envio:', 340, totalsY, { width: 100, align: 'right' });
@@ -369,13 +383,13 @@ function generateInvoiceTable(
 
   totalsY += 16;
   doc.font('Helvetica').fillColor('#64748b').text('IVA (Incluído ~23%):', 340, totalsY, { width: 100, align: 'right' });
-  doc.font('Helvetica').fillColor('#1e293b').text(formatPrice(valorIva), 450, totalsY, { width: 100, align: 'right' });
+  doc.font('Helvetica').fillColor('#1e293b').text(formatPrice(valorIva, currencyOptions), 450, totalsY, { width: 100, align: 'right' });
 
   totalsY += 20;
   generateHr(doc, totalsY - 4);
   doc.font('Helvetica-Bold').fontSize(11).fillColor('#ea580c');
   doc.text('Total da Fatura:', 320, totalsY, { width: 120, align: 'right' });
-  doc.text(formatPrice(order.total), 450, totalsY, { width: 100, align: 'right' });
+  doc.text(formatPrice(order.total, currencyOptions), 450, totalsY, { width: 100, align: 'right' });
   doc.font('Helvetica');
 }
 

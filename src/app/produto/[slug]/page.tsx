@@ -83,6 +83,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const isLoggedIn = !!user;
 
   const storeName = process.env.NEXT_PUBLIC_STORE_NAME || 'WÄLTY SHOP';
+  const storeCurrency = (settingsMap.currency || 'CHF').toUpperCase();
+  const storeCountry = settingsMap.STORE_COUNTRY || 'CH';
 
   const reviews = (product as any).reviews || [];
   const avgRating = reviews.length > 0
@@ -99,7 +101,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     offers: {
       '@type': 'Offer',
       url: `${process.env.NEXT_PUBLIC_BASE_URL || 'https://waeltishop.com'}/produto/${product.slug}`,
-      priceCurrency: 'EUR',
+      priceCurrency: storeCurrency,
       price: product.price,
       itemCondition: 'https://schema.org/NewCondition',
       availability: product.stock && product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
@@ -109,7 +111,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       },
       hasMerchantReturnPolicy: {
         '@type': 'MerchantReturnPolicy',
-        applicableCountry: 'PT',
+        applicableCountry: storeCountry,
         returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
         merchantReturnDays: 14,
         returnMethod: 'https://schema.org/ReturnByMail',
@@ -120,11 +122,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         shippingRate: {
           '@type': 'MonetaryAmount',
           value: lowestShippingRate,
-          currency: 'EUR'
+          currency: storeCurrency
         },
         shippingDestination: {
           '@type': 'DefinedRegion',
-          addressCountry: 'PT'
+          addressCountry: storeCountry
         },
         deliveryTime: {
           '@type': 'ShippingDeliveryTime',

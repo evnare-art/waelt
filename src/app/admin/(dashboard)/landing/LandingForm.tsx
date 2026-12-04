@@ -9,9 +9,10 @@ import ProductGridEditor from '@/components/admin/settings/ProductGridEditor';
 import PromoBannersEditor from '@/components/admin/settings/PromoBannersEditor';
 import LatestBlogsEditor from '@/components/admin/settings/LatestBlogsEditor';
 import FullWidthBannerEditor from '@/components/admin/settings/FullWidthBannerEditor';
+import WelcomeCouponBannerEditor from '@/components/admin/settings/WelcomeCouponBannerEditor';
 import Cookies from 'js-cookie';
 
-export type SectionType = 'Hero' | 'BestDeals' | 'BestSeller' | 'LatestBlogs' | 'Newsletter' | 'PromoBanners' | 'ProductGrid' | 'FullWidthBanner' | 'FeaturedProductTabs' | 'ShippingSimulator' | 'HeatingGuideBlogs';
+export type SectionType = 'Hero' | 'WelcomeCouponBanner' | 'BestDeals' | 'BestSeller' | 'LatestBlogs' | 'Newsletter' | 'PromoBanners' | 'ProductGrid' | 'FullWidthBanner' | 'FeaturedProductTabs' | 'ShippingSimulator' | 'HeatingGuideBlogs';
 
 export interface SectionConfig {
   id: string;
@@ -23,6 +24,7 @@ export interface SectionConfig {
 
 const DEFAULT_SECTIONS: SectionConfig[] = [
   { id: 'sec_1', type: 'Hero', name: 'Main Header (Hero)', enabled: true, settings: {} },
+  { id: 'sec_welcome_coupon', type: 'WelcomeCouponBanner', name: 'Bannière Code Promo (-20 CHF)', enabled: true, settings: {} },
   { id: 'sec_featured', type: 'FeaturedProductTabs', name: 'Produtos em Destaque', enabled: true, settings: { title: "Produtos em Destaque" } },
   { id: 'sec_shipping', type: 'ShippingSimulator', name: 'Simulador de Envio de Paletes', enabled: true, settings: {} },
   { id: 'sec_blogs', type: 'HeatingGuideBlogs', name: 'Dicas & Artigos - Guia de Aquecimento', enabled: true, settings: { title: "Dicas & Artigos" } },
@@ -133,8 +135,24 @@ export default function LandingForm({ initialSettings, categories }: { initialSe
   };
 
   const removeSection = (index: number) => {
+    const removed = sections[index];
     const newSections = [...sections];
     newSections.splice(index, 1);
+
+    if (
+      removed?.type === 'WelcomeCouponBanner' &&
+      !newSections.some((s) => s.type === 'WelcomeCouponBanner')
+    ) {
+      for (let i = 0; i < newSections.length; i++) {
+        if (newSections[i].type === 'Hero') {
+          newSections[i] = {
+            ...newSections[i],
+            settings: { ...newSections[i].settings, hideDefaultWelcomeCoupon: true },
+          };
+        }
+      }
+    }
+
     setSections(newSections);
   };
 
@@ -178,7 +196,7 @@ export default function LandingForm({ initialSettings, categories }: { initialSe
     const newSec: SectionConfig = {
       id: 'sec_' + Date.now(),
       type,
-      name: `New section (${type})`,
+      name: type === 'WelcomeCouponBanner' ? 'Bannière Code Promo (-20 CHF)' : `New section (${type})`,
       enabled: true,
       settings: {}
     };
@@ -269,6 +287,16 @@ export default function LandingForm({ initialSettings, categories }: { initialSe
           previewMode={previewMode}
           updateSectionSettings={updateSectionSettings}
           handleUpload={handleUpload}
+          goBack={() => setEditingId(null)}
+        />
+      );
+    }
+
+    if (section.type === 'WelcomeCouponBanner') {
+      return (
+        <WelcomeCouponBannerEditor
+          section={section}
+          updateSectionSettings={updateSectionSettings}
           goBack={() => setEditingId(null)}
         />
       );
@@ -407,6 +435,10 @@ export default function LandingForm({ initialSettings, categories }: { initialSe
                   <button onClick={() => addSection('FullWidthBanner')} className="border rounded bg-gray-50 hover:bg-gray-100 p-1.5 text-center text-[10px] flex flex-col items-center gap-1 transition text-gray-600 hover:text-gray-900 hover:border-gray-300">
                     <svg className="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2zM3 9h18M3 15h18" /></svg>
                     Large Banner
+                  </button>
+                  <button onClick={() => addSection('WelcomeCouponBanner')} className="border rounded bg-gray-50 hover:bg-gray-100 p-1.5 text-center text-[10px] flex flex-col items-center gap-1 transition text-gray-600 hover:text-gray-900 hover:border-gray-300">
+                    <svg className="w-5 h-5 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" /></svg>
+                    Code Promo
                   </button>
                 </div>
               </div>

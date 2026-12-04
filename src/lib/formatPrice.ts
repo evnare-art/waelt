@@ -8,9 +8,9 @@ export type CurrencyOptions = {
 };
 
 export const defaultCurrencyOptions: CurrencyOptions = {
-  currencySymbol: '$',
-  currencyPosition: 'left',
-  thousandSeparator: ',',
+  currencySymbol: 'CHF',
+  currencyPosition: 'left-space',
+  thousandSeparator: "'",
   decimalSeparator: '.',
   taxIncludedInPrice: true,
   defaultVatRate: 20,

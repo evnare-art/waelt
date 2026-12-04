@@ -1,4 +1,5 @@
 import WaeltHeroSlider from '@/components/home/WaeltHeroSlider';
+import WelcomeCouponBanner from '@/components/home/WelcomeCouponBanner';
 import Newsletter from '@/components/home/Newsletter';
 import PromoBanners from '@/components/home/PromoBanners';
 import FullWidthBanner from '@/components/home/FullWidthBanner';
@@ -130,6 +131,7 @@ export default async function Home() {
     } else {
       layout = [
         { id: 'sec_1', type: 'Hero', name: 'Hero', enabled: true, settings: {} },
+        { id: 'sec_welcome_coupon', type: 'WelcomeCouponBanner', name: 'Bannière Code Promo (-20 CHF)', enabled: true, settings: {} },
         { id: 'sec_featured', type: 'FeaturedProductTabs', name: 'Produtos em Destaque', enabled: true, settings: {} },
         { id: 'sec_shipping', type: 'ShippingSimulator', name: 'Simulador de Envio', enabled: true, settings: {} },
         { id: 'sec_blogs', type: 'HeatingGuideBlogs', name: 'Guia de Aquecimento', enabled: true, settings: {} },
@@ -142,6 +144,7 @@ export default async function Home() {
 
   // Filter only enabled sections
   const activeSections = layout.filter(s => s.enabled);
+  const hasExplicitWelcomeCoupon = layout.some(s => s.type === 'WelcomeCouponBanner');
 
   const renderSection = (section: SectionConfig) => {
     switch (section.type) {
@@ -149,10 +152,15 @@ export default async function Home() {
         return (
           <div key={section.id}>
             <WaeltHeroSlider config={section.settings} />
+            {!hasExplicitWelcomeCoupon && section.settings?.hideDefaultWelcomeCoupon !== true && (
+              <WelcomeCouponBanner />
+            )}
             <TrustBar />
             <CategoryExplorer />
           </div>
         );
+      case 'WelcomeCouponBanner':
+        return <WelcomeCouponBanner key={section.id} config={section.settings} />;
       case 'FeaturedProductTabs':
       case 'BestDeals':
       case 'ProductGrid':

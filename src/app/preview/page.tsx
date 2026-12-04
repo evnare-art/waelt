@@ -1,4 +1,5 @@
 import WaeltHeroSlider from '@/components/home/WaeltHeroSlider';
+import WelcomeCouponBanner from '@/components/home/WelcomeCouponBanner';
 import FeaturedProductTabs from '@/components/home/FeaturedProductTabs';
 import ShippingSimulator from '@/components/home/ShippingSimulator';
 import HeatingGuideBlogs from '@/components/home/HeatingGuideBlogs';
@@ -42,6 +43,7 @@ export default async function PreviewPage() {
   }
 
   const activeSections = layout.filter(s => s.enabled);
+  const hasExplicitWelcomeCoupon = layout.some(s => s.type === 'WelcomeCouponBanner');
 
   // Fetch thermal products from Prisma
   let formattedProducts: any[] = [];
@@ -156,10 +158,16 @@ export default async function PreviewPage() {
         content = (
           <div>
             <WaeltHeroSlider config={section.settings} isPreview={true} sectionId={section.id} />
+            {!hasExplicitWelcomeCoupon && section.settings?.hideDefaultWelcomeCoupon !== true && (
+              <WelcomeCouponBanner />
+            )}
             <TrustBar />
             <CategoryExplorer />
           </div>
         );
+        break;
+      case 'WelcomeCouponBanner':
+        content = <WelcomeCouponBanner config={section.settings} />;
         break;
       case 'FeaturedProductTabs':
         content = <FeaturedProductTabs initialProducts={promoProducts} />;

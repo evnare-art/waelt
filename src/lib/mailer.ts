@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import prisma from '@/lib/prisma';
+import { formatPriceNumber, defaultCurrencyOptions, type CurrencyOptions } from '@/lib/formatPrice';
 
 // HTML escape utility to prevent XSS in email templates
 function escapeHtml(str: string): string {
@@ -30,7 +31,11 @@ async function getTransporter() {
           'CONTACT_ADDRESS',
           'FOOTER_ADDRESS_1',
           'CONTACT_EMAIL_DISPLAY',
-          'FOOTER_SUPPORT_EMAIL'
+          'FOOTER_SUPPORT_EMAIL',
+          'currencySymbol',
+          'currencyPosition',
+          'thousandSeparator',
+          'decimalSeparator'
         ]
       }
     }
@@ -56,6 +61,12 @@ async function getTransporter() {
   const storeEmail = settings.CONTACT_EMAIL_DISPLAY || settings.FOOTER_SUPPORT_EMAIL || 'info@waeltishop.com';
   const storeAddress = settings.CONTACT_ADDRESS || settings.FOOTER_ADDRESS_1 || 'Steinstrasse 52, 8106 Adlikon b. Regensdorf';
   const logo = settings.HEADER_LOGO_IMAGE || settings.STYLE2_LOGO || '';
+  const currencyOptions: CurrencyOptions = {
+    currencySymbol: settings.currencySymbol || defaultCurrencyOptions.currencySymbol,
+    currencyPosition: (settings.currencyPosition as CurrencyOptions['currencyPosition']) || defaultCurrencyOptions.currencyPosition,
+    thousandSeparator: settings.thousandSeparator !== undefined ? settings.thousandSeparator : defaultCurrencyOptions.thousandSeparator,
+    decimalSeparator: settings.decimalSeparator || defaultCurrencyOptions.decimalSeparator,
+  };
 
   return {
     transporter,
@@ -63,7 +74,8 @@ async function getTransporter() {
     logo,
     storeName,
     storeEmail,
-    storeAddress
+    storeAddress,
+    currencyOptions
   };
 }
 
@@ -101,8 +113,8 @@ export async function sendEmail({
 }
 
 // FORMATTER HELPERS — Strictly European Portuguese (pt-PT)
-const formatPrice = (price: number) => {
-  return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(price);
+const formatPrice = (price: number, currencyOptions: CurrencyOptions = defaultCurrencyOptions) => {
+  return formatPriceNumber(price, currencyOptions);
 };
 
 const formatDate = (date: Date) => {
@@ -131,11 +143,12 @@ const formatPaymentMethodPT = (method: string) => {
 // 1. Client Order Confirmation (Com fatura anexada)
 export async function sendClientOrderConfirmation(order: any, userEmail: string, userName: string) {
   try {
-    const { logo, storeName, storeEmail, storeAddress } = await getTransporter().catch(() => ({
+    const { logo, storeName, storeEmail, storeAddress, currencyOptions } = await getTransporter().catch(() => ({
       logo: '',
       storeName: 'WÄLTY SHOP',
       storeEmail: 'info@waeltishop.com',
-      storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf'
+      storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf',
+      currencyOptions: defaultCurrencyOptions
     }));
     
     const logoHtml = logo
@@ -152,7 +165,7 @@ export async function sendClientOrderConfirmation(order: any, userEmail: string,
     const subTotal = metadata?.subTotal || order.orderItems?.reduce((sum: number, item: any) => sum + (item.price * item.quantity), 0) || order.total;
     const shippingCostStr = metadata?.shippingCost === 0
       ? "Gratuito!"
-      : (metadata?.shippingCost ? formatPrice(metadata.shippingCost) : "0,00 €");
+      : (metadata?.shippingCost ? formatPrice(metadata.shippingCost, currencyOptions) : formatPrice(0, currencyOptions));
     const shippingMethod = metadata?.shippingMethodName ? `(${metadata.shippingMethodName})` : "";
     
     // Addresses
@@ -198,7 +211,7 @@ export async function sendClientOrderConfirmation(order: any, userEmail: string,
             </table>
           </td>
           <td style="padding: 14px 0; text-align: center; vertical-align: middle; color: #64748b; font-size: 13px;">×${item.quantity}</td>
-          <td style="padding: 14px 0; text-align: right; vertical-align: middle; color: #1e293b; font-weight: 600; font-size: 13px;">${formatPrice(item.price)}</td>
+          <td style="padding: 14px 0; text-align: right; vertical-align: middle; color: #1e293b; font-weight: 600; font-size: 13px;">${formatPrice(item.price, currencyOptions)}</td>
         </tr>
       `;
     }).join('') || '';
@@ -263,7 +276,7 @@ export async function sendClientOrderConfirmation(order: any, userEmail: string,
           <table style="width: 100%; font-size: 13px; color: #475569; line-height: 2;">
             <tr>
               <td>Subtotal:</td>
-              <td style="text-align: right; color: #0f172a;">${formatPrice(subTotal)}</td>
+              <td style="text-align: right; color: #0f172a;">${formatPrice(subTotal, currencyOptions)}</td>
             </tr>
             <tr>
               <td>Portes de Envio: ${shippingMethod}</td>
@@ -271,7 +284,7 @@ export async function sendClientOrderConfirmation(order: any, userEmail: string,
             </tr>
             <tr style="color: #ea580c; font-size: 16px; border-top: 1px solid #e2e8f0;">
               <td><strong>Total:</strong></td>
-              <td style="text-align: right;"><strong>${formatPrice(order.total)}</strong></td>
+              <td style="text-align: right;"><strong>${formatPrice(order.total, currencyOptions)}</strong></td>
             </tr>
             <tr>
               <td style="font-size: 12px; color: #64748b;">Método de Pagamento:</td>
@@ -346,9 +359,10 @@ export async function sendClientOrderConfirmation(order: any, userEmail: string,
 // 2. Admin New Order Notification
 export async function sendAdminOrderNotification(order: any, adminEmail: string, customerDetails: any) {
   try {
-    const { logo, storeName } = await getTransporter().catch(() => ({
+    const { logo, storeName, currencyOptions } = await getTransporter().catch(() => ({
       logo: '',
-      storeName: 'WÄLTY SHOP'
+      storeName: 'WÄLTY SHOP',
+      currencyOptions: defaultCurrencyOptions
     }));
     
     const logoHtml = logo
@@ -365,7 +379,7 @@ export async function sendAdminOrderNotification(order: any, adminEmail: string,
     const subTotal = metadata?.subTotal || order.orderItems?.reduce((sum: number, item: any) => sum + (item.price * item.quantity), 0) || order.total;
     const shippingCostStr = metadata?.shippingCost === 0
       ? "Gratuito!"
-      : (metadata?.shippingCost ? formatPrice(metadata.shippingCost) : "0,00 €");
+      : (metadata?.shippingCost ? formatPrice(metadata.shippingCost, currencyOptions) : formatPrice(0, currencyOptions));
     const shippingMethod = metadata?.shippingMethodName ? `(${metadata.shippingMethodName})` : "";
     
     // Addresses
@@ -411,7 +425,7 @@ export async function sendAdminOrderNotification(order: any, adminEmail: string,
             </table>
           </td>
           <td style="padding: 12px 0; text-align: center; vertical-align: middle; color: #64748b; font-size: 13px;">×${item.quantity}</td>
-          <td style="padding: 12px 0; text-align: right; vertical-align: middle; color: #1e293b; font-weight: 600; font-size: 13px;">${formatPrice(item.price)}</td>
+          <td style="padding: 12px 0; text-align: right; vertical-align: middle; color: #1e293b; font-weight: 600; font-size: 13px;">${formatPrice(item.price, currencyOptions)}</td>
         </tr>
       `;
     }).join('') || '';
@@ -447,7 +461,7 @@ export async function sendAdminOrderNotification(order: any, adminEmail: string,
           <table style="width: 100%; font-size: 13px; color: #475569; line-height: 2;">
             <tr>
               <td>Subtotal:</td>
-              <td style="text-align: right; color: #0f172a;">${formatPrice(subTotal)}</td>
+              <td style="text-align: right; color: #0f172a;">${formatPrice(subTotal, currencyOptions)}</td>
             </tr>
             <tr>
               <td>Portes de Envio: ${shippingMethod}</td>
@@ -455,7 +469,7 @@ export async function sendAdminOrderNotification(order: any, adminEmail: string,
             </tr>
             <tr style="color: #ea580c; font-size: 16px; border-top: 1px solid #e2e8f0;">
               <td><strong>Total da Venda:</strong></td>
-              <td style="text-align: right;"><strong>${formatPrice(order.total)}</strong></td>
+              <td style="text-align: right;"><strong>${formatPrice(order.total, currencyOptions)}</strong></td>
             </tr>
             <tr>
               <td style="font-size: 12px; color: #64748b;">Método de Pagamento:</td>
@@ -505,7 +519,7 @@ export async function sendAdminOrderNotification(order: any, adminEmail: string,
     return sendEmail({
       to: adminEmail,
       replyTo,
-      subject: `🚨 [Nova Encomenda] #${orderId} - ${formatPrice(order.total)} (${billingName})`,
+      subject: `🚨 [Nova Encomenda] #${orderId} - ${formatPrice(order.total, currencyOptions)} (${billingName})`,
       html
     });
   } catch (e) {
@@ -516,11 +530,12 @@ export async function sendAdminOrderNotification(order: any, adminEmail: string,
 // 3. Client Order Status Update (Expedida / Entregue / Cancelada / Em Processamento)
 export async function sendOrderStatusUpdate(order: any, userEmail: string, status: string) {
   try {
-    const { logo, storeName, storeEmail, storeAddress } = await getTransporter().catch(() => ({
+    const { logo, storeName, storeEmail, storeAddress, currencyOptions } = await getTransporter().catch(() => ({
       logo: '',
       storeName: 'WÄLTY SHOP',
       storeEmail: 'info@waeltishop.com',
-      storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf'
+      storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf',
+      currencyOptions: defaultCurrencyOptions
     }));
     
     const logoHtml = logo
@@ -565,7 +580,7 @@ export async function sendOrderStatusUpdate(order: any, userEmail: string, statu
     const subTotal = metadata?.subTotal || order.orderItems?.reduce((sum: number, item: any) => sum + (item.price * item.quantity), 0) || order.total;
     const shippingCostStr = metadata?.shippingCost === 0
       ? "Gratuito!"
-      : (metadata?.shippingCost ? formatPrice(metadata.shippingCost) : "0,00 €");
+      : (metadata?.shippingCost ? formatPrice(metadata.shippingCost, currencyOptions) : formatPrice(0, currencyOptions));
     const shippingMethod = metadata?.shippingMethodName ? `(${metadata.shippingMethodName})` : "";
     
     const b = metadata?.billing || {};
@@ -607,7 +622,7 @@ export async function sendOrderStatusUpdate(order: any, userEmail: string, statu
               </table>
             </td>
             <td style="padding: 12px 0; text-align: center; vertical-align: middle; color: #64748b; font-size: 13px;">×${item.quantity}</td>
-            <td style="padding: 12px 0; text-align: right; vertical-align: middle; color: #1e293b; font-weight: 600; font-size: 13px;">${formatPrice(item.price)}</td>
+            <td style="padding: 12px 0; text-align: right; vertical-align: middle; color: #1e293b; font-weight: 600; font-size: 13px;">${formatPrice(item.price, currencyOptions)}</td>
           </tr>
         `;
       }).join('');
@@ -643,7 +658,7 @@ export async function sendOrderStatusUpdate(order: any, userEmail: string, statu
           <table style="width: 100%; font-size: 13px; color: #475569; line-height: 2;">
             <tr>
               <td>Subtotal:</td>
-              <td style="text-align: right; color: #0f172a;">${formatPrice(subTotal)}</td>
+              <td style="text-align: right; color: #0f172a;">${formatPrice(subTotal, currencyOptions)}</td>
             </tr>
             <tr>
               <td>Portes de Envio: ${shippingMethod}</td>
@@ -651,7 +666,7 @@ export async function sendOrderStatusUpdate(order: any, userEmail: string, statu
             </tr>
             <tr style="color: #ea580c; font-size: 16px; border-top: 1px solid #e2e8f0;">
               <td><strong>Total:</strong></td>
-              <td style="text-align: right;"><strong>${formatPrice(order.total)}</strong></td>
+              <td style="text-align: right;"><strong>${formatPrice(order.total, currencyOptions)}</strong></td>
             </tr>
             <tr>
               <td style="font-size: 12px; color: #64748b;">Método de Pagamento:</td>
@@ -708,11 +723,12 @@ export async function sendOrderStatusUpdate(order: any, userEmail: string, statu
 // 4. Abandoned Cart Recovery Email (Carrinho Abandonado)
 export async function sendAbandonedCartRecoveryEmail(cart: any, userEmail: string, userName: string, checkoutUrl: string) {
   try {
-    const { logo, storeName, storeEmail, storeAddress } = await getTransporter().catch(() => ({
+    const { logo, storeName, storeEmail, storeAddress, currencyOptions } = await getTransporter().catch(() => ({
       logo: '',
       storeName: 'WÄLTY SHOP',
       storeEmail: 'info@waeltishop.com',
-      storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf'
+      storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf',
+      currencyOptions: defaultCurrencyOptions
     }));
     
     const logoHtml = logo
@@ -768,7 +784,7 @@ export async function sendAbandonedCartRecoveryEmail(cart: any, userEmail: strin
               </table>
             </td>
             <td style="padding: 14px 0; text-align: center; vertical-align: middle; color: #64748b; font-size: 13px;">×${qty}</td>
-            <td style="padding: 14px 0; text-align: right; vertical-align: middle; color: #1e293b; font-weight: 600; font-size: 13px;">${formatPrice(price)}</td>
+            <td style="padding: 14px 0; text-align: right; vertical-align: middle; color: #1e293b; font-weight: 600; font-size: 13px;">${formatPrice(price, currencyOptions)}</td>
           </tr>
         `;
       }).join('');
@@ -1064,11 +1080,12 @@ export async function sendAdminNewChatMessageEmail(
 // 8. Newsletter Welcome Email for Client (Boas-vindas Newsletter com Voucher de 25 €)
 export async function sendNewsletterWelcomeEmail(userEmail: string) {
   try {
-    const { logo, storeName, storeEmail, storeAddress } = await getTransporter().catch(() => ({
+    const { logo, storeName, storeEmail, storeAddress, currencyOptions } = await getTransporter().catch(() => ({
       logo: '',
       storeName: 'WÄLTY SHOP',
       storeEmail: 'info@waeltishop.com',
-      storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf'
+      storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf',
+      currencyOptions: defaultCurrencyOptions
     }));
     
     const logoHtml = logo

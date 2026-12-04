@@ -4,6 +4,7 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useCartStore } from '@/store/cartStore';
+import { useCurrency } from '@/components/CurrencyProvider';
 
 export type EquipmentCategory = 'pallets' | 'fireplaces' | 'climate';
 
@@ -379,6 +380,7 @@ function detectDistrictFromPostalCode(code: string): string | null {
 export default function ShippingSimulator({ productsData }: ShippingSimulatorProps) {
   const router = useRouter();
   const cartStore = useCartStore();
+  const { formatPrice } = useCurrency();
 
   const [activeCategory, setActiveCategory] = useState<EquipmentCategory>('pallets');
   const [destinationScope, setDestinationScope] = useState<'nacional' | 'internacional'>('nacional');
@@ -950,7 +952,7 @@ export default function ShippingSimulator({ productsData }: ShippingSimulatorPro
                     </div>
                     <h4 className="font-bold text-white text-xs sm:text-sm truncate">{activeProduct.title}</h4>
                     <span className="text-emerald-400 font-extrabold text-sm block mt-0.5">
-                      {activeProduct.price.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
+                      {formatPrice(activeProduct.price)}
                     </span>
                   </div>
                 </div>
@@ -975,7 +977,7 @@ export default function ShippingSimulator({ productsData }: ShippingSimulatorPro
                         searchQuery !== ''
                           ? searchQuery
                           : activeProduct
-                            ? `${formatProductShortTitle(activeProduct.title, activeProduct.brand, activeProduct.sku)} — ${activeProduct.price.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}`
+                            ? `${formatProductShortTitle(activeProduct.title, activeProduct.brand, activeProduct.sku)} — ${formatPrice(activeProduct.price)}`
                             : ''
                       }
                       onChange={(e) => {
@@ -1085,7 +1087,7 @@ export default function ShippingSimulator({ productsData }: ShippingSimulatorPro
                               </div>
 
                               <span className="text-xs sm:text-sm font-extrabold text-emerald-400 shrink-0">
-                                {p.price.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
+                                {formatPrice(p.price)}
                               </span>
                             </button>
                           );
@@ -1127,7 +1129,7 @@ export default function ShippingSimulator({ productsData }: ShippingSimulatorPro
                         </div>
                         <h4 className="font-bold text-white text-xs sm:text-sm line-clamp-1">{activeProduct.title}</h4>
                         <span className="text-emerald-400 font-extrabold text-sm block mt-0.5">
-                          {activeProduct.price.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
+                          {formatPrice(activeProduct.price)}
                         </span>
                       </div>
                     </div>
@@ -1404,7 +1406,7 @@ export default function ShippingSimulator({ productsData }: ShippingSimulatorPro
                     ) : (
                       <div className="flex items-baseline gap-2 mt-1">
                         <span className="text-2xl sm:text-3xl font-black text-white">
-                          {calculation.rate.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
+                          {formatPrice(calculation.rate)}
                         </span>
                         <span className="text-[10px] px-2 py-0.5 rounded bg-stone-800 text-stone-300 font-bold border border-stone-700">
                           {calculation.badge}

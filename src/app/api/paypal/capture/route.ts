@@ -99,7 +99,7 @@ export async function GET(request: Request) {
 
     const expectedAmount = order.total.toFixed(2);
     const currencySetting = await prisma.setting.findUnique({ where: { key: 'currency' } });
-    const expectedCurrency = (currencySetting?.value || 'EUR').toUpperCase();
+    const expectedCurrency = (currencySetting?.value || 'CHF').toUpperCase();
 
     // ===== SECURITY: verify the PayPal order BEFORE capturing =====
     // The PayPal order must belong to THIS shop order and have the exact amount.

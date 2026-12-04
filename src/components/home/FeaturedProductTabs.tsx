@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useCartStore } from '@/store/cartStore';
 import { useWishlistStore } from '@/store/wishlistStore';
 import QuickViewModal from '@/components/product/QuickViewModal';
+import { useCurrency } from '@/components/CurrencyProvider';
 
 export interface ProductItem {
   id: string;
@@ -312,6 +313,7 @@ function classifyProductForTab(p: ProductItem): 'pellets' | 'salamandras' | 'rec
 }
 
 export default function FeaturedProductTabs({ initialProducts }: FeaturedProductTabsProps) {
+  const { formatPrice } = useCurrency();
   const [activeTab, setActiveTab] = useState('all');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const sliderRef = useRef<HTMLDivElement>(null);
@@ -670,11 +672,11 @@ export default function FeaturedProductTabs({ initialProducts }: FeaturedProduct
                   <div>
                     {prod.compareAtPrice && prod.compareAtPrice > prod.price && (
                       <span className="text-stone-400 line-through text-xs block font-medium">
-                        {prod.compareAtPrice.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
+                        {formatPrice(prod.compareAtPrice)}
                       </span>
                     )}
                     <span className="text-stone-900 font-extrabold text-lg">
-                      {prod.price.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
+                      {formatPrice(prod.price)}
                     </span>
                   </div>
 
