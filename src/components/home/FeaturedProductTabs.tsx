@@ -170,7 +170,7 @@ function ProductCardImage({
           {getCategoryEmoji(categorySlug, title)}
         </span>
         <span className="text-[11px] font-bold tracking-wider text-stone-500 uppercase line-clamp-1">
-          {categoryName || 'Silva Dias'}
+          {categoryName || 'WÄLTY SHOP'}
         </span>
       </div>
     );

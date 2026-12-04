@@ -925,13 +925,13 @@ export async function testSmtpConnection(targetEmail: string) {
     const { sendEmail } = await import('@/lib/mailer');
     const result = await sendEmail({
       to: targetEmail,
-      subject: 'Teste de Configuração SMTP - Lenha & Carvão Silva Dias',
+      subject: 'Teste de Configuração SMTP - WÄLTY SHOP',
       html: `
         <div style="font-family: Arial, sans-serif; padding: 25px; color: #1e293b; max-width: 600px; margin: 0 auto;">
           <h2 style="color: #ea580c; margin-top: 0;">Teste de transmissão SMTP com sucesso!</h2>
-          <p>Esta mensagem confirma que o seu servidor SMTP e o envio de e-mails transacionais para a <strong>Lenha & Carvão Silva Dias</strong> estão a funcionar perfeitamente.</p>
+          <p>Esta mensagem confirma que o seu servidor SMTP e o envio de e-mails transacionais para a <strong>WÄLTY SHOP</strong> estão a funcionar perfeitamente.</p>
           <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
-          <small style="color: #64748b;">Enviado a partir da administração Lenha & Carvão Silva Dias a ${new Date().toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' })}</small>
+          <small style="color: #64748b;">Enviado a partir da administração WÄLTY SHOP a ${new Date().toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' })}</small>
         </div>
       `
     });
@@ -954,7 +954,7 @@ export async function sendRecoveryEmail(id: string) {
     if (!cart.email) return { error: "E-mail não indicado para este carrinho." };
 
     const { sendAbandonedCartRecoveryEmail } = await import('@/lib/mailer');
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://lenhaecarvaosilvadias.com';
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://waeltishop.com';
     const checkoutUrl = `${baseUrl}/checkout`;
 
     const name = cart.firstName ? `${cart.firstName} ${cart.lastName || ''}`.trim() : '';

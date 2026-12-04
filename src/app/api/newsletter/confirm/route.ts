@@ -39,8 +39,8 @@ export async function GET(request: Request) {
     }
 
     const settings = await getSettings();
-    const receiverEmail = settings.CONTACT_RECEIVER_EMAIL || 'cabeliminizenda@gmail.com';
-    const storeName = process.env.NEXT_PUBLIC_STORE_NAME || 'Lenha & Carvão Silva Dias';
+    const receiverEmail = settings.CONTACT_RECEIVER_EMAIL || 'info@waeltishop.com';
+    const storeName = process.env.NEXT_PUBLIC_STORE_NAME || 'WÄLTY SHOP';
 
     // 1. Send notification to admin
     await sendEmail({
@@ -75,7 +75,7 @@ export async function GET(request: Request) {
     await sendNewsletterWelcomeEmail(email).catch(console.error);
 
     // 3. Redirect back to site with a success message
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://lenhaecarvaosilvadias.com';
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://waeltishop.com';
     return NextResponse.redirect(`${baseUrl}/?newsletter=success`);
   } catch (err) {
     console.error('Confirm newsletter error:', err);

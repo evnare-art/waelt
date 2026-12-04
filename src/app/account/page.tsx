@@ -29,7 +29,7 @@ export default async function AccountDashboard() {
             Olá, <span className="text-red-600">{username}</span>!
           </h2>
           <p className="text-xs sm:text-sm text-stone-500 mt-0.5">
-            Bem-vindo(a) ao painel da sua conta pessoal Silva Dias.
+            Bem-vindo(a) ao painel da sua conta pessoal WÄLTY SHOP.
           </p>
         </div>
         <div className="text-xs">

@@ -30,8 +30,8 @@ export default function RobotsForm({ initialSettings }: { initialSettings: Recor
   const [error, setError] = useState('');
 
   const siteUrl = typeof window !== 'undefined'
-    ? (process.env.NEXT_PUBLIC_SITE_URL || 'https://mystore.com')
-    : 'https://mystore.com';
+    ? (process.env.NEXT_PUBLIC_SITE_URL || 'https://waeltishop.com')
+    : 'https://waeltishop.com';
 
   // Generate the robots.txt preview
   const robotsPreview = useMemo(() => {

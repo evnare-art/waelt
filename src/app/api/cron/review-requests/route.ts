@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   try {
-    // SECURITY: always require the secret (Vercel Cron sends it automatically).
+    // SECURITY: always require the secret (sent by the Netlify Scheduled Function).
     // If CRON_SECRET is not configured, the endpoint is disabled.
     const authHeader = request.headers.get('authorization');
     if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
@@ -42,7 +42,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ success: true, message: 'No eligible orders found' });
     }
 
-    const storeUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://lenhaecarvaosilvadias.com';
+    const storeUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://waeltishop.com';
     let processedCount = 0;
 
     for (const order of eligibleOrders) {

@@ -40,15 +40,15 @@ type FooterProps = {
 
 export default function Footer({ 
   supportPhone = '+351 253 000 000', 
-  supportEmail = 'info@lenhaecarvaosilvadias.com',
+  supportEmail = 'info@waeltishop.com',
   footerBgColor = '#1C1917',
   footerTextColor = '#ffffff',
   footerHeadingColor = '#ffffff',
-  footerAddress1 = 'Alto Almosquia, 2750-000 Cascais – Portugal',
+  footerAddress1 = 'Steinstrasse 52, 8106 Adlikon b. Regensdorf',
   footerNewsletterTitle = 'A Nossa Newsletter',
   footerNewsletterText = 'Subscreva para receber ofertas sazonais exclusivas e conselhos úteis sobre pellets e biomassa.',
   footerNewsletterPlaceholder = 'O seu endereço de e-mail...',
-  footerCopyright = '© 2026 SILVA DIAS – Comércio de Lenha e Carvão, Lda. Todos os direitos reservados.',
+  footerCopyright = '© 2026 WÄLTY SHOP. Todos os direitos reservados.',
   footerColumns = [],
   categories = [],
   footerLogoImage = '',
@@ -85,15 +85,15 @@ export default function Footer({
                   <div className="relative h-9 w-auto shrink-0 flex items-center justify-center">
                     <Image
                       src="/logo-flame.png"
-                      alt="Lenha & Carvão Silva Dias"
+                      alt="WÄLTY SHOP"
                       width={51}
                       height={82}
                       className="h-8 w-auto object-contain"
                     />
                   </div>
                   <div>
-                    <span className="font-extrabold text-base tracking-tight text-white block leading-tight">LENHA &amp; CARVÃO</span>
-                    <span className="text-[10px] font-bold tracking-wider text-red-500 uppercase block">SILVA DIAS</span>
+                    <span className="font-extrabold text-base tracking-tight text-white block leading-tight">WÄLTY</span>
+                    <span className="text-[10px] font-bold tracking-wider text-red-500 uppercase block">SHOP</span>
                   </div>
                 </div>
               )}

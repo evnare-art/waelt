@@ -52,7 +52,7 @@ export default function TrustBar() {
           </div>
           <div>
             <h4 className="font-bold text-xs sm:text-sm text-stone-900 leading-tight">Apoio ao Cliente</h4>
-            <p className="text-[11px] sm:text-xs text-stone-500 mt-0.5 line-clamp-1">Especialistas térmicos Silva Dias</p>
+            <p className="text-[11px] sm:text-xs text-stone-500 mt-0.5 line-clamp-1">Especialistas térmicos WÄLTY SHOP</p>
           </div>
         </div>
       </div>

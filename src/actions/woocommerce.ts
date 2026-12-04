@@ -51,7 +51,7 @@ async function uploadImageFromUrlToCloudinary(imageUrl: string): Promise<string 
 function extractRankMathSEO(
   metaData: any[],
   item: { name?: string; title?: string; description?: string; short_description?: string; price?: string | number },
-  storeName: string = 'Lenha & Carvão Silva Dias'
+  storeName: string = 'WÄLTY SHOP'
 ) {
   if (!Array.isArray(metaData)) {
     return { metaTitle: null, metaDescription: null, metaKeywords: null, gtin: null };
@@ -1059,7 +1059,7 @@ export async function importWooCommerceOrders(
       }
 
       for (const wcOrder of orders) {
-        const customerEmail = wcOrder.billing?.email || `customer-${wcOrder.customer_id || wcOrder.id}@lenhaecarvaosilvadias.com`;
+        const customerEmail = wcOrder.billing?.email || `customer-${wcOrder.customer_id || wcOrder.id}@waeltishop.com`;
 
         let user = await prisma.user.findUnique({
           where: { email: customerEmail }

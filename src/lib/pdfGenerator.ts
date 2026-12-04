@@ -32,10 +32,10 @@ const formatPaymentMethod = (method: string) => {
 
 export async function generateInvoicePDF(order: any): Promise<Buffer> {
   let logoBuffer: Buffer | null = null;
-  let storeName = 'Lenha & Carvão Silva Dias';
-  let companyName = 'SILVA DIAS – Comércio de Lenha e Carvão, Lda.';
-  let companyAddress = 'Alto Almosquia, 2750-000 Cascais – Portugal';
-  let companyEmail = 'info@lenhaecarvaosilvadias.com';
+  let storeName = 'WÄLTY SHOP';
+  let companyName = 'WÄLTY SHOP';
+  let companyAddress = 'Steinstrasse 52, 8106 Adlikon b. Regensdorf';
+  let companyEmail = 'info@waeltishop.com';
   
   try {
     const settingsDb = await prisma.setting.findMany({
@@ -207,7 +207,7 @@ function generateHeader(
     .fontSize(8.5)
     .fillColor('#64748b')
     .text(companyAddress, 200, headerTop + 38, { align: 'right' })
-    .text(`E-mail: ${companyEmail} | www.lenhaecarvaosilvadias.com`, 200, headerTop + 50, { align: 'right' })
+    .text(`E-mail: ${companyEmail} | waeltishop.com`, 200, headerTop + 50, { align: 'right' })
     .moveDown();
 }
 

@@ -54,7 +54,7 @@ type HeaderProps = {
 };
 
 export default function Header({ 
-  announcement = 'Welcome to My Store', 
+  announcement = 'Welcome to WÄLTY SHOP', 
   logoImage = '',
   headerLogoHeight = '80',
   mobileLogoHeight = '64',
@@ -279,7 +279,7 @@ export default function Header({
             {logoImage && logoImage !== '/logo.png' && logoImage !== '/logo.jpg' ? (
               <Image 
                 src={logoImage} 
-                alt="Lenha & Carvão Silva Dias" 
+                alt="WÄLTY SHOP" 
                 width={260} 
                 height={75} 
                 className="object-contain custom-logo-height w-auto max-w-[220px] md:max-w-[280px]" 
@@ -290,7 +290,7 @@ export default function Header({
                 <div className="relative h-11 w-auto shrink-0 flex items-center justify-center group-hover:scale-105 transition-transform">
                   <Image
                     src="/logo-flame.png"
-                    alt="Lenha & Carvão Silva Dias"
+                    alt="WÄLTY SHOP"
                     width={51}
                     height={82}
                     className="h-10 w-auto object-contain"
@@ -298,8 +298,8 @@ export default function Header({
                   />
                 </div>
                 <div>
-                  <span className="font-extrabold text-lg sm:text-xl tracking-tight text-stone-900 block leading-tight">LENHA &amp; CARVÃO</span>
-                  <span className="text-[11px] font-bold tracking-wider text-red-600 uppercase block">SILVA DIAS</span>
+                  <span className="font-extrabold text-lg sm:text-xl tracking-tight text-stone-900 block leading-tight">WÄLTY</span>
+                  <span className="text-[11px] font-bold tracking-wider text-red-600 uppercase block">SHOP</span>
                 </div>
               </div>
             )}

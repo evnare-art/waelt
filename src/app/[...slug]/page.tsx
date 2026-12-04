@@ -32,7 +32,7 @@ export async function generateMetadata({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "Lenha & Carvão Silva Dias";
+  const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "WÄLTY SHOP";
 
   if (!slug || slug.length === 0) {
     return { title: `Página não encontrada - ${storeName}` };
@@ -70,14 +70,14 @@ export async function generateMetadata({
     const canonicalPath = await getCategoryCanonicalPath(category);
     return {
       title: category.metaTitle ? category.metaTitle : `${category.name} | ${storeName}`,
-      description: category.metaDescription || `Compre produtos de ${category.name} com os melhores preços e entrega rápida na Lenha & Carvão Silva Dias.`,
+      description: category.metaDescription || `Compre produtos de ${category.name} com os melhores preços e entrega rápida na WÄLTY SHOP.`,
       keywords: category.metaKeywords || undefined,
       alternates: {
         canonical: canonicalPath,
       },
       openGraph: {
         title: category.metaTitle || `${category.name} | ${storeName}`,
-        description: category.metaDescription || `Compre produtos de ${category.name} na Lenha & Carvão Silva Dias.`,
+        description: category.metaDescription || `Compre produtos de ${category.name} na WÄLTY SHOP.`,
         url: `${SITE_URL}${canonicalPath}`,
         siteName: storeName,
         type: 'website',
@@ -142,13 +142,13 @@ export default async function CatchAllPage({
               <div className="relative z-10 max-w-4xl">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-600/20 border border-red-500/30 text-red-400 font-bold text-xs uppercase tracking-wider mb-4">
                   <span>{isLegalSlug ? '⚖️' : '📄'}</span>
-                  <span>{isLegalSlug ? 'Termos Oficiais & Transparência Silva Dias' : 'Informações Oficiais'}</span>
+                  <span>{isLegalSlug ? 'Termos Oficiais & Transparência WÄLTY SHOP' : 'Informações Oficiais'}</span>
                 </div>
                 <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight mb-3">
                   {page.title}
                 </h1>
                 <p className="text-stone-300 text-xs sm:text-sm leading-relaxed">
-                  Lenha & Carvão Silva Dias • Braga, Portugal • Encomendas seguras com rastreamento e entrega direta.
+                  WÄLTY SHOP • Steinstrasse 52, 8106 Adlikon b. Regensdorf • Encomendas seguras com rastreamento e entrega direta.
                 </p>
               </div>
             </div>
@@ -207,13 +207,13 @@ export default async function CatchAllPage({
                   Dúvidas sobre Devoluções, Garantias ou Faturas?
                 </h3>
                 <p className="text-stone-300 text-xs sm:text-sm max-w-2xl leading-relaxed">
-                  A nossa equipa em Braga está disponível para prestar esclarecimentos imediatos sobre qualquer procedimento ou encomenda.
+                  A nossa equipa WÄLTY SHOP está disponível para prestar esclarecimentos imediatos sobre qualquer procedimento ou encomenda.
                 </p>
               </div>
 
               <div className="flex flex-col sm:flex-row items-center gap-3.5 w-full sm:w-auto shrink-0">
                 <a
-                  href="mailto:cabeliminizenda@gmail.com"
+                  href="mailto:info@waeltishop.com"
                   className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm whitespace-nowrap shadow-lg shadow-red-600/30 transition-all flex items-center justify-center gap-2.5 shrink-0"
                 >
                   <svg className="w-4 h-4 shrink-0 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -236,7 +236,7 @@ export default async function CatchAllPage({
             {/* Livro de Reclamações Online Banner */}
             <div className="mt-8 pt-6 border-t border-stone-200/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500 text-center sm:text-left">
               <div>
-                <span>© {new Date().getFullYear()} Lenha & Carvão Silva Dias. Todos os direitos reservados.</span>
+                <span>© {new Date().getFullYear()} WÄLTY SHOP. Todos os direitos reservados.</span>
               </div>
               <div className="flex items-center gap-4">
                 <a

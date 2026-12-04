@@ -161,7 +161,7 @@ export default async function PreviewPage() {
       return {
         id: p.id,
         title: p.title,
-        subtitle: p.categoryName ? `${p.categoryName} • Alta Eficiência EcoDesign` : 'Qualidade Garantida Silva Dias',
+        subtitle: p.categoryName ? `${p.categoryName} • Alta Eficiência EcoDesign` : 'Qualidade Garantida WÄLTY SHOP',
         price: p.price,
         compareAtPrice: p.compareAtPrice,
         image: p.images[0],

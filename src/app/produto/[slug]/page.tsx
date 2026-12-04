@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   
   const product = await getCachedProductBySlug(slug);
   
-  const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "Lenha & Carvão Silva Dias";
+  const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "WÄLTY SHOP";
 
   if (!product) {
     return {
@@ -82,7 +82,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const { data: { user } } = await supabase.auth.getUser();
   const isLoggedIn = !!user;
 
-  const storeName = process.env.NEXT_PUBLIC_STORE_NAME || 'Lenha & Carvão Silva Dias';
+  const storeName = process.env.NEXT_PUBLIC_STORE_NAME || 'WÄLTY SHOP';
 
   const reviews = (product as any).reviews || [];
   const avgRating = reviews.length > 0
@@ -98,7 +98,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     sku: product.id.split('-')[0].toUpperCase(),
     offers: {
       '@type': 'Offer',
-      url: `${process.env.NEXT_PUBLIC_BASE_URL || 'https://lenhaecarvaosilvadias.com'}/produto/${product.slug}`,
+      url: `${process.env.NEXT_PUBLIC_BASE_URL || 'https://waeltishop.com'}/produto/${product.slug}`,
       priceCurrency: 'EUR',
       price: product.price,
       itemCondition: 'https://schema.org/NewCondition',

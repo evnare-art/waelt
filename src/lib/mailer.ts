@@ -52,14 +52,14 @@ async function getTransporter() {
     },
   });
 
-  const storeName = settings.STORE_NAME || settings.NEXT_PUBLIC_STORE_NAME || process.env.NEXT_PUBLIC_STORE_NAME || "Lenha & Carvão Silva Dias";
-  const storeEmail = settings.CONTACT_EMAIL_DISPLAY || settings.FOOTER_SUPPORT_EMAIL || 'info@lenhaecarvaosilvadias.com';
-  const storeAddress = settings.CONTACT_ADDRESS || settings.FOOTER_ADDRESS_1 || 'Alto Almosquia, 2750-000 Cascais – Portugal';
+  const storeName = settings.STORE_NAME || settings.NEXT_PUBLIC_STORE_NAME || process.env.NEXT_PUBLIC_STORE_NAME || "WÄLTY SHOP";
+  const storeEmail = settings.CONTACT_EMAIL_DISPLAY || settings.FOOTER_SUPPORT_EMAIL || 'info@waeltishop.com';
+  const storeAddress = settings.CONTACT_ADDRESS || settings.FOOTER_ADDRESS_1 || 'Steinstrasse 52, 8106 Adlikon b. Regensdorf';
   const logo = settings.HEADER_LOGO_IMAGE || settings.STYLE2_LOGO || '';
 
   return {
     transporter,
-    from: settings.SMTP_FROM || `"${storeName}" <${settings.SMTP_USER || 'info@lenhaecarvaosilvadias.com'}>`,
+    from: settings.SMTP_FROM || `"${storeName}" <${settings.SMTP_USER || 'info@waeltishop.com'}>`,
     logo,
     storeName,
     storeEmail,
@@ -133,9 +133,9 @@ export async function sendClientOrderConfirmation(order: any, userEmail: string,
   try {
     const { logo, storeName, storeEmail, storeAddress } = await getTransporter().catch(() => ({
       logo: '',
-      storeName: 'Lenha & Carvão Silva Dias',
-      storeEmail: 'info@lenhaecarvaosilvadias.com',
-      storeAddress: 'Alto Almosquia, 2750-000 Cascais – Portugal'
+      storeName: 'WÄLTY SHOP',
+      storeEmail: 'info@waeltishop.com',
+      storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf'
     }));
     
     const logoHtml = logo
@@ -314,7 +314,7 @@ export async function sendClientOrderConfirmation(order: any, userEmail: string,
         <div style="border-top: 1px solid #e2e8f0; padding-top: 20px; text-align: center; font-size: 11px; color: #94a3b8; line-height: 1.5;">
           <strong style="color: #64748b;">${escapeHtml(storeName)}</strong><br/>
           ${escapeHtml(storeAddress)}<br/>
-          E-mail: ${storeEmail} | <a href="https://lenhaecarvaosilvadias.com" style="color: #94a3b8; text-decoration: none;">lenhaecarvaosilvadias.com</a>
+          E-mail: ${storeEmail} | <a href="https://waeltishop.com" style="color: #94a3b8; text-decoration: none;">waeltishop.com</a>
         </div>
       </div>
     `;
@@ -348,7 +348,7 @@ export async function sendAdminOrderNotification(order: any, adminEmail: string,
   try {
     const { logo, storeName } = await getTransporter().catch(() => ({
       logo: '',
-      storeName: 'Lenha & Carvão Silva Dias'
+      storeName: 'WÄLTY SHOP'
     }));
     
     const logoHtml = logo
@@ -489,7 +489,7 @@ export async function sendAdminOrderNotification(order: any, adminEmail: string,
         </div>
         
         <div style="text-align: center; margin-top: 35px; margin-bottom: 25px;">
-          <a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://lenhaecarvaosilvadias.com'}/admin/orders/${order.id}" style="background-color: #ea580c; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 13px; display: inline-block;">
+          <a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://waeltishop.com'}/admin/orders/${order.id}" style="background-color: #ea580c; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 13px; display: inline-block;">
             Ver e Gerir Encomenda no Painel Admin
           </a>
         </div>
@@ -518,9 +518,9 @@ export async function sendOrderStatusUpdate(order: any, userEmail: string, statu
   try {
     const { logo, storeName, storeEmail, storeAddress } = await getTransporter().catch(() => ({
       logo: '',
-      storeName: 'Lenha & Carvão Silva Dias',
-      storeEmail: 'info@lenhaecarvaosilvadias.com',
-      storeAddress: 'Alto Almosquia, 2750-000 Cascais – Portugal'
+      storeName: 'WÄLTY SHOP',
+      storeEmail: 'info@waeltishop.com',
+      storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf'
     }));
     
     const logoHtml = logo
@@ -710,9 +710,9 @@ export async function sendAbandonedCartRecoveryEmail(cart: any, userEmail: strin
   try {
     const { logo, storeName, storeEmail, storeAddress } = await getTransporter().catch(() => ({
       logo: '',
-      storeName: 'Lenha & Carvão Silva Dias',
-      storeEmail: 'info@lenhaecarvaosilvadias.com',
-      storeAddress: 'Alto Almosquia, 2750-000 Cascais – Portugal'
+      storeName: 'WÄLTY SHOP',
+      storeEmail: 'info@waeltishop.com',
+      storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf'
     }));
     
     const logoHtml = logo
@@ -838,8 +838,8 @@ export async function sendReviewRequestEmail(order: any, userEmail: string, user
   try {
     const { logo, storeName, storeAddress } = await getTransporter().catch(() => ({
       logo: '',
-      storeName: 'Lenha & Carvão Silva Dias',
-      storeAddress: 'Alto Almosquia, 2750-000 Cascais – Portugal'
+      storeName: 'WÄLTY SHOP',
+      storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf'
     }));
     
     const logoHtml = logo
@@ -945,8 +945,8 @@ export async function sendLowStockAlertEmail(
   try {
     const { logo, storeName, storeAddress } = await getTransporter().catch(() => ({
       logo: '',
-      storeName: 'Lenha & Carvão Silva Dias',
-      storeAddress: 'Alto Almosquia, 2750-000 Cascais – Portugal'
+      storeName: 'WÄLTY SHOP',
+      storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf'
     }));
     
     const logoHtml = logo
@@ -1003,8 +1003,8 @@ export async function sendAdminNewChatMessageEmail(
   try {
     const { logo, storeName, storeAddress } = await getTransporter().catch(() => ({
       logo: '',
-      storeName: 'Lenha & Carvão Silva Dias',
-      storeAddress: 'Alto Almosquia, 2750-000 Cascais – Portugal'
+      storeName: 'WÄLTY SHOP',
+      storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf'
     }));
     
     const logoHtml = logo
@@ -1066,9 +1066,9 @@ export async function sendNewsletterWelcomeEmail(userEmail: string) {
   try {
     const { logo, storeName, storeEmail, storeAddress } = await getTransporter().catch(() => ({
       logo: '',
-      storeName: 'Lenha & Carvão Silva Dias',
-      storeEmail: 'info@lenhaecarvaosilvadias.com',
-      storeAddress: 'Alto Almosquia, 2750-000 Cascais – Portugal'
+      storeName: 'WÄLTY SHOP',
+      storeEmail: 'info@waeltishop.com',
+      storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf'
     }));
     
     const logoHtml = logo
@@ -1103,7 +1103,7 @@ export async function sendNewsletterWelcomeEmail(userEmail: string) {
         </p>
         
         <h3 style="font-size: 15px; font-weight: bold; margin-bottom: 12px; color: #0f172a; border-bottom: 2px solid #ea580c; padding-bottom: 6px;">
-          Vantagens Exclusivas da Newsletter Silva Dias:
+          Vantagens Exclusivas da Newsletter WÄLTY SHOP:
         </h3>
         <ul style="font-size: 13px; color: #475569; padding-left: 20px; margin-bottom: 25px; line-height: 1.8;">
           <li>✨ Campanhas promocionais sazonais e descontos exclusivos</li>
@@ -1112,13 +1112,13 @@ export async function sendNewsletterWelcomeEmail(userEmail: string) {
         </ul>
         
         <div style="text-align: center; margin: 35px 0;">
-          <a href="https://lenhaecarvaosilvadias.com/shop" style="background-color: #ea580c; color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 14px; display: inline-block;">
+          <a href="https://waeltishop.com/shop" style="background-color: #ea580c; color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 14px; display: inline-block;">
             Explorar Produtos na Loja
           </a>
         </div>
         
         <div style="text-align: center; margin-top: 35px; margin-bottom: 25px; font-size: 13px; color: #475569;">
-          <p style="font-weight: bold; color: #ea580c; margin-bottom: 4px;">🔥 A Equipa de Lenha & Carvão Silva Dias</p>
+          <p style="font-weight: bold; color: #ea580c; margin-bottom: 4px;">🔥 A Equipa de WÄLTY SHOP</p>
           <p style="margin-top: 0; font-size: 12px; color: #64748b;">Contacto: ${storeEmail}</p>
         </div>
         
@@ -1131,7 +1131,7 @@ export async function sendNewsletterWelcomeEmail(userEmail: string) {
 
     return sendEmail({
       to: userEmail,
-      subject: `Bem-vindo(a) à Silva Dias! O seu voucher de 25 € de desconto 🎁`,
+      subject: `Bem-vindo(a) à WÄLTY SHOP! O seu voucher de 25 € de desconto 🎁`,
       html
     });
   } catch (e) {
@@ -1154,7 +1154,7 @@ export async function sendAdminAlertEmail({
       where: { key: { in: ['CONTACT_RECEIVER_EMAIL', 'SMTP_USER'] } }
     });
     const sMap = settingsDb.reduce((acc, s) => ({ ...acc, [s.key]: s.value }), {} as Record<string, string>);
-    const recipient = sMap['CONTACT_RECEIVER_EMAIL'] || sMap['SMTP_USER'] || 'cabeliminizenda@gmail.com';
+    const recipient = sMap['CONTACT_RECEIVER_EMAIL'] || sMap['SMTP_USER'] || 'info@waeltishop.com';
 
     let detailsHtml = '';
     if (details && Object.keys(details).length > 0) {
