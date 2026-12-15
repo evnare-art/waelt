@@ -4,9 +4,10 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useWishlistStore } from '@/store/wishlistStore';
 import Price from '@/components/Price';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import Image from 'next/image';
 import { getProductsByIds } from '@/actions/public';
+import { localizePath } from '@/lib/i18nRouting';
 
 type WishlistDrawerProps = {
   isOpen: boolean;
@@ -19,6 +20,7 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
   const [isLoading, setIsLoading] = useState(false);
   const { items, toggleItem, setIsOpen } = useWishlistStore();
   const t = useTranslations('Wishlist'); // we reuse the Wishlist namespace
+  const locale = useLocale();
 
   useEffect(() => {
     setMounted(true);
@@ -127,7 +129,7 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
                     </div>
                     <div className="flex-1 min-w-0 flex flex-col justify-between">
                       <div className="flex justify-between items-start gap-2">
-                        <Link href={`/produto/${item.slug}`} onClick={onClose} className="font-semibold text-gray-900 truncate hover:text-[#e11d48]">
+                        <Link href={localizePath(`/produto/${item.slug}`, locale)} onClick={onClose} className="font-semibold text-gray-900 truncate hover:text-[#e11d48]">
                           {item.title}
                         </Link>
                         <button 
@@ -154,7 +156,7 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
         {items.length > 0 && (
           <div className="p-4 border-t border-gray-100 bg-gray-50 flex flex-col gap-3">
             <Link 
-              href="/wishlist" 
+              href={localizePath('/wishlist', locale)} 
               onClick={onClose}
               className="w-full block text-center bg-gray-900 text-white py-3 rounded-md font-bold hover:bg-gray-800 transition"
             >

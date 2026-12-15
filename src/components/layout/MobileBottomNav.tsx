@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCartStore } from '@/store/cartStore';
 import { useEffect, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
+import { localizePath, stripLocalePrefix } from '@/lib/i18nRouting';
 
 type MobileBottomNavProps = {
   onSearchClick: () => void;
@@ -24,6 +25,8 @@ export default function MobileBottomNav({
   const pathname = usePathname();
   const router = useRouter();
   const t = useTranslations('MobileNav');
+  const locale = useLocale();
+  const cleanPath = stripLocalePrefix(pathname || '/');
 
   const cartItems = cartStore.getTotalItems();
 
@@ -33,7 +36,7 @@ export default function MobileBottomNav({
 
   const handleAccountClick = () => {
     if (userRole) {
-      router.push(userRole === 'ADMIN' ? '/admin' : '/account');
+      router.push(userRole === 'ADMIN' ? '/admin' : localizePath('/account', locale));
     } else {
       onLoginClick();
     }
@@ -54,14 +57,14 @@ export default function MobileBottomNav({
     >
       {/* 1. Accueil (Home) */}
       <Link 
-        href="/" 
+        href={localizePath('/', locale)} 
         aria-label={t('home')}
         className={`flex flex-col items-center justify-center py-1 px-2 min-w-[56px] transition-colors ${
-          pathname === '/' ? 'text-red-500 font-bold' : 'hover:text-white'
+          cleanPath === '/' ? 'text-red-500 font-bold' : 'hover:text-white'
         }`}
       >
         <svg className="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={pathname === '/' ? 2.3 : 1.8} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={cleanPath === '/' ? 2.3 : 1.8} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
         </svg>
         <span className="text-[10px] tracking-tight">{t('home')}</span>
       </Link>
@@ -81,14 +84,14 @@ export default function MobileBottomNav({
 
       {/* 3. Boutique / Catalogue (Shop) */}
       <Link 
-        href="/shop" 
+        href={localizePath('/shop', locale)} 
         aria-label={t('shop_aria')}
         className={`flex flex-col items-center justify-center py-1 px-2 min-w-[56px] transition-colors ${
-          pathname.startsWith('/shop') || pathname.startsWith('/product-category') ? 'text-red-500 font-bold' : 'hover:text-white'
+          cleanPath.startsWith('/shop') || cleanPath.startsWith('/product-category') ? 'text-red-500 font-bold' : 'hover:text-white'
         }`}
       >
         <svg className="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={pathname.startsWith('/shop') ? 2.3 : 1.8} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={cleanPath.startsWith('/shop') ? 2.3 : 1.8} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
         </svg>
         <span className="text-[10px] tracking-tight">{t('shop')}</span>
       </Link>
@@ -119,11 +122,11 @@ export default function MobileBottomNav({
         onClick={handleAccountClick}
         aria-label={t('my_account')}
         className={`flex flex-col items-center justify-center py-1 px-2 min-w-[56px] transition-colors cursor-pointer ${
-          pathname.startsWith('/account') || pathname.startsWith('/admin') ? 'text-red-500 font-bold' : 'hover:text-white'
+          cleanPath.startsWith('/account') || cleanPath.startsWith('/admin') ? 'text-red-500 font-bold' : 'hover:text-white'
         }`}
       >
         <svg className="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={pathname.startsWith('/account') ? 2.3 : 1.8} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={cleanPath.startsWith('/account') ? 2.3 : 1.8} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
         </svg>
         <span className="text-[10px] tracking-tight">
           {userRole ? (userRole === 'ADMIN' ? t('admin') : t('account')) : t('login')}

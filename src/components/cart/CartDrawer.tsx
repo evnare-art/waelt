@@ -4,9 +4,10 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useCartStore } from '@/store/cartStore';
 import Price from '@/components/Price';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { validateCoupon } from '@/actions/checkout';
 import Image from "next/image";
+import { localizePath } from '@/lib/i18nRouting';
 
 type CartDrawerProps = {
   isOpen: boolean;
@@ -21,6 +22,7 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
   const [couponError, setCouponError] = useState('');
   const [isApplying, setIsApplying] = useState(false);
   const t = useTranslations('CartDrawer');
+  const locale = useLocale();
 
   const cartTotal = getTotalPrice();
   let discountAmount = 0;
@@ -140,7 +142,7 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                   </div>
                   
                   <div className="flex-1 flex flex-col">
-                    <Link href={`/produto/${item.productId}`} onClick={onClose} className="font-medium text-gray-900 text-sm hover:text-[#e11d48] line-clamp-2 leading-tight mb-2">
+                    <Link href={localizePath(`/produto/${item.productId}`, locale)} onClick={onClose} className="font-medium text-gray-900 text-sm hover:text-[#e11d48] line-clamp-2 leading-tight mb-2">
                       {item.title}
                     </Link>
                     
@@ -230,14 +232,14 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
 
           <div className="flex gap-3">
             <Link 
-              href="/cart" 
+              href={localizePath('/cart', locale)} 
                 onClick={onClose}
                 className="flex-1 flex justify-center items-center py-3 px-4 bg-gray-100 hover:bg-gray-200 text-gray-800 font-medium rounded-md transition"
               >
                 {t('view_cart')}
               </Link>
               <Link 
-                href="/checkout" 
+                href={localizePath('/checkout', locale)} 
                 onClick={onClose}
                 className="flex-1 flex justify-center items-center py-3 px-4 bg-[#e11d48] hover:bg-[#be123c] text-white font-medium rounded-md transition"
               >

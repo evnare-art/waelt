@@ -6,6 +6,7 @@ import ShopPagination from '@/components/shop/ShopPagination';
 import Link from 'next/link';
 import { getTranslations, getLocale } from 'next-intl/server';
 import { localizeProduct, localizeCategoryName } from '@/lib/catalogTranslation';
+import { localizePath, buildHreflangLanguages } from '@/lib/i18nRouting';
 
 const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "WÄLTI SHOP";
 
@@ -42,11 +43,13 @@ export async function generateMetadata({
         locale === 'de'
           ? `Kaufen Sie ${catName} günstig online bei ${storeName}.`
           : `Découvrez notre sélection ${catName} aux meilleurs prix sur ${storeName}.`;
+      const shopCatPath = `/shop?category=${category.slug}`;
       return {
         title: category.metaTitle ? category.metaTitle : `${catName} | ${storeName}`,
         description: category.metaDescription || fallbackCatDesc,
         alternates: {
-          canonical: `/shop?category=${category.slug}`,
+          canonical: localizePath(shopCatPath, locale),
+          languages: buildHreflangLanguages(shopCatPath),
         },
       };
     }
@@ -59,7 +62,8 @@ export async function generateMetadata({
         ? 'Entdecken Sie unser großes Sortiment an Smartphones, Smartwatches, Laptops und Tablets bei WÄLTI SHOP.'
         : 'Découvrez notre vaste catalogue de smartphones, montres connectées, ordinateurs portables et tablettes sur WÄLTI SHOP.',
     alternates: {
-      canonical: '/shop',
+      canonical: localizePath('/shop', locale),
+      languages: buildHreflangLanguages('/shop'),
     },
   };
 }

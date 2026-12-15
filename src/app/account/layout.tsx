@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { logoutUser } from '@/actions/auth';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import AutoLogout from '@/components/AutoLogout';
+import { localizePath, stripLocalePrefix } from '@/lib/i18nRouting';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,18 +13,20 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
   const pathname = usePathname();
   const router = useRouter();
   const t = useTranslations('Account');
+  const locale = useLocale();
+  const cleanPath = stripLocalePrefix(pathname || '/account');
 
   const navItems = [
-    { name: t('nav_dashboard') || 'Tableau de bord', id: 'Dashboard', href: '/account', icon: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z' },
-    { name: t('nav_orders') || 'Commandes', id: 'Orders', href: '/account/orders', icon: 'M4 6h16M4 10h16M4 14h16M4 18h16' },
-    { name: t('nav_addresses') || 'Adresses', id: 'Addresses', href: '/account/addresses', icon: 'M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.243-4.243a8 8 0 1111.314 0z' },
-    { name: t('nav_account_details') || 'Informations personnelles', id: 'Account details', href: '/account/details', icon: 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z' },
-    { name: t('nav_logout') || 'Déconnexion', id: 'Logout', href: '#', icon: 'M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1' }
+    { name: t('nav_dashboard') || 'Tableau de bord', id: 'Dashboard', rawHref: '/account', href: localizePath('/account', locale), icon: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z' },
+    { name: t('nav_orders') || 'Commandes', id: 'Orders', rawHref: '/account/orders', href: localizePath('/account/orders', locale), icon: 'M4 6h16M4 10h16M4 14h16M4 18h16' },
+    { name: t('nav_addresses') || 'Adresses', id: 'Addresses', rawHref: '/account/addresses', href: localizePath('/account/addresses', locale), icon: 'M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.243-4.243a8 8 0 1111.314 0z' },
+    { name: t('nav_account_details') || 'Informations personnelles', id: 'Account details', rawHref: '/account/details', href: localizePath('/account/details', locale), icon: 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z' },
+    { name: t('nav_logout') || 'Déconnexion', id: 'Logout', rawHref: '#', href: '#', icon: 'M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1' }
   ];
 
   return (
     <div className="min-h-screen flex flex-col font-sans bg-stone-50">
-      <AutoLogout redirectUrl="/login" timeoutMs={15 * 60 * 1000} />
+      <AutoLogout redirectUrl={localizePath('/login', locale)} timeoutMs={15 * 60 * 1000} />
       <main className="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-12 pb-24 sm:pb-12">
         
         {/* Header Breadcrumb / Welcome on Mobile */}
@@ -41,9 +44,9 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
               className="flex md:flex-col gap-2 overflow-x-auto no-scrollbar pb-2 md:pb-0"
             >
               {navItems.map((item) => {
-                const isActive = item.href === '/account' 
-                  ? pathname === '/account'
-                  : pathname.startsWith(item.href);
+                const isActive = item.rawHref === '/account' 
+                  ? cleanPath === '/account'
+                  : item.rawHref !== '#' && cleanPath.startsWith(item.rawHref);
                 return (
                   <Link
                     key={item.id}
@@ -52,7 +55,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
                       if (item.id === 'Logout') {
                         e.preventDefault();
                         await logoutUser();
-                        router.push('/login');
+                        router.push(localizePath('/login', locale));
                       }
                     }}
                     className={`flex items-center px-3.5 py-2.5 md:py-3 text-xs sm:text-sm font-bold rounded-xl transition-all whitespace-nowrap shrink-0 cursor-pointer ${

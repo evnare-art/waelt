@@ -8,6 +8,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import LanguageSwitcher from '@/components/layout/LanguageSwitcher';
 import CurrencySwitcher from '@/components/layout/CurrencySwitcher';
 import { localizeCategoryName } from '@/lib/catalogTranslation';
+import { localizePath } from '@/lib/i18nRouting';
 
 type MobileSidebarProps = {
   isOpen: boolean;
@@ -111,7 +112,7 @@ export default function MobileSidebar({
 
         {/* Top Header: Logo + Close Button */}
         <div className="p-5 border-b border-stone-200 flex items-center justify-between bg-stone-50/70">
-          <Link href="/" onClick={onClose} className="block">
+          <Link href={localizePath('/', locale)} onClick={onClose} className="block">
             {logoImage && logoImage !== '/logo.png' && logoImage !== '/logo.jpg' ? (
               <Image
                 src={logoImage}
@@ -147,7 +148,7 @@ export default function MobileSidebar({
         {/* Quick User Utilities Row */}
         <div className="grid grid-cols-2 gap-2 p-3.5 bg-stone-100/80 border-b border-stone-200">
           <Link
-            href="/account"
+            href={localizePath('/account', locale)}
             onClick={onClose}
             className="flex items-center gap-2 p-2 bg-white rounded-xl border border-stone-200 text-xs font-bold text-stone-800 hover:border-red-400 hover:text-red-600 transition shadow-xs"
           >
@@ -189,7 +190,7 @@ export default function MobileSidebar({
             {/* 1. Accueil */}
             <li>
               <Link
-                href="/"
+                href={localizePath('/', locale)}
                 onClick={onClose}
                 className="flex items-center justify-between px-3.5 py-2.5 text-sm font-bold text-stone-800 hover:bg-red-50 hover:text-red-600 rounded-xl transition-colors"
               >
@@ -219,7 +220,7 @@ export default function MobileSidebar({
                   {displayCategories.map((cat: any, idx: number) => (
                     <li key={cat.id || idx}>
                       <Link
-                        href={`/product-category/${cat.slug || cat.id}`}
+                        href={localizePath(`/product-category/${cat.slug || cat.id}`, locale)}
                         onClick={onClose}
                         className="flex items-center justify-between px-3 py-2 text-xs font-semibold text-stone-700 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                       >
@@ -241,7 +242,7 @@ export default function MobileSidebar({
             {otherDesktopLinks.map((link, idx) => (
               <li key={`desktop-menu-${idx}`}>
                 <Link
-                  href={link.url}
+                  href={localizePath(link.url, locale)}
                   onClick={onClose}
                   className="flex items-center justify-between px-3.5 py-2.5 text-sm font-bold text-stone-800 hover:bg-red-50 hover:text-red-600 rounded-xl transition-colors"
                 >

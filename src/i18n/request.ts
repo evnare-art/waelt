@@ -4,11 +4,14 @@ import prisma from '@/lib/prisma';
 
 export default getRequestConfig(async () => {
   let pathname = '/';
+  let headerLocale: string | null = null;
   try {
     const headersList = await headers();
     pathname = headersList.get('x-pathname') || '/';
+    headerLocale = headersList.get('x-locale');
   } catch {
     pathname = '/';
+    headerLocale = null;
   }
 
   const isAdminRoute = pathname.startsWith('/admin');
@@ -21,9 +24,11 @@ export default getRequestConfig(async () => {
     cookieLocale = undefined;
   }
 
-  // Prioritize customer language selection cookie on storefront routes
+  // Prioritize URL prefix header (x-locale) then cookie on storefront routes
   let locale: string | null = null;
-  if (!isAdminRoute && (cookieLocale === 'fr' || cookieLocale === 'de')) {
+  if (!isAdminRoute && (headerLocale === 'fr' || headerLocale === 'de')) {
+    locale = headerLocale;
+  } else if (!isAdminRoute && (cookieLocale === 'fr' || cookieLocale === 'de')) {
     locale = cookieLocale;
   }
 

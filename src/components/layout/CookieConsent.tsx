@@ -1,11 +1,13 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
+import { localizePath } from '@/lib/i18nRouting';
 
 export default function CookieConsent() {
   const t = useTranslations('CookieConsent');
+  const locale = useLocale();
   const [showBanner, setShowBanner] = useState(false);
 
   useEffect(() => {
@@ -67,7 +69,7 @@ export default function CookieConsent() {
 
       <div className="mt-2">
         <Link 
-          href="/politique-de-confidentialite" 
+          href={localizePath('/politique-de-confidentialite', locale)} 
           className="inline-flex items-center gap-1 text-[11px] font-semibold text-stone-500 hover:text-[#e11d48] underline transition-colors"
         >
           <span>{t('privacy_policy')}</span>

@@ -4,6 +4,7 @@ import { useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { setLocaleAction } from '@/actions/locale';
+import { localizePath } from '@/lib/i18nRouting';
 
 type LanguageSwitcherProps = {
   variant?: 'topbar' | 'compact' | 'drawer';
@@ -33,6 +34,13 @@ export default function LanguageSwitcher({
         await setLocaleAction(nextLocale);
       } catch (err) {
         console.error('Failed to update locale cookie', err);
+      }
+      if (typeof window !== 'undefined') {
+        const currentFull = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+        const targetUrl = localizePath(currentFull, nextLocale);
+        if (targetUrl !== currentFull) {
+          router.push(targetUrl);
+        }
       }
       router.refresh();
       if (onSwitched) onSwitched();

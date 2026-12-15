@@ -21,6 +21,7 @@ import { getUserRole } from '@/actions/auth';
 import LanguageSwitcher from '@/components/layout/LanguageSwitcher';
 import CurrencySwitcher from '@/components/layout/CurrencySwitcher';
 import { localizeCategoryName } from '@/lib/catalogTranslation';
+import { localizePath } from '@/lib/i18nRouting';
 
 type HeaderProps = {
   announcement?: string;
@@ -209,7 +210,7 @@ export default function Header({
       if (selectedCategory !== 'all') {
         params.append('category', selectedCategory);
       }
-      router.push(`/search?${params.toString()}`);
+      router.push(localizePath(`/search?${params.toString()}`, locale));
     }
   };
 
@@ -263,7 +264,7 @@ export default function Header({
                 .map((link, idx) => (
                   <Link 
                     key={idx} 
-                    href={link.url} 
+                    href={localizePath(link.url, locale)} 
                     className="flex items-center hover:opacity-75 transition font-medium"
                   >
                     {renderIcon(link.icon)}
@@ -283,7 +284,7 @@ export default function Header({
       <div className="py-4 px-4 max-w-7xl mx-auto w-full flex flex-nowrap items-center justify-between gap-4 md:gap-8 lg:gap-10">
         {/* Logo */}
         <div className="flex-shrink-0 flex items-center">
-          <Link href="/" className="flex items-center">
+          <Link href={localizePath('/', locale)} className="flex items-center">
             {logoImage && logoImage !== '/logo.png' && logoImage !== '/logo.jpg' ? (
               <Image 
                 src={logoImage} 
@@ -352,7 +353,7 @@ export default function Header({
                     {searchResults.map((product) => (
                       <li key={product.id}>
                         <Link 
-                          href={`/produto/${product.slug}`} 
+                          href={localizePath(`/produto/${product.slug}`, locale)} 
                           onClick={() => {
                             setShowSearchResults(false);
                             setSearchQuery('');
@@ -397,7 +398,7 @@ export default function Header({
           <button 
             onClick={() => {
               if (actualUserRole) {
-                router.push(actualUserRole === 'ADMIN' ? '/admin' : '/account');
+                router.push(actualUserRole === 'ADMIN' ? '/admin' : localizePath('/account', locale));
               } else {
                 setIsLoginModalOpen(true);
               }
@@ -519,7 +520,7 @@ export default function Header({
                   categories.map((cat) => (
                     <Link 
                       key={cat.id} 
-                      href={`/product-category/${cat.slug || cat.id}`}
+                      href={localizePath(`/product-category/${cat.slug || cat.id}`, locale)}
                       className={`flex items-center justify-between px-5 py-2.5 hover:bg-rose-50 hover:text-[#e11d48] transition ${!cat.parentId ? 'font-bold text-stone-900 text-xs bg-stone-50/60' : 'text-stone-600 pl-8 text-xs'}`}
                       onClick={() => setIsBottomCategoryOpen(false)}
                     >
@@ -538,7 +539,7 @@ export default function Header({
                   ].map((cat, idx) => (
                     <Link
                       key={idx}
-                      href={`/product-category/${cat.slug}`}
+                      href={localizePath(`/product-category/${cat.slug}`, locale)}
                       className="flex items-center justify-between px-5 py-2.5 hover:bg-rose-50 hover:text-[#e11d48] text-stone-800 text-xs font-semibold transition"
                       onClick={() => setIsBottomCategoryOpen(false)}
                     >
@@ -560,7 +561,7 @@ export default function Header({
               menuLinks.map((link, idx) => (
                 <div key={idx} className="relative group shrink-0">
                   <Link 
-                    href={link.url} 
+                    href={localizePath(link.url, locale)} 
                     className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white"
                   >
                     <span>{link.label}</span>
@@ -569,19 +570,19 @@ export default function Header({
               ))
             ) : (
               <>
-                <Link href="/" className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
+                <Link href={localizePath('/', locale)} className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
                   <span>{t('nav_home')}</span>
                 </Link>
-                <Link href="/shop" className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
+                <Link href={localizePath('/shop', locale)} className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
                   <span>{t('nav_shop')}</span>
                 </Link>
-                <Link href="/politique-de-retour-et-remboursement" className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
+                <Link href={localizePath('/politique-de-retour-et-remboursement', locale)} className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
                   <span>{t('nav_returns')}</span>
                 </Link>
-                <Link href="/politique-dexpedition" className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
+                <Link href={localizePath('/politique-dexpedition', locale)} className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
                   <span>{t('nav_shipping')}</span>
                 </Link>
-                <Link href="/contact" className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
+                <Link href={localizePath('/contact', locale)} className="flex items-center px-4 py-3 hover:bg-black/15 rounded transition font-black text-white">
                   <span>{t('nav_contact')}</span>
                 </Link>
               </>

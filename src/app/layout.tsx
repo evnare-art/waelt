@@ -11,12 +11,13 @@ import ZoomController from "@/components/layout/ZoomController";
 import GoogleAnalytics from '@/components/layout/GoogleAnalytics';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, getLocale, getTranslations } from 'next-intl/server';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { PostHogProvider } from '@/components/providers/PostHogProvider';
 import { Toaster } from 'react-hot-toast';
 import { getCachedSettings, getCachedCategoriesTree, getCachedProductCounts } from '@/lib/cache';
 import { safeJsonLd } from '@/lib/security';
 import { SITE_URL } from '@/lib/site';
+import { isExcludedFromLocaleRouting, localizePath, buildHreflangLanguages } from '@/lib/i18nRouting';
 import {
   CURRENCY_COOKIE_NAME,
   normalizeCurrency,
@@ -43,6 +44,14 @@ const greatVibes = Great_Vibes({
 const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "WÄLTI SHOP";
 
 export async function generateMetadata(): Promise<Metadata> {
+  let rawPathname = '/';
+  try {
+    const headersList = await headers();
+    rawPathname = headersList.get('x-pathname') || '/';
+  } catch {
+    rawPathname = '/';
+  }
+
   const [settingsDb, locale] = await Promise.all([
     prisma.setting.findMany({
       where: { key: { in: ['FAVICON_IMAGE', 'HOME_META_TITLE', 'HOME_META_DESCRIPTION', 'HEADER_LOGO_IMAGE', 'GOOGLE_SITE_VERIFICATION'] } }
@@ -66,6 +75,12 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(baseUrl),
     title: title,
     description: description,
+    alternates: !isExcludedFromLocaleRouting(rawPathname)
+      ? {
+          canonical: localizePath(rawPathname, locale),
+          languages: buildHreflangLanguages(rawPathname),
+        }
+      : undefined,
     openGraph: {
       title: title,
       description: description,
@@ -137,11 +152,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const chfToEurRate = resolveChfToEurRate(settingsMap.CHF_TO_EUR_RATE);
   const contactSlug = settingsMap.CONTACT_SLUG || 'contact';
   const defaultMenuLinks = [
-    { label: tHeader('nav_home'), url: '/' },
-    { label: tHeader('nav_shop'), url: '/shop' },
-    { label: tHeader('nav_returns'), url: '/politique-de-retour-et-remboursement' },
-    { label: tHeader('nav_shipping'), url: '/politique-dexpedition' },
-    { label: tHeader('nav_contact'), url: `/${contactSlug}` },
+    { label: tHeader('nav_home'), url: localizePath('/', locale) },
+    { label: tHeader('nav_shop'), url: localizePath('/shop', locale) },
+    { label: tHeader('nav_returns'), url: localizePath('/politique-de-retour-et-remboursement', locale) },
+    { label: tHeader('nav_shipping'), url: localizePath('/politique-dexpedition', locale) },
+    { label: tHeader('nav_contact'), url: localizePath(`/${contactSlug}`, locale) },
   ];
 
   let menuLinks = defaultMenuLinks;
@@ -152,7 +167,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         menuLinks = parsedMenu.map((item: any) => {
           const normalizedUrl = normalizeStoreUrl(item.url || '/');
           return {
-            url: normalizedUrl,
+            url: localizePath(normalizedUrl, locale),
             label: localizeNavLabel(item.label || '', normalizedUrl, locale),
           };
         });
@@ -166,16 +181,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     {
       title: tFooter('info_assistance'),
       links: [
-        { label: tFooter('return_policy'), url: '/politique-de-retour-et-remboursement' },
-        { label: tFooter('shipping_policy'), url: '/politique-dexpedition' },
-        { label: tFooter('contact_us'), url: `/${contactSlug}` },
+        { label: tFooter('return_policy'), url: localizePath('/politique-de-retour-et-remboursement', locale) },
+        { label: tFooter('shipping_policy'), url: localizePath('/politique-dexpedition', locale) },
+        { label: tFooter('contact_us'), url: localizePath(`/${contactSlug}`, locale) },
       ],
     },
     {
       title: tFooter('my_account'),
       links: [
-        { label: tHeader('nav_shop'), url: '/shop' },
-        { label: tFooter('checkout'), url: '/checkout' },
+        { label: tHeader('nav_shop'), url: localizePath('/shop', locale) },
+        { label: tFooter('checkout'), url: localizePath('/checkout', locale) },
       ],
     },
   ];
@@ -184,13 +199,22 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     if (settingsMap.FOOTER_COLUMNS) {
       const parsedCols = JSON.parse(settingsMap.FOOTER_COLUMNS);
       if (Array.isArray(parsedCols)) {
-        footerColumns = parsedCols.map((col: any) => localizeFooterColumn(col, locale));
+        footerColumns = parsedCols.map((col: any) => {
+          const localizedCol = localizeFooterColumn(col, locale);
+          return {
+            ...localizedCol,
+            links: (localizedCol.links || []).map((link: any) => ({
+              ...link,
+              url: localizePath(link.url || '/', locale),
+            })),
+          };
+        });
       }
     }
   } catch (e) {}
 
   const defaultTopBarLinks = [
-    { label: tHeader('track_order'), icon: 'truck', url: '/order-tracking' },
+    { label: tHeader('track_order'), icon: 'truck', url: localizePath('/order-tracking', locale) },
   ];
   let topBarLinks = defaultTopBarLinks;
   try {
@@ -203,10 +227,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   topBarLinks = (topBarLinks || [])
     .filter((link: any) => !link.label?.toLowerCase().includes('store') && !link.url?.includes('store-locator'))
     .map((link: any) => {
+      const localizedUrl = localizePath(link.url || '/', locale);
       if (link.label?.toLowerCase().includes('order') || link.label?.toLowerCase().includes('track') || link.label?.toLowerCase().includes('rastrear') || link.label?.toLowerCase().includes('suivre') || link.url?.includes('order-tracking')) {
-        return { ...link, label: tHeader('track_order') };
+        return { ...link, url: localizedUrl, label: tHeader('track_order') };
       }
-      return { ...link, label: localizeNavLabel(link.label || '', link.url, locale) };
+      return { ...link, url: localizedUrl, label: localizeNavLabel(link.label || '', link.url, locale) };
     });
 
   const [{ newCount: newProductsCount, hotCount: hotProductsCount, saleCount: saleProductsCount }, rawCategoriesTree] = await Promise.all([
@@ -313,7 +338,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           if (Array.isArray(parsed)) {
             return parsed.map((l: any) => {
               const u = normalizeStoreUrl(l.url || '/');
-              return { url: u, label: localizeNavLabel(l.label || '', u, locale) };
+              return { url: localizePath(u, locale), label: localizeNavLabel(l.label || '', u, locale) };
             });
           }
         }
