@@ -687,11 +687,14 @@ export async function updateOrderStatus(orderId: string, status: any) {
     const updatedOrder = await (prisma.order.update as any)({
       where: { id: orderId },
       data: dataToUpdate,
-      include: { user: true }
+      include: {
+        user: true,
+        orderItems: { include: { product: true } }
+      }
     });
 
     try {
-      if (status === 'SHIPPED' || status === 'CANCELLED' || status === 'DELIVERED') {
+      if (status === 'PROCESSING' || status === 'SHIPPED' || status === 'CANCELLED' || status === 'DELIVERED') {
         const { sendOrderStatusUpdate } = await import('@/lib/mailer');
         if (updatedOrder.user?.email) {
           sendOrderStatusUpdate(updatedOrder, updatedOrder.user.email, status).catch(e => console.error('Status update email failed', e));
@@ -941,24 +944,24 @@ export async function testSmtpConnection(targetEmail: string) {
     const { sendEmail } = await import('@/lib/mailer');
     const result = await sendEmail({
       to: targetEmail,
-      subject: 'Teste de Configuração SMTP - WÄLTI SHOP',
+      subject: 'Test de configuration SMTP - WÄLTI SHOP',
       html: `
         <div style="font-family: Arial, sans-serif; padding: 25px; color: #1e293b; max-width: 600px; margin: 0 auto;">
-          <h2 style="color: #ea580c; margin-top: 0;">Teste de transmissão SMTP com sucesso!</h2>
-          <p>Esta mensagem confirma que o seu servidor SMTP e o envio de e-mails transacionais para a <strong>WÄLTI SHOP</strong> estão a funcionar perfeitamente.</p>
+          <h2 style="color: #e11d48; margin-top: 0;">Test de transmission SMTP réussi !</h2>
+          <p>Ce message confirme que votre serveur SMTP et l’envoi d’e-mails transactionnels pour <strong>WÄLTI SHOP</strong> fonctionnent correctement.</p>
           <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
-          <small style="color: #64748b;">Enviado a partir da administração WÄLTI SHOP a ${new Date().toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon' })}</small>
+          <small style="color: #64748b;">Envoyé depuis l’administration WÄLTI SHOP le ${new Date().toLocaleString('fr-CH', { timeZone: 'Europe/Zurich' })}</small>
         </div>
       `
     });
 
     if (!result.success) {
-      return { success: false, error: (result.error as any)?.message || 'Falha no envio da mensagem de teste.' };
+      return { success: false, error: (result.error as any)?.message || "Échec de l'envoi du message de test." };
     }
 
     return { success: true };
   } catch (error: any) {
-    return { success: false, error: error.message || 'Erro inesperado durante o teste SMTP.' };
+    return { success: false, error: error.message || 'Erreur inattendue lors du test SMTP.' };
   }
 }
 
@@ -966,16 +969,17 @@ export async function sendRecoveryEmail(id: string) {
   await requireAdmin();
   try {
     const cart = await prisma.abandonedCart.findUnique({ where: { id } });
-    if (!cart) return { error: "Carrinho não encontrado." };
-    if (!cart.email) return { error: "E-mail não indicado para este carrinho." };
+    if (!cart) return { error: "Panier abandonné introuvable." };
+    if (!cart.email) return { error: "Aucune adresse e-mail renseignée pour ce panier." };
 
     const { sendAbandonedCartRecoveryEmail } = await import('@/lib/mailer');
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://waeltishop.com';
-    const checkoutUrl = `${baseUrl}/checkout`;
+    const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://waeltishop.com').replace(/\/$/, '');
+    const cartLocale = Array.isArray(cart.cartData) && (cart.cartData as any[])[0]?.locale === 'de' ? 'de' : 'fr';
+    const checkoutUrl = `${baseUrl}/${cartLocale}/checkout`;
 
     const name = cart.firstName ? `${cart.firstName} ${cart.lastName || ''}`.trim() : '';
     
-    await sendAbandonedCartRecoveryEmail(cart, cart.email, name, checkoutUrl);
+    await sendAbandonedCartRecoveryEmail(cart, cart.email, name, checkoutUrl, cartLocale);
     
     // We update the lastActive to prevent spamming too fast
     await prisma.abandonedCart.update({
@@ -987,6 +991,6 @@ export async function sendRecoveryEmail(id: string) {
     return { success: true };
   } catch (error) {
     console.error(error);
-    return { error: "Erro ao enviar o e-mail de recuperação de carrinho." };
+    return { error: "Erreur lors de l'envoi de l'e-mail de relance." };
   }
 }

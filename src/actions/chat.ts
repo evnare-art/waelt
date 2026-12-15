@@ -87,18 +87,17 @@ async function createChatMessage(sessionId: string, sender: ChatSender, content:
   // Create notification
   const { createNotification } = await import('@/lib/notifications');
   if (sender === ChatSender.CUSTOMER) {
-    // Notify Admin via Email
+    // Notify Admin via Email (info@waeltishop.com)
     try {
-      const allSettings = await prisma.setting.findMany({
-        where: { key: { in: ['CONTACT_RECEIVER_EMAIL'] } }
-      });
-      const settingsMap = allSettings.reduce((acc, s) => ({ ...acc, [s.key]: s.value }), {} as Record<string, string>);
-      const adminEmail = settingsMap['CONTACT_RECEIVER_EMAIL'] || 'info@waeltishop.com';
       const storeUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://waeltishop.com';
+      const {
+        getAdminNotificationEmail,
+        sendAdminNewChatMessageEmail,
+      } = await import('@/lib/mailer');
+      const adminEmail = await getAdminNotificationEmail();
 
-      const { sendAdminNewChatMessageEmail } = await import('@/lib/mailer');
       sendAdminNewChatMessageEmail(
-        updatedSession.guestName || 'Visitante',
+        updatedSession.guestName || 'Visiteur',
         updatedSession.guestEmail,
         content.trim(),
         adminEmail,
@@ -112,7 +111,7 @@ async function createChatMessage(sessionId: string, sender: ChatSender, content:
     await createNotification({
       isAdmin: true,
       type: 'CHAT',
-      message: JSON.stringify({ key: 'new_chat_from', name: updatedSession.guestName || 'Visitante' }),
+      message: JSON.stringify({ key: 'new_chat_from', name: updatedSession.guestName || 'Visiteur' }),
       link: '/admin/chat',
     });
   } else {

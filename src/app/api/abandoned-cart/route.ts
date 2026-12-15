@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
+import { cookies } from 'next/headers';
+import { LOCALE_COOKIE_NAME, normalizeLocale } from '@/lib/i18nRouting';
 
 const MAX_BODY_BYTES = 50_000; // 50 KB
 const MAX_CART_LINES = 20;
@@ -44,6 +46,15 @@ export async function POST(req: Request) {
     const lastName = str(body.lastName, 100);
     const phone = str(body.phone, 40);
 
+    let rawLocaleCookie: string | undefined;
+    try {
+      const cookieStore = await cookies();
+      rawLocaleCookie = cookieStore.get(LOCALE_COOKIE_NAME)?.value;
+    } catch {
+      rawLocaleCookie = undefined;
+    }
+    const cartLocale = normalizeLocale(str(body.locale, 10) || rawLocaleCookie);
+
     // Strict validation of cartData to prevent injection
     const cartData = Array.isArray(body.cartData)
       ? body.cartData
@@ -53,6 +64,7 @@ export async function POST(req: Request) {
             productId: item.productId,
             quantity: Math.min(Math.max(1, Number(item.quantity) || 1), 999),
             variationId: typeof item.variationId === 'string' ? item.variationId.slice(0, 100) : null,
+            locale: cartLocale,
           }))
       : [];
 

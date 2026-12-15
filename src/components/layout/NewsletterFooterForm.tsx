@@ -3,7 +3,8 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { submitNewsletter } from '@/actions/contact';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
+import { localizePath } from '@/lib/i18nRouting';
 
 interface Props {
   placeholder?: string;
@@ -15,6 +16,7 @@ export default function NewsletterFooterForm({ placeholder }: Props) {
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
   const t = useTranslations('Footer');
+  const locale = useLocale();
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -22,14 +24,14 @@ export default function NewsletterFooterForm({ placeholder }: Props) {
 
     const formData = new FormData();
     formData.set('email', email);
+    formData.set('locale', locale);
 
     startTransition(async () => {
       const res = await submitNewsletter(formData);
       if (res.error) {
         setError(res.error);
       } else {
-        // Redirection vers la page Thank You
-        router.push('/thank-you');
+        router.push(localizePath('/thank-you?pending=1', locale));
       }
     });
   };

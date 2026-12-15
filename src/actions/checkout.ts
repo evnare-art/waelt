@@ -10,6 +10,7 @@ import {
   resolveChfToEurRate,
   convertFromChf,
 } from '@/lib/currency';
+import { LOCALE_COOKIE_NAME, normalizeLocale } from '@/lib/i18nRouting';
 
 const ALLOWED_PAYMENT_METHODS = ['STRIPE', 'PAYPAL', 'BANK_TRANSFER'] as const;
 const MAX_CART_LINES = 50;
@@ -269,12 +270,18 @@ export async function processCheckout(formData: FormData, cartItems: any[], fina
     const baseStoreCurrency = settingsMap.currency || 'CHF';
 
     let rawCurrencyCookie: string | undefined;
+    let rawLocaleCookie: string | undefined;
     try {
       const cookieStore = await cookies();
       rawCurrencyCookie = cookieStore.get(CURRENCY_COOKIE_NAME)?.value;
+      rawLocaleCookie = cookieStore.get(LOCALE_COOKIE_NAME)?.value;
     } catch {
       rawCurrencyCookie = undefined;
+      rawLocaleCookie = undefined;
     }
+    const checkoutLocale = normalizeLocale(
+      (formData.get('locale') as string | null) || rawLocaleCookie
+    );
     const checkoutCurrency = normalizeCurrency(rawCurrencyCookie || baseStoreCurrency);
     const chfToEurRate = resolveChfToEurRate(settingsMap.CHF_TO_EUR_RATE);
     const activeRate = checkoutCurrency === 'EUR' ? chfToEurRate : 1;
@@ -282,6 +289,7 @@ export async function processCheckout(formData: FormData, cartItems: any[], fina
 
     const orderMetadataWithCurrency = {
       ...orderMetadata,
+      locale: checkoutLocale,
       displayCurrency: checkoutCurrency,
       exchangeRate: activeRate,
       paidAmount: convertedTotal,
@@ -306,9 +314,9 @@ export async function processCheckout(formData: FormData, cartItems: any[], fina
         const { sendAdminAlertEmail } = await import('@/lib/mailer');
         const { createNotification } = await import('@/lib/notifications');
         sendAdminAlertEmail({
-          title: "Tentativa de pagamento por Cartão (Stripe não configurado)",
-          message: `Um cliente (${email}) tentou pagar uma encomenda de ${convertedTotal.toFixed(2)} ${checkoutCurrency} por Cartão de Crédito/Débito, mas o Stripe ainda não está configurado na administração.`,
-          details: { Cliente: email, Montante: `${convertedTotal.toFixed(2)} ${checkoutCurrency}`, 'País': effectiveCountry }
+          title: "Tentative de paiement par carte (Stripe non configuré)",
+          message: `Un client (${email}) a tenté de régler une commande de ${convertedTotal.toFixed(2)} ${checkoutCurrency} par carte bancaire, mais Stripe n'est pas encore configuré dans l'administration.`,
+          details: { Client: email, Montant: `${convertedTotal.toFixed(2)} ${checkoutCurrency}`, Pays: effectiveCountry, Langue: checkoutLocale.toUpperCase() }
         }).catch(e => console.error('[Supervision Live] Email alert error:', e));
 
         createNotification({
@@ -337,9 +345,9 @@ export async function processCheckout(formData: FormData, cartItems: any[], fina
         const { sendAdminAlertEmail } = await import('@/lib/mailer');
         const { createNotification } = await import('@/lib/notifications');
         sendAdminAlertEmail({
-          title: "Tentativa de pagamento PayPal (Não configurado)",
-          message: `Um cliente (${email}) tentou pagar uma encomenda de ${convertedTotal.toFixed(2)} ${checkoutCurrency} via PayPal, mas o PayPal ainda não está configurado na administração.`,
-          details: { Cliente: email, Montante: `${convertedTotal.toFixed(2)} ${checkoutCurrency}`, 'País': effectiveCountry }
+          title: "Tentative de paiement PayPal (Non configuré)",
+          message: `Un client (${email}) a tenté de régler une commande de ${convertedTotal.toFixed(2)} ${checkoutCurrency} via PayPal, mais PayPal n'est pas encore configuré dans l'administration.`,
+          details: { Client: email, Montant: `${convertedTotal.toFixed(2)} ${checkoutCurrency}`, Pays: effectiveCountry, Langue: checkoutLocale.toUpperCase() }
         }).catch(e => console.error('[Supervision Live] Email alert error:', e));
 
         createNotification({
@@ -404,10 +412,11 @@ export async function processCheckout(formData: FormData, cartItems: any[], fina
 
       // Charge shipping (amount paid == order total)
       if (shippingRate > 0) {
+        const shippingLabel = checkoutLocale === 'de' ? 'Versand' : 'Livraison';
         lineItems.push({
           price_data: {
             currency,
-            product_data: { name: `Versand (${validZone.methods[0].type})` },
+            product_data: { name: `${shippingLabel} (${validZone.methods[0].type})` },
             unit_amount: Math.round(convertFromChf(shippingRate, checkoutCurrency, chfToEurRate) * 100),
           },
           quantity: 1,
@@ -418,12 +427,14 @@ export async function processCheckout(formData: FormData, cartItems: any[], fina
       let discounts: any[] | undefined;
       const discountCents = Math.round(convertFromChf(discountAmount, checkoutCurrency, chfToEurRate) * 100);
       if (discountCents > 0) {
+        const couponLabel = checkoutLocale === 'de' ? 'Gutschein' : 'Code promo';
+        const fallbackDiscountLabel = checkoutLocale === 'de' ? 'Rabatt' : 'Remise';
         const stripeCoupon = await stripe.coupons.create({
           amount_off: discountCents,
           currency,
           duration: 'once',
           max_redemptions: 1,
-          name: couponCode ? `Gutschein ${couponCode.toUpperCase()}` : 'Rabatt',
+          name: couponCode ? `${couponLabel} ${couponCode.toUpperCase()}` : fallbackDiscountLabel,
         });
         discounts = [{ coupon: stripeCoupon.id }];
       }
@@ -433,8 +444,8 @@ export async function processCheckout(formData: FormData, cartItems: any[], fina
         line_items: lineItems,
         ...(discounts ? { discounts } : {}),
         mode: 'payment',
-        success_url: `${baseUrl}/checkout/success?orderId=${order.id}`,
-        cancel_url: `${baseUrl}/checkout?error=stripe_cancelled&method=STRIPE`,
+        success_url: `${baseUrl}/${checkoutLocale}/checkout/success?orderId=${order.id}`,
+        cancel_url: `${baseUrl}/${checkoutLocale}/checkout?error=stripe_cancelled&method=STRIPE`,
         client_reference_id: order.id,
         customer_email: user.email,
       });
@@ -494,7 +505,7 @@ export async function processCheckout(formData: FormData, cartItems: any[], fina
           }],
           application_context: {
             return_url: `${baseUrl}/api/paypal/capture?orderId=${order.id}`,
-            cancel_url: `${baseUrl}/checkout?error=paypal_cancelled&method=PAYPAL`
+            cancel_url: `${baseUrl}/${checkoutLocale}/checkout?error=paypal_cancelled&method=PAYPAL`
           }
         })
       });
@@ -517,7 +528,7 @@ export async function processCheckout(formData: FormData, cartItems: any[], fina
       const { finalizeOrder } = await import('@/lib/orderFinalizer');
       finalizeOrder(order.id).catch(e => console.error('Bank transfer finalization failed', e));
       
-      return { success: true, orderId: order.id, redirectUrl: '/checkout/success?orderId=' + order.id };
+      return { success: true, orderId: order.id, redirectUrl: `/${checkoutLocale}/checkout/success?orderId=${order.id}` };
     }
 
   } catch (error: any) {

@@ -5,6 +5,7 @@ import {
   resolveChfToEurRate,
   convertFromChf,
 } from '@/lib/currency';
+import { normalizeLocale } from '@/lib/i18nRouting';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,11 +50,19 @@ export async function GET(request: Request) {
       );
     }
 
+    let orderMeta: any = null;
+    if (order.destinationAddress && order.destinationAddress.startsWith('{')) {
+      try {
+        orderMeta = JSON.parse(order.destinationAddress);
+      } catch {}
+    }
+    const orderLocale = normalizeLocale(orderMeta?.locale);
+
     if (order.status !== 'PENDING') {
       // Already processed (idempotency)
       const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://waeltishop.com';
       return NextResponse.redirect(
-        new URL(`/checkout/success?orderId=${orderId}`, baseUrl)
+        new URL(`/${orderLocale}/checkout/success?orderId=${orderId}`, baseUrl)
       );
     }
 
@@ -100,13 +109,6 @@ export async function GET(request: Request) {
       return NextResponse.redirect(
         new URL('/checkout?error=invalid_order', request.url)
       );
-    }
-
-    let orderMeta: any = null;
-    if (order.destinationAddress && order.destinationAddress.startsWith('{')) {
-      try {
-        orderMeta = JSON.parse(order.destinationAddress);
-      } catch {}
     }
 
     const currencySetting = await prisma.setting.findUnique({ where: { key: 'currency' } });
@@ -184,7 +186,7 @@ export async function GET(request: Request) {
 
       const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://waeltishop.com';
       return NextResponse.redirect(
-        new URL(`/checkout/success?orderId=${orderId}`, baseUrl)
+        new URL(`/${orderLocale}/checkout/success?orderId=${orderId}`, baseUrl)
       );
     } else {
       console.error(

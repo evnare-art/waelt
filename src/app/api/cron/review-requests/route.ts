@@ -47,18 +47,25 @@ export async function GET(request: Request) {
 
     for (const order of eligibleOrders) {
       if (order.user?.email) {
-        // Resolve customer name
-        let userName = 'Estimado(a) Cliente';
+        // Resolve customer name and order locale
+        let orderLocale: 'fr' | 'de' = 'fr';
+        let userName = '';
         if (order.destinationAddress) {
           try {
             const addr = typeof order.destinationAddress === 'string' ? JSON.parse(order.destinationAddress) : order.destinationAddress;
+            if (addr?.locale === 'de') {
+              orderLocale = 'de';
+            }
             const b = addr?.billing || addr?.shipping;
             if (b?.firstName) {
               userName = `${b.firstName} ${b.lastName || ''}`.trim();
             }
           } catch (e) {}
         }
-        await sendReviewRequestEmail(order, order.user.email, userName, storeUrl);
+        if (!userName) {
+          userName = orderLocale === 'de' ? 'Kundin / Kunde' : 'Client(e)';
+        }
+        await sendReviewRequestEmail(order, order.user.email, userName, storeUrl, orderLocale);
 
         // Update database
         await prisma.order.update({

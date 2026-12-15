@@ -2,10 +2,11 @@
 
 import { useState } from 'react';
 import { submitContactMessage } from '@/actions/contact';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 
 export default function ContactForm({ phonePlaceholder }: { phonePlaceholder?: string }) {
   const t = useTranslations('Contact');
+  const locale = useLocale();
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
 
@@ -30,6 +31,7 @@ export default function ContactForm({ phonePlaceholder }: { phonePlaceholder?: s
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      <input type="hidden" name="locale" value={locale} />
       {status === 'success' && (
         <div className="bg-green-50 text-green-700 p-4 rounded-md border border-green-200">
           {message}
@@ -100,7 +102,7 @@ export default function ContactForm({ phonePlaceholder }: { phonePlaceholder?: s
         <button 
           type="submit" 
           disabled={status === 'loading'}
-          className="bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 px-8 rounded transition-colors mt-2 disabled:opacity-50"
+          className="bg-[#e11d48] hover:bg-[#be123c] text-white font-bold py-3 px-8 rounded transition-colors mt-2 disabled:opacity-50"
         >
           {status === 'loading' ? t('sending') : t('send_btn')}
         </button>

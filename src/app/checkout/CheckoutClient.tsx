@@ -6,7 +6,8 @@ import { useCartStore } from '@/store/cartStore';
 import Link from 'next/link';
 import { processCheckout, validateCoupon } from '@/actions/checkout';
 import { useCurrency } from '@/components/CurrencyProvider';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
+import { localizePath } from '@/lib/i18nRouting';
 
 interface CheckoutClientProps {
   settings: {
@@ -84,6 +85,7 @@ export default function CheckoutClient({ settings, zones }: CheckoutClientProps)
   const { formatPrice } = useCurrency();
   const t = useTranslations('Checkout');
   const tCountries = useTranslations('Countries');
+  const locale = useLocale();
 
   const cartTotal = getTotalPrice();
   
@@ -162,6 +164,7 @@ export default function CheckoutClient({ settings, zones }: CheckoutClientProps)
     setFallbackModal(null);
     
     const formData = new FormData(e.currentTarget);
+    formData.set('locale', locale);
     if (coupon) {
       formData.append('couponCode', coupon.code);
     }
@@ -191,7 +194,7 @@ export default function CheckoutClient({ settings, zones }: CheckoutClientProps)
     } else if (paymentMethod === 'PAYPAL') {
       clearCart();
       alert('Opening PayPal (Simulation)... Order ' + res.orderId);
-      router.push('/checkout/success?orderId=' + res.orderId);
+      router.push(localizePath('/checkout/success?orderId=' + res.orderId, locale));
     }
     
     setIsProcessing(false);
@@ -223,7 +226,8 @@ export default function CheckoutClient({ settings, zones }: CheckoutClientProps)
               lastName: formData.get('lastName') as string,
               phone: formData.get('phone') as string,
               cartData: cart,
-              totalAmount: finalTotal
+              totalAmount: finalTotal,
+              locale
             })
           });
         } catch (err) {

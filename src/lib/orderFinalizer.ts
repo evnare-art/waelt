@@ -61,20 +61,21 @@ export async function finalizeOrder(orderId: string) {
       console.error('[finalizeOrder] Failed to mark abandoned cart as recovered', e);
     }
 
-    // 2. Fetch settings for emails, currency, stock threshold
+    // 2. Fetch settings and resolved admin email for notifications
     const allSettings = await prisma.setting.findMany();
     const settingsMap = allSettings.reduce(
       (acc, s) => ({ ...acc, [s.key]: s.value }),
       {} as Record<string, string>
     );
-    const adminEmail = settingsMap['CONTACT_RECEIVER_EMAIL'] || 'info@waeltishop.com';
+    const {
+      getAdminNotificationEmail,
+      sendClientOrderConfirmation,
+      sendAdminOrderNotification,
+    } = await import('@/lib/mailer');
+    const adminEmail = await getAdminNotificationEmail();
 
     // 3. Send emails (non-blocking)
     try {
-      const { sendClientOrderConfirmation, sendAdminOrderNotification } = await import(
-        '@/lib/mailer'
-      );
-
       sendClientOrderConfirmation(order, userEmail, customerName).catch((e) =>
         console.error('[finalizeOrder] Client email failed', e)
       );

@@ -1,11 +1,15 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { submitNewsletter } from '@/actions/contact';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
+import { localizePath } from '@/lib/i18nRouting';
 
 export default function Newsletter({ config }: { config?: any }) {
   const t = useTranslations('Home');
+  const locale = useLocale();
+  const router = useRouter();
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
   const [sanitizedTitle, setSanitizedTitle] = useState('');
@@ -30,6 +34,7 @@ export default function Newsletter({ config }: { config?: any }) {
     setMessage('');
 
     const formData = new FormData(e.currentTarget);
+    formData.set('locale', locale);
     const res = await submitNewsletter(formData);
 
     if (res.error) {
@@ -39,6 +44,7 @@ export default function Newsletter({ config }: { config?: any }) {
       setStatus('success');
       setMessage(res.message || t('success_msg'));
       e.currentTarget.reset();
+      router.push(localizePath('/thank-you?pending=1', locale));
     }
   };
 
