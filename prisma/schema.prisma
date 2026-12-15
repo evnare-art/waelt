@@ -71,6 +71,8 @@ model Product {
   gtin                   String?
   metaDescription        String?
   metaTitle              String?
+  metaTitleDe            String?
+  metaDescriptionDe      String?
   orderItems             OrderItem[]
   brand                  Brand?      @relation(fields: [brandId], references: [id])
   reviews                Review[]

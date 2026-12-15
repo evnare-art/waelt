@@ -58,12 +58,7 @@ const nextConfig: NextConfig = {
       },
       {
         source: '/product/:path*',
-        destination: '/produto/:path*',
-        permanent: true,
-      },
-      {
-        source: '/produit/:path*',
-        destination: '/produto/:path*',
+        destination: '/produit/:path*',
         permanent: true,
       },
       {

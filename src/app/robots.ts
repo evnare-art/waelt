@@ -12,7 +12,6 @@ const DEFAULT_DISALLOW_PATHS = [
   '/de/checkout/',
   '/api/', 
   '/categorie-produit/', 
-  '/produit/',
   '/*?filter_cat=',
   '/*?column=',
   '/*?per_page=',

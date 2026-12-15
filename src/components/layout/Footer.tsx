@@ -224,18 +224,18 @@ export default function Footer({
                   {categories && categories.length > 0 ? (
                     categories.slice(0, 7).map((cat) => (
                       <li key={cat.id}>
-                        <Link href={localizePath(`/product-category/${cat.slug || cat.id}`, locale)} className="hover:text-red-400 transition">
+                        <Link href={localizePath(`/${cat.slug || cat.id}`, locale)} className="hover:text-red-400 transition">
                           {cat.name}
                         </Link>
                       </li>
                     ))
                   ) : (
                     <>
-                      <li><Link href={localizePath('/product-category/smartphones', locale)} className="hover:text-red-400 transition">Smartphones</Link></li>
-                      <li><Link href={localizePath('/product-category/smartwatches-montres-de-sport', locale)} className="hover:text-red-400 transition">{localizeCategoryName('Smartwatches & Montres de sport', 'smartwatches-montres-de-sport', locale)}</Link></li>
-                      <li><Link href={localizePath('/product-category/ordinateur-portable', locale)} className="hover:text-red-400 transition">{localizeCategoryName('Ordinateurs Portables', 'ordinateur-portable', locale)}</Link></li>
-                      <li><Link href={localizePath('/product-category/macbook', locale)} className="hover:text-red-400 transition">MacBook</Link></li>
-                      <li><Link href={localizePath('/product-category/tablette-2', locale)} className="hover:text-red-400 transition">{localizeCategoryName('Tablettes', 'tablette-2', locale)}</Link></li>
+                      <li><Link href={localizePath('/smartphones', locale)} className="hover:text-red-400 transition">Smartphones</Link></li>
+                      <li><Link href={localizePath('/smartwatches-montres-de-sport', locale)} className="hover:text-red-400 transition">{localizeCategoryName('Smartwatches & Montres de sport', 'smartwatches-montres-de-sport', locale)}</Link></li>
+                      <li><Link href={localizePath('/ordinateur-portable', locale)} className="hover:text-red-400 transition">{localizeCategoryName('Ordinateurs Portables', 'ordinateur-portable', locale)}</Link></li>
+                      <li><Link href={localizePath('/macbook', locale)} className="hover:text-red-400 transition">MacBook</Link></li>
+                      <li><Link href={localizePath('/tablette-2', locale)} className="hover:text-red-400 transition">{localizeCategoryName('Tablettes', 'tablette-2', locale)}</Link></li>
                     </>
                   )}
                 </ul>

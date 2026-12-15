@@ -1,6 +1,8 @@
 import prisma from '@/lib/prisma';
 import { decodeHtmlEntities } from '@/lib/text';
 import { localizeCategoryName, localizeProductTitle, isGerman } from '@/lib/catalogTranslation';
+import { getCategoryCanonicalPath } from '@/lib/categories';
+import { localizePath } from '@/lib/i18nRouting';
 
 export { decodeHtmlEntities };
 
@@ -323,11 +325,12 @@ export async function getHomepageCatalogData(locale: string = 'fr'): Promise<Hom
 
       if (matched && matched.slug) {
         usedCategoryIds.add(matched.id);
+        const catPath = await getCategoryCanonicalPath(matched, rawCategories);
         explorerCategories.push({
           id: matched.id,
           name: de ? spec.labelDe : spec.label,
           slug: matched.slug,
-          href: `/product-category/${matched.slug}`,
+          href: localizePath(catPath, locale),
           desc: de ? spec.descDe : spec.desc,
           image: resolveCategoryImage(matched),
           count: matched._count.products,
@@ -343,11 +346,12 @@ export async function getHomepageCatalogData(locale: string = 'fr'): Promise<Hom
         if (explorerCategories.length >= 6) break;
         if (!cat.slug || usedCategoryIds.has(cat.id)) continue;
         usedCategoryIds.add(cat.id);
+        const catPath = await getCategoryCanonicalPath(cat, rawCategories);
         explorerCategories.push({
           id: cat.id,
           name: localizeCategoryName(cat.name, cat.slug, locale),
           slug: cat.slug,
-          href: `/product-category/${cat.slug}`,
+          href: localizePath(catPath, locale),
           desc: de ? 'Auswahl entdecken' : 'Découvrir la sélection',
           image: resolveCategoryImage(cat),
           count: cat._count.products,
@@ -359,11 +363,12 @@ export async function getHomepageCatalogData(locale: string = 'fr'): Promise<Hom
     for (const spec of PRIORITY_BRAND_SPECS) {
       const matched = bySlug.get(spec.slug);
       if (matched && matched.slug && matched._count.products > 0) {
+        const brandPath = await getCategoryCanonicalPath(matched, rawCategories);
         brandItems.push({
           id: matched.id,
           name: spec.label,
           slug: matched.slug,
-          href: `/product-category/${matched.slug}`,
+          href: localizePath(brandPath, locale),
           count: matched._count.products,
           image: resolveCategoryImage(matched),
         });

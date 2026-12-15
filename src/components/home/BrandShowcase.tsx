@@ -45,7 +45,7 @@ export default async function BrandShowcase({ brands = [] }: BrandShowcaseProps)
             <Link
               key={brand.id}
               href={brand.href}
-              className="group rounded-xl border border-stone-200/90 bg-stone-50/70 hover:bg-white p-3.5 flex flex-col items-center text-center transition-all duration-200 hover:border-[#e11d48] hover:shadow-lg hover:-translate-y-0.5"
+              className="group rounded-xl border border-stone-200/90 bg-stone-50/70 hover:bg-white py-4 px-3.5 flex flex-col items-center text-center transition-all duration-200 hover:border-[#e11d48] hover:shadow-lg hover:-translate-y-0.5"
             >
               <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-white border border-stone-200/80 flex items-center justify-center p-1.5 mb-2.5 overflow-hidden group-hover:border-rose-200 transition-colors">
                 {brand.image ? (
@@ -68,9 +68,6 @@ export default async function BrandShowcase({ brands = [] }: BrandShowcaseProps)
               <h3 className="text-xs sm:text-sm font-extrabold text-stone-900 group-hover:text-[#e11d48] transition-colors line-clamp-1">
                 {brand.name}
               </h3>
-              <span className="text-[11px] font-medium text-stone-500 mt-0.5">
-                {brand.count} {brand.count > 1 ? t('model_plural') : t('model_singular')}
-              </span>
             </Link>
           ))}
         </div>

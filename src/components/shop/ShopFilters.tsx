@@ -521,9 +521,6 @@ export default function ShopFilters({
                       <span className="ml-3 text-sm text-gray-700 group-hover:text-orange-600 transition-colors flex-1 truncate">
                         {brand.name}
                       </span>
-                      {brand._count !== undefined && (
-                        <span className="text-xs text-gray-400 font-mono">({brand._count.products})</span>
-                      )}
                     </label>
                   ))}
                 </div>

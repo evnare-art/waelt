@@ -5,8 +5,9 @@ import prisma from '@/lib/prisma';
 
 import { getFilteredProducts } from '@/actions/public';
 import Price from '@/components/Price';
-import { getTranslations } from 'next-intl/server';
+import { getTranslations, getLocale } from 'next-intl/server';
 import { AddToCartBtn, AddToCartBtnBig, WishlistBtn, QuickviewBtn } from './BestSellerActions';
+import { localizePath } from '@/lib/i18nRouting';
 
 // ... (Star component kept the same)
 const Star = ({ filled = true }: { filled?: boolean }) => (
@@ -72,9 +73,9 @@ const SmallCard = ({ product, icon, title, price, rating, ratingText, imageUrl, 
 };
 
 const BigCard = ({
-  product, icon, category, title, price, rating, ratingText, imageUrl, linkUrl = '#', borderColor
+  product, icon, category, title, price, rating, ratingText, imageUrl, linkUrl = '#', borderColor, locale = 'fr'
 }: {
-  product?: any, icon: string, category: string, title: string, price: number, rating: number, ratingText: string, imageUrl?: string, linkUrl?: string, borderColor?: string
+  product?: any, icon: string, category: string, title: string, price: number, rating: number, ratingText: string, imageUrl?: string, linkUrl?: string, borderColor?: string, locale?: string
 }) => {
   const p = product || { ...DummyProduct, title, price, imageUrl };
   return (
@@ -112,7 +113,7 @@ const BigCard = ({
               (p as any).categories.map((c: any, idx: number) => (
                 <React.Fragment key={c.slug || c.id || idx}>
                   <Link
-                    href={`/product-category/${c.slug || c.id}`}
+                    href={localizePath(`/${c.slug || c.id}`, locale)}
                     className="hover:text-orange-600 hover:underline transition-colors"
                   >
                     {c.name}
@@ -121,7 +122,7 @@ const BigCard = ({
                 </React.Fragment>
               ))
             ) : (
-              <Link href={(p as any).categorySlug ? `/product-category/${(p as any).categorySlug}` : '/shop'} className="hover:text-orange-600 hover:underline">
+              <Link href={localizePath((p as any).categorySlug ? `/${(p as any).categorySlug}` : '/shop', locale)} className="hover:text-orange-600 hover:underline">
                 {category}
               </Link>
             )}
@@ -168,7 +169,7 @@ export default async function BestSeller({ config }: { config?: any }) {
     Object.assign(settings, config);
   }
 
-  const t = await getTranslations('Home');
+  const [t, locale] = await Promise.all([getTranslations('Home'), getLocale()]);
 
   const getResponsiveVars = (baseKey: string, defaultSizes: { m: string, t: string, d: string }) => {
     return {
@@ -203,7 +204,7 @@ export default async function BestSeller({ config }: { config?: any }) {
     };
   }) : [];
 
-  const seeAllUrl = config?.seeAllUrl || (categoryId ? `/product-category/${categoryId}` : '/best-seller');
+  const seeAllUrl = localizePath(config?.seeAllUrl || (categoryId ? `/${categoryId}` : '/best-seller'), locale);
 
   const bigProduct1 = displayProducts[0];
   const bigProduct2 = displayProducts[5];
@@ -246,8 +247,9 @@ export default async function BestSeller({ config }: { config?: any }) {
             rating={bigProduct1?.rating || 0}
             ratingText={bigProduct1?.ratingText || ''}
             imageUrl={bigProduct1?.imageUrl}
-            linkUrl={bigProduct1 ? `/produto/${bigProduct1.slug}` : '#'}
+            linkUrl={bigProduct1 ? localizePath(`/produit/${bigProduct1.slug}`, locale) : '#'}
             borderColor={settings.BESTSELLER_CARD_BORDER_COLOR}
+            locale={locale}
           />
         </div>
 
@@ -265,7 +267,7 @@ export default async function BestSeller({ config }: { config?: any }) {
                 rating={p?.rating || 0}
                 ratingText={p?.ratingText || ''}
                 imageUrl={p?.imageUrl}
-                linkUrl={p ? `/produto/${p.slug}` : '#'}
+                linkUrl={p ? localizePath(`/produit/${p.slug}`, locale) : '#'}
                 borderColor={settings.BESTSELLER_CARD_BORDER_COLOR}
               />
             );
@@ -283,8 +285,9 @@ export default async function BestSeller({ config }: { config?: any }) {
             rating={bigProduct2?.rating || 0}
             ratingText={bigProduct2?.ratingText || ''}
             imageUrl={bigProduct2?.imageUrl}
-            linkUrl={bigProduct2 ? `/produto/${bigProduct2.slug}` : '#'}
+            linkUrl={bigProduct2 ? localizePath(`/produit/${bigProduct2.slug}`, locale) : '#'}
             borderColor={settings.BESTSELLER_CARD_BORDER_COLOR}
+            locale={locale}
           />
         </div>
 
@@ -302,7 +305,7 @@ export default async function BestSeller({ config }: { config?: any }) {
                 rating={p?.rating || 0}
                 ratingText={p?.ratingText || ''}
                 imageUrl={p?.imageUrl}
-                linkUrl={p ? `/produto/${p.slug}` : '#'}
+                linkUrl={p ? localizePath(`/produit/${p.slug}`, locale) : '#'}
                 borderColor={settings.BESTSELLER_CARD_BORDER_COLOR}
               />
             );

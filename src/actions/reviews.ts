@@ -65,6 +65,7 @@ export async function submitReview(productId: string, rating: number, comment: s
       }
     });
 
+    revalidatePath(`/produit/[slug]`, 'page');
     revalidatePath(`/produto/[slug]`, 'page');
     revalidatePath(`/product/[slug]`, 'page');
     revalidatePath(`/account/reviews`);
@@ -88,6 +89,7 @@ export async function toggleReviewApproval(reviewId: string, isApproved: boolean
   });
 
   revalidatePath('/admin/reviews');
+  revalidatePath(`/produit/[slug]`, 'page');
   revalidatePath(`/produto/[slug]`, 'page');
   revalidatePath(`/product/[slug]`, 'page');
 }
@@ -108,6 +110,7 @@ export async function updateReview(reviewId: string, rating: number, comment: st
   });
 
   revalidatePath('/admin/reviews');
+  revalidatePath(`/produit/[slug]`, 'page');
   revalidatePath(`/produto/[slug]`, 'page');
   revalidatePath(`/product/[slug]`, 'page');
 }
@@ -121,6 +124,7 @@ export async function deleteReview(reviewId: string) {
   });
 
   revalidatePath('/admin/reviews');
+  revalidatePath(`/produit/[slug]`, 'page');
   revalidatePath(`/produto/[slug]`, 'page');
   revalidatePath(`/product/[slug]`, 'page');
 }

@@ -11,6 +11,7 @@ import { decodeHtmlEntities } from '@/lib/text';
 import { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { localizeCategoryName, localizePageTitle } from '@/lib/catalogTranslation';
+import { localizePath, buildHreflangLanguages } from '@/lib/i18nRouting';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,7 +45,14 @@ export async function generateMetadata({
 
     const contactSettings = await getContactSettings();
     if (singleSlug === contactSettings.slug) {
-      return { title: locale === 'de' ? 'Kontakt' : decodeHtmlEntities(contactSettings.title) };
+      const contactPath = `/${contactSettings.slug}`;
+      return {
+        title: locale === 'de' ? 'Kontakt' : decodeHtmlEntities(contactSettings.title),
+        alternates: {
+          canonical: localizePath(contactPath, locale),
+          languages: buildHreflangLanguages(contactPath),
+        },
+      };
     }
 
     const { data: page } = await getPageBySlug(singleSlug);
@@ -53,14 +61,20 @@ export async function generateMetadata({
         ? decodeHtmlEntities(page.metaTitle)
         : localizePageTitle(page.slug, page.title, locale);
       const cleanDesc = page.metaDescription ? decodeHtmlEntities(page.metaDescription) : undefined;
+      const pagePath = `/${page.slug}`;
+      const localizedPagePath = localizePath(pagePath, locale);
       return {
         title: page.metaTitle && locale !== 'de' ? cleanTitle : `${cleanTitle} - ${storeName}`,
         description: cleanDesc,
         keywords: page.metaKeywords || undefined,
+        alternates: {
+          canonical: localizedPagePath,
+          languages: buildHreflangLanguages(pagePath),
+        },
         openGraph: {
           title: cleanTitle,
           description: cleanDesc,
-          url: `${process.env.NEXT_PUBLIC_SITE_URL || ''}/${page.slug}`,
+          url: `${SITE_URL}${localizedPagePath}`,
           siteName: storeName,
           type: 'website',
         },
@@ -72,6 +86,7 @@ export async function generateMetadata({
   const category = await getCategoryByPathSegments(slug);
   if (category) {
     const canonicalPath = await getCategoryCanonicalPath(category);
+    const localizedCatPath = localizePath(canonicalPath, locale);
     const catName = localizeCategoryName(category.name, category.slug, locale);
     const metaDesc =
       (locale !== 'de' && category.metaDescription) ||
@@ -81,12 +96,13 @@ export async function generateMetadata({
       description: metaDesc,
       keywords: category.metaKeywords || undefined,
       alternates: {
-        canonical: canonicalPath,
+        canonical: localizedCatPath,
+        languages: buildHreflangLanguages(canonicalPath),
       },
       openGraph: {
         title: (locale !== 'de' && category.metaTitle) || `${catName} | ${storeName}`,
         description: metaDesc,
-        url: `${SITE_URL}${canonicalPath}`,
+        url: `${SITE_URL}${localizedCatPath}`,
         siteName: storeName,
         type: 'website',
       },
@@ -152,7 +168,7 @@ export default async function CatchAllPage({
           <main className="flex-grow w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             {/* Breadcrumbs */}
             <nav className="flex items-center gap-2 text-xs text-stone-500 mb-6 font-medium overflow-x-auto whitespace-nowrap">
-              <Link href="/" className="hover:text-red-600 transition-colors">
+              <Link href={localizePath('/', locale)} className="hover:text-red-600 transition-colors">
                 {t('home')}
               </Link>
               <span>/</span>
@@ -216,7 +232,7 @@ export default async function CatchAllPage({
                     return (
                       <Link
                         key={item.slug}
-                        href={`/${item.slug}`}
+                        href={localizePath(`/${item.slug}`, locale)}
                         className={`inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all shadow-xs ${
                           isActive
                             ? 'bg-red-600 text-white shadow-red-600/30 ring-2 ring-red-400/50'
@@ -269,7 +285,7 @@ export default async function CatchAllPage({
                   <span>{t('send_email')}</span>
                 </a>
                 <Link
-                  href={`/${contactSettings.slug}`}
+                  href={localizePath(`/${contactSettings.slug}`, locale)}
                   className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-white font-semibold text-sm whitespace-nowrap border border-stone-700 transition-all flex items-center justify-center gap-2.5 shrink-0"
                 >
                   <svg className="w-4 h-4 shrink-0 text-stone-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -287,7 +303,7 @@ export default async function CatchAllPage({
               </div>
               <div className="flex items-center gap-4">
                 <Link
-                  href="/mentions-legales"
+                  href={localizePath('/mentions-legales', locale)}
                   className="inline-flex items-center gap-1.5 text-stone-700 hover:text-red-600 font-semibold transition-colors"
                 >
                   <span>{t('legal_notice_link')}</span>

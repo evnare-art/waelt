@@ -84,6 +84,8 @@ export default function ProductForm({ initialData }: { initialData?: any }) {
   const [description, setDescription] = useState(initialData?.description || '');
   const [metaTitle, setMetaTitle] = useState(initialData?.metaTitle || '');
   const [metaDescription, setMetaDescription] = useState(initialData?.metaDescription || '');
+  const [metaTitleDe, setMetaTitleDe] = useState(initialData?.metaTitleDe || '');
+  const [metaDescriptionDe, setMetaDescriptionDe] = useState(initialData?.metaDescriptionDe || '');
   
   // Prix régulier = ancien prix barré (compareAtPrice en BDD)
   // Prix promotionnel = prix payé par le client (price en BDD)
@@ -185,6 +187,8 @@ export default function ProductForm({ initialData }: { initialData?: any }) {
       formData.append('description', description);
       formData.append('metaTitle', metaTitle);
       formData.append('metaDescription', metaDescription);
+      formData.append('metaTitleDe', metaTitleDe);
+      formData.append('metaDescriptionDe', metaDescriptionDe);
       
       const imageUrls: string[] = [...existingImages];
 
@@ -605,28 +609,83 @@ export default function ProductForm({ initialData }: { initialData?: any }) {
           </div>
         </div>
 
-        {/* SEO */}
+        {/* SEO Multilingue */}
         <div className="bg-gray-50 p-4 rounded-md border border-gray-200 space-y-4">
-          <h3 className="text-lg font-semibold text-gray-900">SEO (Référencement)</h3>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Titre SEO (Title)</label>
-            <input 
-              type="text" 
-              value={metaTitle}
-              onChange={(e) => setMetaTitle(e.target.value)}
-              placeholder="ex: Kaminholz kaufen | Kammergetrocknet"
-              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-orange-500 focus:border-orange-500"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Méta Description</label>
-            <textarea 
-              value={metaDescription}
-              onChange={(e) => setMetaDescription(e.target.value)}
-              placeholder="ex: Günstig Kaminholz kaufen..."
-              rows={3}
-              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-orange-500 focus:border-orange-500 text-sm"
-            ></textarea>
+          <h3 className="text-lg font-semibold text-gray-900">SEO Multilingue (FR &amp; DE)</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Colonne FR */}
+            <div className="bg-white p-4 rounded-md border border-gray-200 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-red-700">🇫🇷 Français (Suisse romande)</span>
+              </div>
+              <div>
+                <div className="flex justify-between items-center mb-1">
+                  <label className="block text-sm font-medium text-gray-700">Titre SEO (FR)</label>
+                  <span className={`text-xs ${metaTitle.length > 60 ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>
+                    {metaTitle.length}/60
+                  </span>
+                </div>
+                <input
+                  type="text"
+                  value={metaTitle}
+                  onChange={(e) => setMetaTitle(e.target.value)}
+                  placeholder="ex: iPhone 16 Pro – Smartphone Suisse | WÄLTI SHOP"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-orange-500 focus:border-orange-500 text-sm"
+                />
+              </div>
+              <div>
+                <div className="flex justify-between items-center mb-1">
+                  <label className="block text-sm font-medium text-gray-700">Méta Description (FR)</label>
+                  <span className={`text-xs ${metaDescription.length > 155 ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>
+                    {metaDescription.length}/155
+                  </span>
+                </div>
+                <textarea
+                  value={metaDescription}
+                  onChange={(e) => setMetaDescription(e.target.value)}
+                  placeholder="ex: Commandez iPhone 16 Pro dès CHF 1'099.00 sur WÄLTI SHOP..."
+                  rows={3}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-orange-500 focus:border-orange-500 text-sm"
+                ></textarea>
+              </div>
+            </div>
+
+            {/* Colonne DE */}
+            <div className="bg-white p-4 rounded-md border border-gray-200 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-stone-800">🇩🇪 Deutsch (CH &amp; Deutschland)</span>
+              </div>
+              <div>
+                <div className="flex justify-between items-center mb-1">
+                  <label className="block text-sm font-medium text-gray-700">SEO Titel (DE)</label>
+                  <span className={`text-xs ${metaTitleDe.length > 60 ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>
+                    {metaTitleDe.length}/60
+                  </span>
+                </div>
+                <input
+                  type="text"
+                  value={metaTitleDe}
+                  onChange={(e) => setMetaTitleDe(e.target.value)}
+                  placeholder="z. B. iPhone 16 Pro – Smartphone kaufen | WÄLTI SHOP"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-orange-500 focus:border-orange-500 text-sm"
+                />
+              </div>
+              <div>
+                <div className="flex justify-between items-center mb-1">
+                  <label className="block text-sm font-medium text-gray-700">Meta Description (DE)</label>
+                  <span className={`text-xs ${metaDescriptionDe.length > 155 ? 'text-red-600 font-semibold' : 'text-gray-500'}`}>
+                    {metaDescriptionDe.length}/155
+                  </span>
+                </div>
+                <textarea
+                  value={metaDescriptionDe}
+                  onChange={(e) => setMetaDescriptionDe(e.target.value)}
+                  placeholder="z. B. iPhone 16 Pro ab CHF 1'099.00 bei WÄLTI SHOP kaufen..."
+                  rows={3}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-orange-500 focus:border-orange-500 text-sm"
+                ></textarea>
+              </div>
+            </div>
           </div>
         </div>
 

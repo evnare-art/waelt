@@ -5,6 +5,8 @@ import ProductGallery from './ProductGallery';
 import ProductActions from './ProductActions';
 import Link from 'next/link';
 import Image from "next/image";
+import { useLocale } from 'next-intl';
+import { localizePath } from '@/lib/i18nRouting';
 
 const Star = ({ filled = true }: { filled?: boolean }) => (
   <svg
@@ -53,6 +55,7 @@ interface ProductPageClientProps {
 export default function ProductPageClient({ product, enableBuyNow = false, storeName = 'WÄLTI SHOP', translations, shippingInfo, contactSlug = 'contact' }: ProductPageClientProps) {
   // L'image active de la galerie, pilotée par la variation sélectionnée
   const [variationImage, setVariationImage] = useState<string | null>(null);
+  const locale = useLocale();
 
   const reviews = product.reviews || [];
   const avgRating = reviews.length > 0
@@ -128,7 +131,7 @@ export default function ProductPageClient({ product, enableBuyNow = false, store
             {product.categories && product.categories.length > 0
               ? product.categories.map((c: any, index: number) => (
                   <span key={c.id}>
-                    <Link href={`/product-category/${c.slug || c.id}`} className="hover:text-red-600 hover:underline transition-colors">
+                    <Link href={localizePath(`/${c.slug || c.id}`, locale)} className="hover:text-red-600 hover:underline transition-colors">
                       {c.name}
                     </Link>
                     {index < product.categories!.length - 1 ? ', ' : ''}
@@ -144,7 +147,7 @@ export default function ProductPageClient({ product, enableBuyNow = false, store
               <span className="font-semibold text-gray-900">{t?.tags ?? 'Tags :'} </span>
               {product.tags.map((tag: any, index: number) => (
                 <span key={tag.id}>
-                  <Link href={`/shop?tag=${tag.slug || tag.id}`} className="hover:text-orange-600 hover:underline transition-colors">
+                  <Link href={localizePath(`/shop?tag=${tag.slug || tag.id}`, locale)} className="hover:text-orange-600 hover:underline transition-colors">
                     {tag.name}
                   </Link>
                   {index < product.tags!.length - 1 ? ', ' : ''}

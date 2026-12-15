@@ -6,6 +6,7 @@ import { getTranslations, getLocale } from 'next-intl/server';
 import Price from '@/components/Price';
 import Image from 'next/image';
 import { localizeProductTitle, localizeAttributeName, localizeAttributeValue } from '@/lib/catalogTranslation';
+import { localizePath } from '@/lib/i18nRouting';
 
 export const dynamic = 'force-dynamic';
 
@@ -207,7 +208,7 @@ export default async function OrderDetailsPage({
                       </div>
                     )}
                     <div>
-                      <Link href={`/produto/${item.product.slug}`} className="font-semibold text-sm text-gray-900 hover:text-orange-700 transition-colors">
+                      <Link href={localizePath(`/produit/${item.product.slug}`, locale)} className="font-semibold text-sm text-gray-900 hover:text-orange-700 transition-colors">
                         {localizedTitle}
                       </Link>
                       {item.attributes && (

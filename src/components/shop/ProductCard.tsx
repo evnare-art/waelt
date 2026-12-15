@@ -26,7 +26,8 @@ import { useState } from 'react';
 import { useCartStore } from '@/store/cartStore';
 import { useWishlistStore } from '@/store/wishlistStore';
 import { toast } from 'react-hot-toast';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
+import { localizePath } from '@/lib/i18nRouting';
 
 const Star = ({ filled = true }: { filled?: boolean }) => (
   <svg
@@ -46,6 +47,8 @@ export default function ProductCard({ product, view = 'grid', cardStyle = 'desig
   const wishlistStore = useWishlistStore();
   const isWishlisted = wishlistStore.hasItem(product.id);
   const t = useTranslations('ProductCard');
+  const locale = useLocale();
+  const productHref = localizePath(`/produit/${product.slug}`, locale);
 
   const reviews = product.reviews || [];
   const ratingCount = reviews.length;
@@ -55,7 +58,7 @@ export default function ProductCard({ product, view = 'grid', cardStyle = 'desig
     if (product.type === 'variable') {
       e.preventDefault();
       e.stopPropagation();
-      router.push(`/produto/${product.slug}`);
+      router.push(productHref);
       return;
     }
     e.preventDefault();
@@ -121,7 +124,7 @@ export default function ProductCard({ product, view = 'grid', cardStyle = 'desig
   if (view === 'list') {
     return (
       <div
-        onClick={() => router.push(`/produto/${product.slug}`)}
+        onClick={() => router.push(productHref)}
         className="group flex flex-col sm:flex-row bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-lg transition-shadow duration-300 cursor-pointer"
         style={borderColor ? { borderColor } : {}}
       >
@@ -153,7 +156,7 @@ export default function ProductCard({ product, view = 'grid', cardStyle = 'desig
             {product.categories && product.categories.length > 0 ? (
               product.categories.map((c, idx) => (
                 <span key={idx}>
-                  <Link href={`/product-category/${c.slug}`} className="hover:text-orange-600 hover:underline" onClick={(e) => e.stopPropagation()}>
+                  <Link href={localizePath(`/${c.slug}`, locale)} className="hover:text-orange-600 hover:underline" onClick={(e) => e.stopPropagation()}>
                     {c.name}
                   </Link>
                   {idx < product.categories!.length - 1 ? ', ' : ''}
@@ -164,7 +167,7 @@ export default function ProductCard({ product, view = 'grid', cardStyle = 'desig
 
           <h3 className="text-lg font-bold text-gray-900 mb-2 transition-colors">
             <Link
-              href={`/produto/${product.slug}`}
+              href={productHref}
               className="hover:text-orange-600"
               onClick={(e) => e.stopPropagation()}
             >
@@ -210,7 +213,7 @@ export default function ProductCard({ product, view = 'grid', cardStyle = 'desig
 
   return (
     <div
-      onClick={() => router.push(`/produto/${product.slug}`)}
+      onClick={() => router.push(productHref)}
       className="group flex flex-col h-full bg-white border border-gray-200 rounded-lg overflow-hidden hover:shadow-lg transition-shadow duration-300 cursor-pointer"
       style={borderColor ? { borderColor } : {}}
     >
@@ -245,7 +248,7 @@ export default function ProductCard({ product, view = 'grid', cardStyle = 'desig
           {product.categories && product.categories.length > 0 ? (
             product.categories.map((c, idx) => (
               <span key={idx}>
-                <Link href={`/product-category/${c.slug}`} className="hover:text-orange-600 hover:underline" onClick={(e) => e.stopPropagation()}>
+                <Link href={localizePath(`/${c.slug}`, locale)} className="hover:text-orange-600 hover:underline" onClick={(e) => e.stopPropagation()}>
                   {c.name}
                 </Link>
                 {idx < product.categories!.length - 1 ? ', ' : ''}
@@ -260,7 +263,7 @@ export default function ProductCard({ product, view = 'grid', cardStyle = 'desig
           title={product.title}
         >
           <Link
-            href={`/produto/${product.slug}`}
+            href={productHref}
             className="hover:text-orange-600"
             onClick={(e) => e.stopPropagation()}
           >
@@ -281,14 +284,14 @@ export default function ProductCard({ product, view = 'grid', cardStyle = 'desig
         )}
 
         {/* Price (pushed to bottom if title is short) */}
-        <div className="mt-auto flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <div className="mt-auto flex items-center justify-between gap-2">
+          <div className="flex flex-col min-w-0">
             {product.compareAtPrice && (
-              <span className="text-xs text-gray-500 line-through">
+              <span className="text-[11px] sm:text-xs text-gray-500 line-through whitespace-nowrap tabular-nums">
                 <Price amount={product.compareAtPrice} />
               </span>
             )}
-            <span className="text-sm font-bold text-gray-900">
+            <span className="text-sm font-bold text-gray-900 whitespace-nowrap tabular-nums">
               <Price amount={product.price} />
             </span>
           </div>

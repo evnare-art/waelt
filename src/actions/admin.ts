@@ -325,6 +325,10 @@ export async function createProduct(formData: FormData, imageUrls: string[]) {
   const isDealOfTheDay = formData.get('isDealOfTheDay') === 'on';
   const discountLabel = formData.get('discountLabel') as string || undefined;
   const gtin = formData.get('gtin') as string || null;
+  const metaTitle = (formData.get('metaTitle') as string)?.trim() || null;
+  const metaDescription = (formData.get('metaDescription') as string)?.trim() || null;
+  const metaTitleDe = (formData.get('metaTitleDe') as string)?.trim() || null;
+  const metaDescriptionDe = (formData.get('metaDescriptionDe') as string)?.trim() || null;
   
   const forceSalesRaw = formData.get('forceSalesIds') as string;
   const forceSalesIds = forceSalesRaw ? JSON.parse(forceSalesRaw) : [];
@@ -372,6 +376,10 @@ export async function createProduct(formData: FormData, imageUrls: string[]) {
         isDealOfTheDay,
         discountLabel,
         gtin,
+        metaTitle,
+        metaDescription,
+        metaTitleDe,
+        metaDescriptionDe,
         tags: {
           connectOrCreate: tags.map((t: string) => ({
             where: { name: t },
@@ -424,6 +432,10 @@ export async function updateProduct(id: string, formData: FormData, imageUrls: s
   const isDealOfTheDay = formData.get('isDealOfTheDay') === 'on';
   const discountLabel = formData.get('discountLabel') as string || undefined;
   const gtin = formData.get('gtin') as string || null;
+  const metaTitle = (formData.get('metaTitle') as string)?.trim() || null;
+  const metaDescription = (formData.get('metaDescription') as string)?.trim() || null;
+  const metaTitleDe = (formData.get('metaTitleDe') as string)?.trim() || null;
+  const metaDescriptionDe = (formData.get('metaDescriptionDe') as string)?.trim() || null;
 
   const forceSalesRaw = formData.get('forceSalesIds') as string;
   const forceSalesIds = forceSalesRaw ? JSON.parse(forceSalesRaw) : [];
@@ -467,6 +479,10 @@ export async function updateProduct(id: string, formData: FormData, imageUrls: s
         isDealOfTheDay,
         discountLabel,
         gtin,
+        metaTitle,
+        metaDescription,
+        metaTitleDe,
+        metaDescriptionDe,
         tags: {
           set: [],
           connectOrCreate: tags.map((t: string) => ({

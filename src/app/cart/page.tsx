@@ -6,9 +6,10 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { useCurrency } from '@/components/CurrencyProvider';
 import Image from "next/image";
+import { localizePath } from '@/lib/i18nRouting';
 
 export default function CartPage() {
   const router = useRouter();
@@ -16,6 +17,7 @@ export default function CartPage() {
   const [mounted, setMounted] = useState(false);
   const [shippingMethod, setShippingMethod] = useState('free');
   const t = useTranslations('Cart');
+  const locale = useLocale();
   const { formatPrice } = useCurrency();
 
   useEffect(() => {
@@ -82,7 +84,7 @@ export default function CartPage() {
 
                       {/* Image */}
                       <div className="col-span-2 flex justify-center">
-                        <Link href={`/produto/${item.productId}`} className="w-20 h-20 bg-gray-50 border border-gray-200 flex items-center justify-center overflow-hidden">
+                        <Link href={localizePath(`/produit/${item.productId}`, locale)} className="w-20 h-20 bg-gray-50 border border-gray-200 flex items-center justify-center overflow-hidden">
                           {item.image ? (
                             <Image width={800} height={800} src={item.image} alt={item.title} className="max-w-full max-h-full object-contain" />
                           ) : (
@@ -93,7 +95,7 @@ export default function CartPage() {
 
                       {/* Title */}
                       <div className="col-span-4 text-center md:text-left">
-                        <Link href={`/produto/${item.productId}`} className="text-gray-800 hover:text-[#ff4500] font-medium text-sm">
+                        <Link href={localizePath(`/produit/${item.productId}`, locale)} className="text-gray-800 hover:text-[#ff4500] font-medium text-sm">
                           {item.title}
                         </Link>
                         {item.attributes && Object.keys(item.attributes).length > 0 && (

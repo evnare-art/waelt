@@ -129,7 +129,7 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
                     </div>
                     <div className="flex-1 min-w-0 flex flex-col justify-between">
                       <div className="flex justify-between items-start gap-2">
-                        <Link href={localizePath(`/produto/${item.slug}`, locale)} onClick={onClose} className="font-semibold text-gray-900 truncate hover:text-[#e11d48]">
+                        <Link href={localizePath(`/produit/${item.slug}`, locale)} onClick={onClose} className="font-semibold text-gray-900 truncate hover:text-[#e11d48]">
                           {item.title}
                         </Link>
                         <button 

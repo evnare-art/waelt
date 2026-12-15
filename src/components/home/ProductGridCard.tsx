@@ -8,7 +8,8 @@ import Price from '@/components/Price';
 import { useCartStore } from '@/store/cartStore';
 import { useWishlistStore } from '@/store/wishlistStore';
 import QuickViewModal from '@/components/product/QuickViewModal';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
+import { localizePath } from '@/lib/i18nRouting';
 
 const Star = ({ filled = true }: { filled?: boolean }) => (
   <svg
@@ -43,6 +44,8 @@ export default function ProductGridCard({
   const cartStore = useCartStore();
   const wishlistStore = useWishlistStore();
   const t = useTranslations('Home');
+  const locale = useLocale();
+  const productHref = localizePath(`/produit/${product.slug}`, locale);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const isWishlisted = wishlistStore.hasItem(product.id);
   const image = product.images && product.images.length > 0 ? product.images[0] : '';
@@ -82,7 +85,7 @@ export default function ProductGridCard({
   };
 
   const navigateToProduct = () => {
-    router.push(`/produto/${product.slug}`);
+    router.push(productHref);
   };
 
   return (
@@ -200,7 +203,7 @@ export default function ProductGridCard({
               product.categories.map((c: any, idx: number) => (
                 <React.Fragment key={c.slug || c.id || idx}>
                   <Link
-                    href={`/product-category/${c.slug || c.id}`}
+                    href={localizePath(`/${c.slug || c.id}`, locale)}
                     className="hover:text-orange-600 hover:underline transition-colors"
                     onClick={(e) => e.stopPropagation()}
                   >
@@ -214,7 +217,7 @@ export default function ProductGridCard({
             )}
           </div>
           <h3 className="text-sm font-semibold text-gray-800 leading-snug line-clamp-2 mb-2 transition" title={product.title}>
-            <Link href={`/produto/${product.slug}`} className="hover:text-orange-700" onClick={(e) => e.stopPropagation()}>
+            <Link href={productHref} className="hover:text-orange-700" onClick={(e) => e.stopPropagation()}>
               {product.title}
             </Link>
           </h3>

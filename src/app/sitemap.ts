@@ -51,7 +51,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const productPages = products.flatMap((product) =>
     buildLocalizedEntries(
-      `/produto/${product.slug}`,
+      `/produit/${product.slug}`,
       { lastModified: product.updatedAt, changeFrequency: 'weekly', priority: 0.8 },
       baseUrl
     )

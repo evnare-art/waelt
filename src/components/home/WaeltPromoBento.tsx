@@ -7,6 +7,7 @@ import WelcomeCouponBanner, {
   WelcomeCouponConfig,
 } from '@/components/home/WelcomeCouponBanner';
 import { useTranslations, useLocale } from 'next-intl';
+import { localizePath, normalizeLocale } from '@/lib/i18nRouting';
 
 export interface WaeltPromoBentoConfig extends WelcomeCouponConfig {
   watchImage?: string;
@@ -28,7 +29,8 @@ interface WaeltPromoBentoProps {
 
 export default function WaeltPromoBento({ config }: WaeltPromoBentoProps) {
   const t = useTranslations('Home.promo_bento');
-  const isDe = useLocale() === 'de';
+  const locale = normalizeLocale(useLocale());
+  const isDe = locale === 'de';
   const pickText = (val: string | undefined, frDefault: string, translated: string) => {
     if (!val || (isDe && val.trim() === frDefault.trim())) return translated;
     return val;
@@ -38,19 +40,23 @@ export default function WaeltPromoBento({ config }: WaeltPromoBentoProps) {
 
   const watchImage = config?.watchImage || '/promo-smartwatch.png';
   const watchBadge = pickText(config?.watchBadge, 'AUX PRIX JUSTES !', t('watch_badge'));
-  const watchLink =
-    config?.watchLink || '/product-category/smartwatches-montres-de-sport';
+  const watchLink = localizePath(
+    config?.watchLink || '/smartwatches-montres-de-sport',
+    locale
+  );
 
   const laptopImage = config?.laptopImage || '/promo-laptops.png';
   const laptopSubtitle = pickText(config?.laptopSubtitle, 'MACBOOK & NOTEBOOK', t('laptop_subtitle'));
   const laptopBadge = pickText(config?.laptopBadge, 'À PRIX CASSÉS', t('laptop_badge'));
-  const laptopLink =
-    config?.laptopLink || '/product-category/ordinateur-portable';
+  const laptopLink = localizePath(
+    config?.laptopLink || '/ordinateur-portable',
+    locale
+  );
 
   const phoneImage = config?.phoneImage || '/promo-smartphones.png';
   const phoneSubtitle = pickText(config?.phoneSubtitle, 'PROFITEZ DES MEILLEURES OFFRES', t('phone_subtitle'));
   const phoneBadge = pickText(config?.phoneBadge, "JUSQU'À 30% DE RÉDUCTION", t('phone_badge'));
-  const phoneLink = config?.phoneLink || '/product-category/smartphones';
+  const phoneLink = localizePath(config?.phoneLink || '/smartphones', locale);
 
   return (
     <section

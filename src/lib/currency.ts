@@ -53,7 +53,7 @@ export function getCurrencyOptionsFor(
       ...baseChfOptions,
       currencySymbol: '€',
       currencyPosition: 'right-space',
-      thousandSeparator: ' ',
+      thousandSeparator: '\u00A0',
       decimalSeparator: ',',
     };
   }

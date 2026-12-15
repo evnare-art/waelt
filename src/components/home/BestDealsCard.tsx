@@ -7,8 +7,9 @@ import { useRouter } from 'next/navigation';
 import { useCartStore } from '@/store/cartStore';
 import { useWishlistStore } from '@/store/wishlistStore';
 import QuickViewModal from '@/components/product/QuickViewModal';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import Price from '@/components/Price';
+import { localizePath } from '@/lib/i18nRouting';
 
 const Star = ({ filled = true }: { filled?: boolean }) => (
   <svg
@@ -39,6 +40,8 @@ export default function BestDealsCard({
   const cartStore = useCartStore();
   const wishlistStore = useWishlistStore();
   const t = useTranslations('Home');
+  const locale = useLocale();
+  const productHref = localizePath(`/produit/${product.slug || product.id}`, locale);
   const [isQuickViewOpen, setIsQuickViewOpen] = useState(false);
   const isWishlisted = wishlistStore.hasItem(product.id);
 
@@ -75,7 +78,7 @@ export default function BestDealsCard({
   return (
     <>
       <div
-        onClick={() => router.push(`/produto/${product.slug || product.id}`)}
+        onClick={() => router.push(productHref)}
         className="flex-none w-[250px] md:w-[300px] p-5 flex flex-col group/card cursor-pointer hover:shadow-lg transition bg-white border rounded-lg snap-start relative"
         style={{ borderColor }}
       >
@@ -134,7 +137,7 @@ export default function BestDealsCard({
               product.categories.map((c: any, idx: number) => (
                 <React.Fragment key={c.slug || c.id || idx}>
                   <Link
-                    href={`/product-category/${c.slug || c.id}`}
+                    href={localizePath(`/${c.slug || c.id}`, locale)}
                     className="hover:text-orange-600 hover:underline transition-colors"
                     onClick={(e) => e.stopPropagation()}
                   >
@@ -145,7 +148,7 @@ export default function BestDealsCard({
               ))
             ) : product.categorySlug ? (
               <Link
-                href={`/product-category/${product.categorySlug}`}
+                href={localizePath(`/${product.categorySlug}`, locale)}
                 className="hover:text-orange-600 hover:underline transition-colors"
                 onClick={(e) => e.stopPropagation()}
               >
@@ -156,7 +159,7 @@ export default function BestDealsCard({
             )}
           </div>
           <h3 className="text-sm font-medium text-gray-900 line-clamp-2 mb-2 transition" title={product.title}>
-            <Link href={`/produto/${product.slug || product.id}`} className="hover:text-orange-600" onClick={(e) => e.stopPropagation()}>
+            <Link href={productHref} className="hover:text-orange-600" onClick={(e) => e.stopPropagation()}>
               {product.title}
             </Link>
           </h3>

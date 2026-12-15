@@ -726,13 +726,19 @@ export function normalizeStoreUrl(url: string): string {
   const clean = (url || '').trim();
   if (clean === '/ordes') return '/account/orders';
   if (clean === '/categorie-produit/smartwatches-sportuhren/smartwatches') {
-    return '/product-category/smartwatches-montres-de-sport';
+    return '/smartwatches-montres-de-sport';
   }
   if (clean === '/categorie-produit/tablette') {
-    return '/product-category/tablette-2';
+    return '/tablette-2';
   }
   if (clean.startsWith('/categorie-produit/')) {
-    return clean.replace('/categorie-produit/', '/product-category/');
+    return clean.replace('/categorie-produit/', '/');
+  }
+  if (clean.startsWith('/product-category/')) {
+    return clean.replace('/product-category/', '/');
+  }
+  if (clean.startsWith('/produto/')) {
+    return clean.replace('/produto/', '/produit/');
   }
   return clean;
 }

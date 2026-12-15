@@ -12,6 +12,7 @@ import { safeJsonLd } from '@/lib/security';
 import { SITE_URL } from '@/lib/site';
 import { decodeHtmlEntities } from '@/lib/text';
 import { localizeArticle } from '@/lib/catalogTranslation';
+import { localizePath, buildHreflangLanguages } from '@/lib/i18nRouting';
 import Image from "next/image";
 
 export const dynamic = 'force-dynamic';
@@ -34,12 +35,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   );
   const cleanTitle = decodeHtmlEntities((locale !== 'de' && article.metaTitle) || article.title);
   
+  const rawPath = `/blog/${slug}`;
   return {
     title: cleanTitle,
     description: description,
     keywords: article.metaKeywords || undefined,
     alternates: {
-      canonical: `/blog/${slug}`,
+      canonical: localizePath(rawPath, locale),
+      languages: buildHreflangLanguages(rawPath),
     },
     openGraph: {
       title: cleanTitle,
@@ -115,7 +118,7 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
     },
     mainEntityOfPage: {
       '@type': 'WebPage',
-      '@id': `${baseUrl}/blog/${article.slug}`,
+      '@id': `${baseUrl}${localizePath(`/blog/${article.slug}`, locale)}`,
     },
   };
 
@@ -127,19 +130,19 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
         '@type': 'ListItem',
         position: 1,
         name: 'Home',
-        item: baseUrl,
+        item: `${baseUrl}${localizePath('/', locale)}`,
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'Blog',
-        item: `${baseUrl}/blog`,
+        item: `${baseUrl}${localizePath('/blog', locale)}`,
       },
       {
         '@type': 'ListItem',
         position: 3,
         name: cleanArticleTitle,
-        item: `${baseUrl}/blog/${article.slug}`,
+        item: `${baseUrl}${localizePath(`/blog/${article.slug}`, locale)}`,
       },
     ],
   };

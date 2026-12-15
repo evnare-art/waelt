@@ -1,6 +1,8 @@
 import prisma from '@/lib/prisma';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { getCategoryCanonicalPath, getCachedAllCategories } from '@/lib/categories';
+import { getLocale } from 'next-intl/server';
+import { localizePath } from '@/lib/i18nRouting';
 
 const isUuid = (str: string) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(str);
@@ -34,9 +36,12 @@ export default async function ProductCategoryPage({
     notFound();
   }
 
-  // Option B: Redirect /product-category/[slug] to the clean root-level path (e.g. /combustiveis/lenha-e-pellets)
-  const canonicalPath = await getCategoryCanonicalPath(category);
-  const resolvedSearchParams = await searchParams;
+  // Option B: Redirect /product-category/[slug] to the clean root-level path (e.g. /fr/smartphones)
+  const [canonicalPath, locale, resolvedSearchParams] = await Promise.all([
+    getCategoryCanonicalPath(category),
+    getLocale(),
+    searchParams,
+  ]);
   const queryParams = new URLSearchParams();
   for (const [key, value] of Object.entries(resolvedSearchParams)) {
     if (value !== undefined) {
@@ -49,5 +54,5 @@ export default async function ProductCategoryPage({
   }
 
   const queryString = queryParams.toString() ? `?${queryParams.toString()}` : '';
-  permanentRedirect(`${canonicalPath}${queryString}`);
+  permanentRedirect(localizePath(`${canonicalPath}${queryString}`, locale));
 }

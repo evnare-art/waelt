@@ -30,16 +30,16 @@ export function formatPriceNumber(
   // Combine with decimal separator
   const formattedNumber = `${formattedInteger}${options.decimalSeparator}${decimalPart}`;
 
-  // Apply currency symbol position
+  // Apply currency symbol position (non-breaking space keeps symbol & value on one line)
   switch (options.currencyPosition) {
     case 'left':
       return `${options.currencySymbol}${formattedNumber}`;
     case 'left-space':
-      return `${options.currencySymbol} ${formattedNumber}`;
+      return `${options.currencySymbol}\u00A0${formattedNumber}`;
     case 'right':
       return `${formattedNumber}${options.currencySymbol}`;
     case 'right-space':
-      return `${formattedNumber} ${options.currencySymbol}`;
+      return `${formattedNumber}\u00A0${options.currencySymbol}`;
     default:
       return `${options.currencySymbol}${formattedNumber}`;
   }

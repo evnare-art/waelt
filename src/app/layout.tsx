@@ -52,14 +52,11 @@ export async function generateMetadata(): Promise<Metadata> {
     rawPathname = '/';
   }
 
-  const [settingsDb, locale] = await Promise.all([
-    prisma.setting.findMany({
-      where: { key: { in: ['FAVICON_IMAGE', 'HOME_META_TITLE', 'HOME_META_DESCRIPTION', 'HEADER_LOGO_IMAGE', 'GOOGLE_SITE_VERIFICATION'] } }
-    }),
+  const [settingsMap, locale] = await Promise.all([
+    getCachedSettings(),
     getLocale(),
   ]);
   
-  const settingsMap = settingsDb.reduce((acc, s) => ({ ...acc, [s.key]: s.value }), {} as Record<string, string>);
   const faviconUrl = settingsMap['FAVICON_IMAGE'];
   const title = settingsMap['HOME_META_TITLE'] || `${storeName} | High-Tech Suisse`;
   const defaultDesc =
@@ -86,6 +83,8 @@ export async function generateMetadata(): Promise<Metadata> {
       description: description,
       url: baseUrl,
       siteName: storeName,
+      locale: locale === 'de' ? 'de_CH' : 'fr_CH',
+      alternateLocale: locale === 'de' ? ['de_DE', 'fr_CH'] : ['de_CH', 'de_DE'],
       images: [
         {
           url: ogImage,

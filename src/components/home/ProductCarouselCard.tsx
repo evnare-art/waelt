@@ -4,7 +4,8 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useCurrency } from '@/components/CurrencyProvider';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
+import { localizePath } from '@/lib/i18nRouting';
 
 export type TechTabBucket = 'smartphones' | 'smartwatches' | 'laptops' | 'tablets';
 
@@ -91,6 +92,8 @@ export default function ProductCarouselCard({
 }: ProductCarouselCardProps) {
   const { formatPrice } = useCurrency();
   const t = useTranslations('Home.carousel_card');
+  const locale = useLocale();
+  const productHref = localizePath(`/produit/${product.slug}`, locale);
 
   return (
     <div className="w-[84vw] max-w-[320px] sm:max-w-none sm:w-[calc(50%-12px)] lg:w-[calc(25%-18px)] shrink-0 snap-start bg-white rounded-2xl border border-stone-200 hover:border-[#e11d48] hover:shadow-xl hover:-translate-y-1 transition-all duration-300 p-3.5 sm:p-4 flex flex-col justify-between group">
@@ -157,7 +160,7 @@ export default function ProductCarouselCard({
           </div>
 
           {/* Product Image */}
-          <Link href={`/produto/${product.slug}`} className="w-full h-full block">
+          <Link href={productHref} className="w-full h-full block">
             <ProductCardImage
               src={product.images && product.images[0] ? product.images[0] : undefined}
               alt={product.title}
@@ -173,7 +176,7 @@ export default function ProductCarouselCard({
             product.categories.slice(0, 2).map((cat, idx) => (
               <React.Fragment key={cat.slug || idx}>
                 <Link
-                  href={`/product-category/${cat.slug}`}
+                  href={localizePath(`/${cat.slug}`, locale)}
                   className="hover:text-[#e11d48] hover:underline transition-colors"
                   onClick={(e) => e.stopPropagation()}
                 >
@@ -186,7 +189,7 @@ export default function ProductCarouselCard({
             ))
           ) : product.categorySlug ? (
             <Link
-              href={`/product-category/${product.categorySlug}`}
+              href={localizePath(`/${product.categorySlug}`, locale)}
               className="hover:text-[#e11d48] hover:underline transition-colors"
               onClick={(e) => e.stopPropagation()}
             >
@@ -197,7 +200,7 @@ export default function ProductCarouselCard({
           )}
         </div>
 
-        <Link href={`/produto/${product.slug}`}>
+        <Link href={productHref}>
           <h4 className="font-bold text-stone-900 text-sm mt-1 line-clamp-2 min-h-[40px] group-hover:text-[#e11d48] transition-colors">
             {product.title}
           </h4>
@@ -205,14 +208,14 @@ export default function ProductCarouselCard({
       </div>
 
       {/* Price & Add to Cart Button */}
-      <div className="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between gap-2">
-        <div className="min-w-0">
+      <div className="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between gap-1.5">
+        <div className="min-w-0 flex-1">
           {product.compareAtPrice && product.compareAtPrice > product.price && (
-            <span className="text-stone-400 line-through text-xs block font-medium">
+            <span className="text-stone-400 line-through text-[11px] sm:text-xs block font-medium whitespace-nowrap tabular-nums">
               {formatPrice(product.compareAtPrice)}
             </span>
           )}
-          <span className="text-stone-900 font-extrabold text-base sm:text-lg">
+          <span className="text-stone-900 font-extrabold text-[14px] xl:text-[15px] leading-tight tracking-tight whitespace-nowrap tabular-nums block">
             {formatPrice(product.price)}
           </span>
         </div>
@@ -220,7 +223,7 @@ export default function ProductCarouselCard({
         <button
           type="button"
           onClick={() => onAddToCart(product)}
-          className="px-3.5 py-2 bg-stone-900 hover:bg-[#e11d48] text-white rounded-xl text-xs font-bold transition-all shadow-xs active:scale-95 cursor-pointer flex items-center gap-1.5 shrink-0"
+          className="px-2.5 sm:px-3 py-2 bg-stone-900 hover:bg-[#e11d48] text-white rounded-xl text-[11px] sm:text-xs font-bold transition-all shadow-xs active:scale-95 cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap"
           title={t('add_title', { title: product.title })}
         >
           <svg className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

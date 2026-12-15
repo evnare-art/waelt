@@ -3,6 +3,7 @@ import { createClient } from '@/utils/supabase/server';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getTranslations, getLocale } from 'next-intl/server';
+import { localizePath } from '@/lib/i18nRouting';
 
 export const dynamic = 'force-dynamic';
 
@@ -55,7 +56,7 @@ export default async function AccountReviewsPage() {
                   <div className="flex justify-between items-start mb-4">
                     <div>
                       <h3 className="font-bold text-lg text-gray-900">
-                        <Link href={`/produto/${review.product.slug}`} className="hover:text-orange-600">
+                        <Link href={localizePath(`/produit/${review.product.slug}`, locale)} className="hover:text-orange-600">
                           {review.product.title}
                         </Link>
                       </h3>

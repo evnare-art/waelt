@@ -353,7 +353,7 @@ export default function Header({
                     {searchResults.map((product) => (
                       <li key={product.id}>
                         <Link 
-                          href={localizePath(`/produto/${product.slug}`, locale)} 
+                          href={localizePath(`/produit/${product.slug}`, locale)} 
                           onClick={() => {
                             setShowSearchResults(false);
                             setSearchQuery('');
@@ -520,7 +520,7 @@ export default function Header({
                   categories.map((cat) => (
                     <Link 
                       key={cat.id} 
-                      href={localizePath(`/product-category/${cat.slug || cat.id}`, locale)}
+                      href={localizePath(`/${cat.slug || cat.id}`, locale)}
                       className={`flex items-center justify-between px-5 py-2.5 hover:bg-rose-50 hover:text-[#e11d48] transition ${!cat.parentId ? 'font-bold text-stone-900 text-xs bg-stone-50/60' : 'text-stone-600 pl-8 text-xs'}`}
                       onClick={() => setIsBottomCategoryOpen(false)}
                     >
@@ -539,7 +539,7 @@ export default function Header({
                   ].map((cat, idx) => (
                     <Link
                       key={idx}
-                      href={localizePath(`/product-category/${cat.slug}`, locale)}
+                      href={localizePath(`/${cat.slug}`, locale)}
                       className="flex items-center justify-between px-5 py-2.5 hover:bg-rose-50 hover:text-[#e11d48] text-stone-800 text-xs font-semibold transition"
                       onClick={() => setIsBottomCategoryOpen(false)}
                     >

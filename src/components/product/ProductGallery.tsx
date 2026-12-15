@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Image from "next/image";
+import { useLocale } from 'next-intl';
 
 type ProductGalleryProps = {
   images: string[];
@@ -22,6 +23,7 @@ export default function ProductGallery({
 }: ProductGalleryProps) {
   const hasImages = images && images.length > 0;
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const isDe = useLocale() === 'de';
 
   // When a variation image is passed, focus on index 0
   useEffect(() => {
@@ -42,7 +44,7 @@ export default function ProductGallery({
           type="button"
           onClick={() => setSelectedIndex(Math.max(0, selectedIndex - 1))}
           disabled={!hasImages || selectedIndex === 0}
-          aria-label="Foto anterior"
+          aria-label={isDe ? 'Vorheriges Bild' : 'Photo précédente'}
           className="hidden lg:flex w-full py-1 border border-stone-300 rounded text-stone-700 hover:bg-red-50 hover:text-red-600 hover:border-red-500 justify-center disabled:opacity-30 disabled:hover:bg-transparent transition-colors cursor-pointer"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -56,7 +58,7 @@ export default function ProductGallery({
               type="button"
               key={idx} 
               onClick={() => setSelectedIndex(idx)}
-              aria-label={`Ver foto ${idx + 1}`}
+              aria-label={isDe ? `Bild ${idx + 1} anzeigen` : `Voir la photo ${idx + 1}`}
               className={`border-2 rounded-xl overflow-hidden cursor-pointer h-16 w-16 sm:h-20 sm:w-20 shrink-0 transition-all bg-stone-50 p-1 ${
                 idx === selectedIndex 
                   ? 'border-red-600 ring-2 ring-red-500/30 scale-102' 
@@ -67,8 +69,8 @@ export default function ProductGallery({
                 width={120} 
                 height={120} 
                 src={img} 
-                alt={`${title} - Miniatura ${idx + 1}`} 
-                title={`${title} - Miniatura ${idx + 1}`} 
+                alt={isDe ? `${title} - Ansicht ${idx + 1}` : `${title} - Vue ${idx + 1}`} 
+                title={isDe ? `${title} - Ansicht ${idx + 1}` : `${title} - Vue ${idx + 1}`} 
                 className="w-full h-full object-contain" 
               />
             </button>
@@ -84,7 +86,7 @@ export default function ProductGallery({
           type="button"
           onClick={() => setSelectedIndex(Math.min((images?.length || 1) - 1, selectedIndex + 1))}
           disabled={!hasImages || selectedIndex >= Math.min(7, images.length - 1)}
-          aria-label="Próxima foto"
+          aria-label={isDe ? 'Nächstes Bild' : 'Photo suivante'}
           className="hidden lg:flex w-full py-1 border border-stone-300 rounded text-stone-700 hover:bg-red-50 hover:text-red-600 hover:border-red-500 justify-center mt-auto disabled:opacity-30 disabled:hover:bg-transparent transition-colors cursor-pointer"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
