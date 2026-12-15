@@ -348,7 +348,7 @@ export async function getHomepageCatalogData(locale: string = 'fr'): Promise<Hom
           name: localizeCategoryName(cat.name, cat.slug, locale),
           slug: cat.slug,
           href: `/product-category/${cat.slug}`,
-          desc: de ? `${cat._count.products} Produkte` : `${cat._count.products} produits`,
+          desc: de ? 'Auswahl entdecken' : 'Découvrir la sélection',
           image: resolveCategoryImage(cat),
           count: cat._count.products,
         });

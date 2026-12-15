@@ -43,13 +43,8 @@ export default async function CategoryExplorer({ categories = [] }: CategoryExpl
           <Link
             key={cat.id}
             href={cat.href}
-            className="group relative bg-white rounded-2xl border border-stone-200/90 p-3.5 sm:p-4 hover:border-[#e11d48] hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col items-center text-center overflow-hidden"
+            className="group relative bg-white rounded-2xl border border-stone-200/90 p-4 sm:p-5 hover:border-[#e11d48] hover:shadow-xl hover:-translate-y-1 transition-all duration-200 flex flex-col items-center text-center overflow-hidden"
           >
-            {/* Count Badge */}
-            <span className="self-end mb-1 px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 group-hover:bg-rose-50 group-hover:text-[#e11d48] text-[10px] font-bold transition-colors">
-              {cat.count} {cat.count > 1 ? t('product_plural') : t('product_singular')}
-            </span>
-
             {/* Real Product Image Container */}
             <div className="relative w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 rounded-xl bg-stone-50 border border-stone-100 flex items-center justify-center p-2 mb-2.5 sm:mb-3 group-hover:bg-rose-50/40 group-hover:border-rose-200 transition-colors overflow-hidden">
               {cat.image ? (

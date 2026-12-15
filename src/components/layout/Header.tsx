@@ -307,7 +307,7 @@ export default function Header({
                 </div>
                 <div>
                   <span className="font-extrabold text-lg sm:text-xl tracking-tight text-stone-900 block leading-tight">WÄLTI</span>
-                  <span className="text-[11px] font-bold tracking-wider text-red-600 uppercase block">SHOP</span>
+                  <span className="text-[11px] font-bold tracking-wider text-[#e11d48] uppercase block">SHOP</span>
                 </div>
               </div>
             )}
@@ -329,7 +329,7 @@ export default function Header({
             <button 
               type="submit" 
               aria-label="Search"
-              className="bg-[#DC2626] hover:bg-[#B91C1C] text-white w-12 h-full flex items-center justify-center transition-colors rounded-r-md cursor-pointer flex-shrink-0"
+              className="bg-[#e11d48] hover:bg-[#be123c] text-white w-12 h-full flex items-center justify-center transition-colors rounded-r-md cursor-pointer flex-shrink-0"
             >
               {isSearching ? (
                 <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
@@ -371,7 +371,7 @@ export default function Header({
                           <div className="flex-1 min-w-0">
                             <h4 className="text-sm font-semibold text-gray-900 truncate">{product.title}</h4>
                             <div className="flex items-center gap-2 mt-0.5">
-                              <Price amount={product.price} showTax={false} className="text-red-600 font-bold text-sm" />
+                              <Price amount={product.price} showTax={false} className="text-[#e11d48] font-bold text-sm" />
                               {product.compareAtPrice && product.compareAtPrice > product.price && (
                                 <Price amount={product.compareAtPrice} showTax={false} className="text-gray-400 line-through text-xs" />
                               )}
@@ -422,7 +422,7 @@ export default function Header({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
             </svg>
             {mounted && wishlistItems > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 bg-[#DC2626] text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
+              <span className="absolute -top-1.5 -right-1.5 bg-[#e11d48] text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
                 {wishlistItems}
               </span>
             )}
@@ -431,7 +431,7 @@ export default function Header({
           {/* Red Cart Box with White Badge */}
           <div 
             onClick={() => cartStore.setIsOpen(true)}
-            className="relative flex items-center bg-[#DC2626] hover:bg-[#B91C1C] text-white rounded-md px-3 sm:px-4 py-2 cursor-pointer transition shadow-sm h-10 sm:h-11 select-none shrink-0"
+            className="relative flex items-center bg-[#e11d48] hover:bg-[#be123c] text-white rounded-md px-3 sm:px-4 py-2 cursor-pointer transition shadow-sm h-10 sm:h-11 select-none shrink-0"
           >
             {/* Counter Bubble */}
             <span className="absolute -top-2 left-4 sm:left-5 bg-stone-900 text-white text-[11px] sm:text-xs font-black w-5 h-5 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
@@ -460,11 +460,11 @@ export default function Header({
                 />
                 
                 {/* Les 5 fentes verticales blanches caractéristiques */}
-                <rect x="18" y="34" width="3.5" height="18" rx="1.75" fill="#e01b1b" />
-                <rect x="25" y="34" width="3.5" height="18" rx="1.75" fill="#e01b1b" />
-                <rect x="32" y="34" width="3.5" height="18" rx="1.75" fill="#e01b1b" />
-                <rect x="39" y="34" width="3.5" height="18" rx="1.75" fill="#e01b1b" />
-                <rect x="46" y="34" width="3.5" height="18" rx="1.75" fill="#e01b1b" />
+                <rect x="18" y="34" width="3.5" height="18" rx="1.75" fill="#e11d48" />
+                <rect x="25" y="34" width="3.5" height="18" rx="1.75" fill="#e11d48" />
+                <rect x="32" y="34" width="3.5" height="18" rx="1.75" fill="#e11d48" />
+                <rect x="39" y="34" width="3.5" height="18" rx="1.75" fill="#e11d48" />
+                <rect x="46" y="34" width="3.5" height="18" rx="1.75" fill="#e11d48" />
               </svg>
             </div>
 
@@ -493,7 +493,7 @@ export default function Header({
       </div>
 
       {/* Red Navigation Bar (Bottom Bar) */}
-      <div className="hidden lg:block bg-[#DC2626] w-full shadow-inner">
+      <div className="hidden lg:block bg-[#e11d48] w-full shadow-inner">
         <div className="max-w-7xl mx-auto px-4 w-full flex items-center h-12">
           
           {/* ALL CATEGORIES BUTTON (Black block on the left) */}
@@ -520,7 +520,7 @@ export default function Header({
                     <Link 
                       key={cat.id} 
                       href={`/product-category/${cat.slug || cat.id}`}
-                      className={`flex items-center justify-between px-5 py-2.5 hover:bg-red-50 hover:text-red-600 transition ${!cat.parentId ? 'font-bold text-stone-900 text-xs bg-stone-50/60' : 'text-stone-600 pl-8 text-xs'}`}
+                      className={`flex items-center justify-between px-5 py-2.5 hover:bg-rose-50 hover:text-[#e11d48] transition ${!cat.parentId ? 'font-bold text-stone-900 text-xs bg-stone-50/60' : 'text-stone-600 pl-8 text-xs'}`}
                       onClick={() => setIsBottomCategoryOpen(false)}
                     >
                       <span>{cat.name}</span>
@@ -539,7 +539,7 @@ export default function Header({
                     <Link
                       key={idx}
                       href={`/product-category/${cat.slug}`}
-                      className="flex items-center justify-between px-5 py-2.5 hover:bg-red-50 hover:text-red-600 text-stone-800 text-xs font-semibold transition"
+                      className="flex items-center justify-between px-5 py-2.5 hover:bg-rose-50 hover:text-[#e11d48] text-stone-800 text-xs font-semibold transition"
                       onClick={() => setIsBottomCategoryOpen(false)}
                     >
                       <span className="flex items-center gap-2.5">

@@ -35,7 +35,7 @@ export default function BackToTop() {
       onClick={scrollToTop}
       aria-label={t('back_to_top')}
       title={t('back_to_top')}
-      className="fixed bottom-40 lg:bottom-24 right-[30px] z-40 w-11 h-11 rounded-full bg-white/95 hover:bg-[#e11d48] text-stone-800 hover:text-white border border-stone-200/90 hover:border-[#e11d48] shadow-lg backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 flex items-center justify-center cursor-pointer group"
+      className="fixed bottom-40 lg:bottom-24 right-[30px] z-40 w-11 h-11 rounded-2xl bg-gradient-to-br from-[#1C1917] to-[#292524] hover:from-[#e11d48] hover:to-[#be123c] text-white ring-2 ring-white shadow-[0_10px_22px_-6px_rgba(28,25,23,0.45)] hover:shadow-[0_10px_22px_-6px_rgba(225,29,72,0.45)] transition-all duration-200 hover:-translate-y-0.5 flex items-center justify-center cursor-pointer group"
     >
       <svg
         className="w-5 h-5 transition-transform duration-200 group-hover:-translate-y-0.5"
@@ -48,7 +48,7 @@ export default function BackToTop() {
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={2.2}
-          d="M17 15l-5-5-5 5M17 10l-5-5-5 5"
+          d="M5 6h14M12 19V10m0 0l-4.5 4.5M12 10l4.5 4.5"
         />
       </svg>
     </button>

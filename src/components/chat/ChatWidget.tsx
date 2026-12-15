@@ -161,24 +161,22 @@ export default function ChatWidget({ enabled, storeName, storeIcon }: ChatWidget
           onClick={() => setIsOpen(true)}
           aria-label={t('open_chat')}
           title={t('open_chat')}
-          className="relative w-14 h-14 rounded-full bg-[#e11d48] hover:bg-rose-700 text-white shadow-[0_10px_25px_-5px_rgba(225,29,72,0.45)] ring-2 ring-white transition-all duration-200 hover:scale-105 flex items-center justify-center cursor-pointer group"
+          className="relative w-14 h-14 rounded-2xl bg-gradient-to-br from-[#e11d48] to-[#be123c] hover:from-[#be123c] hover:to-[#9f1239] text-white shadow-[0_10px_25px_-5px_rgba(225,29,72,0.45)] ring-2 ring-white transition-all duration-200 hover:-translate-y-0.5 hover:scale-105 flex items-center justify-center cursor-pointer group"
         >
           <span
             aria-hidden="true"
-            className="absolute top-0.5 right-0.5 w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-white"
+            className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-400 ring-2 ring-white"
           />
           <svg
             className="w-7 h-7 transition-transform duration-200 group-hover:scale-105"
-            fill="none"
-            stroke="currentColor"
             viewBox="0 0 24 24"
+            fill="currentColor"
             aria-hidden="true"
           >
             <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.9}
-              d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"
+              fillRule="evenodd"
+              clipRule="evenodd"
+              d="M4.804 21.644A6.707 6.707 0 006 21.75a6.721 6.721 0 003.583-1.029c.774.182 1.584.279 2.417.279 5.322 0 9.75-3.97 9.75-9 0-5.03-4.428-9-9.75-9s-9.75 3.97-9.75 9c0 2.409 1.025 4.587 2.674 6.192.232.226.277.428.254.543a3.73 3.73 0 01-.814 1.686.75.75 0 00.44 1.223zM8.25 10.875a1.125 1.125 0 100 2.25 1.125 1.125 0 000-2.25zM10.875 12a1.125 1.125 0 112.25 0 1.125 1.125 0 01-2.25 0zm4.875-1.125a1.125 1.125 0 100 2.25 1.125 1.125 0 000-2.25z"
             />
           </svg>
         </button>
@@ -190,7 +188,7 @@ export default function ChatWidget({ enabled, storeName, storeIcon }: ChatWidget
           style={{ height: '500px', maxHeight: '80vh' }}
         >
           {/* Header */}
-          <div className="bg-gradient-to-r from-stone-900 via-stone-900 to-[#9f1239] p-4 text-white flex justify-between items-center">
+          <div className="bg-gradient-to-r from-[#1C1917] via-[#1C1917] to-[#9f1239] p-4 text-white flex justify-between items-center">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center overflow-hidden border-2 border-rose-300/60 shrink-0">
                 {storeIcon ? (
@@ -243,7 +241,7 @@ export default function ChatWidget({ enabled, storeName, storeIcon }: ChatWidget
                 />
                 <button
                   type="submit"
-                  className="w-full bg-[#e11d48] hover:bg-rose-700 text-white font-semibold py-2.5 rounded-lg transition mt-2 cursor-pointer shadow-sm"
+                  className="w-full bg-[#e11d48] hover:bg-[#be123c] text-white font-semibold py-2.5 rounded-lg transition mt-2 cursor-pointer shadow-sm"
                 >
                   {t('start_chat')}
                 </button>
@@ -294,7 +292,7 @@ export default function ChatWidget({ enabled, storeName, storeIcon }: ChatWidget
                     type="submit"
                     disabled={!newMessage.trim()}
                     aria-label={t('send_message')}
-                    className="bg-[#e11d48] hover:bg-rose-700 text-white p-2.5 rounded-full disabled:opacity-50 disabled:hover:bg-[#e11d48] transition flex items-center justify-center cursor-pointer shrink-0"
+                    className="bg-[#e11d48] hover:bg-[#be123c] text-white p-2.5 rounded-full disabled:opacity-50 disabled:hover:bg-[#e11d48] transition flex items-center justify-center cursor-pointer shrink-0"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                       <path
