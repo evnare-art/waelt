@@ -245,7 +245,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "WÄLTI SHOP";
 
-  const rawFooterCopyright = settingsMap.FOOTER_COPYRIGHT || '';
+  const rawFooterCopyright = (settingsMap.FOOTER_COPYRIGHT || '').replace(
+    /Todos os direitos reservados\.?/gi,
+    'Tous droits réservés.'
+  );
   const cleanFooterCopyright = rawFooterCopyright
     ? localizeStorefrontSetting('FOOTER_COPYRIGHT', rawFooterCopyright, locale)
     : tFooter('default_copyright');

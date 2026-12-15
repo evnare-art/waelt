@@ -12,7 +12,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  
+
   /* Dynamic Theme Colors mapping */
   --color-orange-50: color-mix(in srgb, var(--theme-primary, #c2410c), white 90%);
   --color-orange-100: color-mix(in srgb, var(--theme-primary, #c2410c), white 80%);
@@ -39,34 +39,38 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-button, 
+button,
 [role="button"],
 a {
   cursor: pointer;
 }
 
-.text-responsive { 
-  font-size: var(--sz-m); 
+.text-responsive {
+  font-size: var(--sz-m);
   line-height: var(--lh-m, normal);
   letter-spacing: var(--ls-m, normal);
-} 
-@media (min-width: 768px) { 
-  .text-responsive { 
-    font-size: var(--sz-t); 
+}
+
+@media (min-width: 768px) {
+  .text-responsive {
+    font-size: var(--sz-t);
     line-height: var(--lh-t, var(--lh-m, normal));
     letter-spacing: var(--ls-t, var(--ls-m, normal));
-  } 
-} 
-@media (min-width: 1024px) { 
-  .text-responsive { 
-    font-size: var(--sz-d); 
+  }
+}
+
+@media (min-width: 1024px) {
+  .text-responsive {
+    font-size: var(--sz-d);
     line-height: var(--lh-d, var(--lh-t, var(--lh-m, normal)));
     letter-spacing: var(--ls-d, var(--ls-t, var(--ls-m, normal)));
-  } 
+  }
 }
 
 /* Force normal word breaking to prevent letters splitting inside words */
-*, ::before, ::after {
+*,
+::before,
+::after {
   word-break: normal !important;
   overflow-wrap: break-word !important;
   hyphens: none !important;
@@ -80,6 +84,7 @@ a {
     opacity: 0;
     transform: translateY(20px);
   }
+
   100% {
     opacity: 1;
     transform: translateY(0);
@@ -91,6 +96,7 @@ a {
     opacity: 0;
     transform: translateX(30px) scale(0.96);
   }
+
   100% {
     opacity: 1;
     transform: translateX(0) scale(1);
@@ -126,8 +132,29 @@ a {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
 /* Hide scrollbar for IE, Edge and Firefox */
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+
+/* Hide Netlify injected badge, drawer and feedback widgets */
+iframe[src*="netlify"],
+iframe[id*="netlify"],
+iframe[title*="Netlify" i],
+div[id*="netlify"],
+div[class*="netlify-badge"],
+#netlify-badge,
+.netlify-badge,
+[data-netlify-deploy-id],
+#netlify-drawer {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  clip: rect(0, 0, 0, 0) !important;
 }

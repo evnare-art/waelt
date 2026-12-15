@@ -60,6 +60,13 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
     // Return early or provide a skeleton if needed
   }
 
+  const handleNavigateAndClose = () => {
+    onClose();
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  };
+
   return (
     <>
       {/* Backdrop */}
@@ -142,7 +149,7 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
                   </div>
                   
                   <div className="flex-1 flex flex-col">
-                    <Link href={localizePath(`/produit/${item.productId}`, locale)} onClick={onClose} className="font-medium text-gray-900 text-sm hover:text-[#e11d48] line-clamp-2 leading-tight mb-2">
+                    <Link href={localizePath(`/produit/${item.productId}`, locale)} scroll={true} onClick={handleNavigateAndClose} className="font-medium text-gray-900 text-sm hover:text-[#e11d48] line-clamp-2 leading-tight mb-2">
                       {item.title}
                     </Link>
                     
@@ -233,18 +240,20 @@ export default function CartDrawer({ isOpen, onClose }: CartDrawerProps) {
           <div className="flex gap-3">
             <Link 
               href={localizePath('/cart', locale)} 
-                onClick={onClose}
-                className="flex-1 flex justify-center items-center py-3 px-4 bg-gray-100 hover:bg-gray-200 text-gray-800 font-medium rounded-md transition"
-              >
-                {t('view_cart')}
-              </Link>
-              <Link 
-                href={localizePath('/checkout', locale)} 
-                onClick={onClose}
-                className="flex-1 flex justify-center items-center py-3 px-4 bg-[#e11d48] hover:bg-[#be123c] text-white font-medium rounded-md transition"
-              >
-                {t('checkout')}
-              </Link>
+              scroll={true}
+              onClick={handleNavigateAndClose}
+              className="flex-1 flex justify-center items-center py-3 px-4 bg-gray-100 hover:bg-gray-200 text-gray-800 font-medium rounded-md transition"
+            >
+              {t('view_cart')}
+            </Link>
+            <Link 
+              href={localizePath('/checkout', locale)} 
+              scroll={true}
+              onClick={handleNavigateAndClose}
+              className="flex-1 flex justify-center items-center py-3 px-4 bg-[#e11d48] hover:bg-[#be123c] text-white font-medium rounded-md transition"
+            >
+              {t('checkout')}
+            </Link>
           </div>
         </div>
       </div>
