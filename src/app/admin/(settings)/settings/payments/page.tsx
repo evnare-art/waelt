@@ -9,7 +9,7 @@ export default async function PaymentsSettingsPage() {
   const settings = await getSettings();
 
   return (
-    <div className="max-w-4xl">
+    <div className="max-w-5xl">
       <PaymentsForm initialSettings={settings} />
     </div>
   );

@@ -586,9 +586,7 @@ function generateInvoiceTable(
     ) || Number(order.total) || 0;
 
   const shippingLabel =
-    shippingCost === 0
-      ? `${labels.freeLabel}${shippingMethodName ? ` (${pdfSafeText(shippingMethodName)})` : ''}`
-      : formatMoney(shippingCost);
+    shippingCost === 0 ? labels.freeLabel : formatMoney(shippingCost);
 
   const orderTotal = Number(order.total) || 0;
   const netBase = orderTotal / (1 + vatRate / 100);

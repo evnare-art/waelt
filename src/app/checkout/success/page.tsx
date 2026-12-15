@@ -11,6 +11,11 @@ import {
   convertFromChf,
   getCurrencyOptionsFor,
 } from '@/lib/currency';
+import { localizePath } from '@/lib/i18nRouting';
+import {
+  formatBankTransferPlainText,
+  parseBankTransferConfig,
+} from '@/lib/bankTransferConfig';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +35,7 @@ export default async function CheckoutSuccessPage({
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center">
         <h1 className="text-3xl font-bold text-gray-900 mb-4">{t('order_not_found')}</h1>
-        <Link href="/shop" className="inline-block bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 px-8 rounded transition-colors">
+        <Link href={localizePath('/shop', locale)} className="inline-block bg-[#e11d48] hover:bg-[#be123c] text-white font-bold py-3 px-8 rounded transition-colors">
           {tCart('back_to_shop')}
         </Link>
       </div>
@@ -46,7 +51,7 @@ export default async function CheckoutSuccessPage({
     return (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center">
         <h1 className="text-3xl font-bold text-gray-900 mb-4">{t('order_not_found')}</h1>
-        <Link href="/shop" className="inline-block bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 px-8 rounded transition-colors">
+        <Link href={localizePath('/shop', locale)} className="inline-block bg-[#e11d48] hover:bg-[#be123c] text-white font-bold py-3 px-8 rounded transition-colors">
           {tCart('back_to_shop')}
         </Link>
       </div>
@@ -99,6 +104,15 @@ export default async function CheckoutSuccessPage({
   };
 
   const addressToShow = metadata?.shipping || metadata?.billing;
+  const orderCode = order.id.slice(-6).toUpperCase();
+  const supportEmail =
+    settings.CONTACT_EMAIL_DISPLAY ||
+    settings.FOOTER_SUPPORT_EMAIL ||
+    'info@waeltishop.com';
+  const bankConfig = parseBankTransferConfig(settings, locale);
+  const visibleBankFields = bankConfig.fields.filter(
+    (f) => f.label.trim() && f.value.trim()
+  );
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -150,7 +164,14 @@ export default async function CheckoutSuccessPage({
               <tr className="bg-white">
                 <td className="p-4 border border-gray-200 font-bold text-gray-900 text-right">{t('shipping_colon')}</td>
                 <td className="p-4 border border-gray-200 text-gray-900">
-                  <span className="font-bold">{formatPrice(metadata?.shippingCost || 0)}</span> <span className="text-sm text-gray-500 block sm:inline">{t('via')} {metadata?.shippingMethodName || t('standard_delivery')}</span>
+                  {(metadata?.shippingCost || 0) === 0 ? (
+                    <span className="font-bold">{locale === 'de' ? 'Kostenlos' : 'Gratuit'}</span>
+                  ) : (
+                    <>
+                      <span className="font-bold">{formatPrice(metadata.shippingCost)}</span>{' '}
+                      <span className="text-sm text-gray-500 block sm:inline">{t('via')} {metadata?.shippingMethodName || t('standard_delivery')}</span>
+                    </>
+                  )}
                 </td>
               </tr>
               <tr className="bg-white">
@@ -191,8 +212,14 @@ export default async function CheckoutSuccessPage({
               <div className="flex justify-between items-center text-sm">
                 <span className="font-bold text-gray-900">{t('shipping_colon')}</span>
                 <div className="text-right">
-                  <span className="font-bold">{formatPrice(metadata?.shippingCost || 0)}</span> 
-                  <span className="text-xs text-gray-500 block">{t('via')} {metadata?.shippingMethodName || t('standard_delivery')}</span>
+                  {(metadata?.shippingCost || 0) === 0 ? (
+                    <span className="font-bold">{locale === 'de' ? 'Kostenlos' : 'Gratuit'}</span>
+                  ) : (
+                    <>
+                      <span className="font-bold">{formatPrice(metadata.shippingCost)}</span>
+                      <span className="text-xs text-gray-500 block">{t('via')} {metadata?.shippingMethodName || t('standard_delivery')}</span>
+                    </>
+                  )}
                 </div>
               </div>
               <div className="flex justify-between items-center pt-3 border-t border-gray-200">
@@ -244,23 +271,47 @@ export default async function CheckoutSuccessPage({
         </div>
       </div>
 
-      {order.paymentMethod === 'BANK_TRANSFER' && (settings.BANK_TRANSFER_IBAN || settings.BANK_TRANSFER_ACCOUNT_HOLDER || settings.BANK_TRANSFER_BIC || settings.BANK_TRANSFER_BANK_NAME) && (
-        <div className="mt-8 bg-gray-50 border border-gray-200 rounded-lg p-6">
-          <h3 className="font-bold text-gray-900 mb-2">{t('bank_transfer_instructions_title')}</h3>
-          <p className="text-sm text-gray-600 mb-4">
-            {settings.BANK_TRANSFER_INSTRUCTIONS || t('bank_transfer_instructions_desc')}
-          </p>
-          <div className="bg-white p-4 rounded border border-gray-200 font-mono text-sm space-y-2">
-            {settings.BANK_TRANSFER_ACCOUNT_HOLDER && <p><strong>{t('account_holder')}</strong> {settings.BANK_TRANSFER_ACCOUNT_HOLDER}</p>}
-            {settings.BANK_TRANSFER_IBAN && <p><strong>{t('iban')}</strong> {settings.BANK_TRANSFER_IBAN}</p>}
-            {settings.BANK_TRANSFER_BIC && <p><strong>{t('bic')}</strong> {settings.BANK_TRANSFER_BIC}</p>}
-            {settings.BANK_TRANSFER_BANK_NAME && <p><strong>{t('bank')}</strong> {settings.BANK_TRANSFER_BANK_NAME}</p>}
-          </div>
+      {order.paymentMethod === 'BANK_TRANSFER' && bankConfig.enabledInEmail && (
+        <div className="mt-8 bg-[#fff1f2] border border-[#fecdd3] rounded-lg p-6">
+          <h3 className="font-bold text-[#be123c] mb-2">
+            💳 {bankConfig.title || t('bank_transfer_instructions_title')}
+          </h3>
+          {bankConfig.introText && (
+            <p className="text-sm text-gray-700 mb-4 whitespace-pre-line">
+              {formatBankTransferPlainText(bankConfig.introText, {
+                orderId: orderCode,
+                email: supportEmail,
+              })}
+            </p>
+          )}
+          {visibleBankFields.length > 0 && (
+            <div className="bg-white p-4 rounded border border-[#fecdd3] text-sm space-y-2 mb-4">
+              {visibleBankFields.map((field) => (
+                <p key={field.id} className="flex flex-wrap gap-2">
+                  <strong className="text-[#881337] min-w-[150px]">{field.label} :</strong>
+                  <span className={field.monospace ? 'font-mono font-semibold' : 'font-semibold text-gray-900'}>
+                    {formatBankTransferPlainText(field.value, {
+                      orderId: orderCode,
+                      email: supportEmail,
+                    })}
+                  </span>
+                </p>
+              ))}
+            </div>
+          )}
+          {bankConfig.footerNote && (
+            <p className="text-xs text-[#9f1239] whitespace-pre-line">
+              {formatBankTransferPlainText(bankConfig.footerNote, {
+                orderId: orderCode,
+                email: supportEmail,
+              })}
+            </p>
+          )}
         </div>
       )}
       
       <div className="mt-8 text-center">
-        <Link href="/shop" className="inline-block bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 px-8 rounded transition-colors">
+        <Link href={localizePath('/shop', locale)} className="inline-block bg-[#e11d48] hover:bg-[#be123c] text-white font-bold py-3 px-8 rounded transition-colors">
           {tCart('back_to_shop')}
         </Link>
       </div>

@@ -5,6 +5,7 @@ import { ChatSender, ChatSessionStatus } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/auth';
 import { checkRateLimit } from '@/lib/rateLimit';
+import { SITE_URL } from '@/lib/site';
 
 // UUID validation helper
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -89,7 +90,7 @@ async function createChatMessage(sessionId: string, sender: ChatSender, content:
   if (sender === ChatSender.CUSTOMER) {
     // Notify Admin via Email (info@waeltishop.com)
     try {
-      const storeUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://waeltishop.com';
+      const storeUrl = SITE_URL;
       const {
         getAdminNotificationEmail,
         sendAdminNewChatMessageEmail,

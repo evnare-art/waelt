@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { sendReviewRequestEmail } from '@/lib/mailer';
+import { SITE_URL } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,7 +43,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ success: true, message: 'No eligible orders found' });
     }
 
-    const storeUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://waeltishop.com';
+    const storeUrl = SITE_URL;
     let processedCount = 0;
 
     for (const order of eligibleOrders) {

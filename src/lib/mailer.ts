@@ -17,6 +17,12 @@ import {
   THANK_YOU_SETTING_KEYS,
   parseThankYouConfig,
 } from '@/lib/thankYouConfig';
+import {
+  BANK_TRANSFER_SETTING_KEYS,
+  parseBankTransferConfig,
+  formatBankTransferPlainText,
+} from '@/lib/bankTransferConfig';
+import { SITE_URL } from '@/lib/site';
 
 export const DEFAULT_ADMIN_EMAIL = 'info@waeltishop.com';
 
@@ -112,6 +118,29 @@ function renderLogoHtml(logo: string, storeName: string, compact = false): strin
   const safeUrl = logo && /^https?:\/\//i.test(logo) ? escapeHtml(logo) : 'https://waeltishop.com/logo.png';
   const height = compact ? 40 : 48;
   return `<div style="text-align: left; margin-bottom: ${compact ? 20 : 25}px;"><img src="${safeUrl}" alt="${escapeHtml(storeName)}" style="max-height: ${height}px; width: auto; object-fit: contain;" /></div>`;
+}
+
+function formatShippingMethodLabel(
+  rawName: string | undefined,
+  shippingCost: number,
+  locale: AppLocale
+): string {
+  if (!shippingCost || shippingCost <= 0 || !rawName) {
+    return '';
+  }
+  const clean = rawName.trim();
+  const lower = clean.toLowerCase();
+  let localized = clean;
+  if (locale === 'de') {
+    if (lower.includes('express')) localized = 'Expressversand';
+    else if (lower.includes('standard')) localized = 'Standardversand';
+    else if (lower.includes('gratuit') || lower.includes('free')) localized = 'Kostenloser Versand';
+  } else {
+    if (lower.includes('express')) localized = 'Livraison express';
+    else if (lower.includes('standard')) localized = 'Livraison standard';
+    else if (lower.includes('kostenlos') || lower.includes('free')) localized = 'Livraison gratuite';
+  }
+  return ` (${escapeHtml(localized)})`;
 }
 
 export async function getAdminNotificationEmail(): Promise<string> {
@@ -434,15 +463,14 @@ export async function sendClientOrderConfirmation(
       order.total;
 
     const freeLabel = locale === 'de' ? 'Kostenlos' : 'Gratuit';
+    const shippingCostValue = Number(metadata?.shippingCost) || 0;
     const shippingCostStr =
-      metadata?.shippingCost === 0
-        ? freeLabel
-        : metadata?.shippingCost
-          ? formatMoney(metadata.shippingCost)
-          : formatMoney(0);
-    const shippingMethod = metadata?.shippingMethodName
-      ? `(${escapeHtml(metadata.shippingMethodName)})`
-      : '';
+      shippingCostValue === 0 ? freeLabel : formatMoney(shippingCostValue);
+    const shippingMethod = formatShippingMethodLabel(
+      metadata?.shippingMethodName,
+      shippingCostValue,
+      locale
+    );
     const discountAmount = Number(metadata?.discount) || 0;
 
     const paymentMethodStr = formatPaymentMethod(order.paymentMethod, locale);
@@ -464,10 +492,13 @@ export async function sendClientOrderConfirmation(
         where: {
           key: {
             in: [
+              BANK_TRANSFER_SETTING_KEYS.fr,
+              BANK_TRANSFER_SETTING_KEYS.de,
               'BANK_TRANSFER_ACCOUNT_HOLDER',
               'BANK_TRANSFER_IBAN',
               'BANK_TRANSFER_BIC',
               'BANK_TRANSFER_BANK_NAME',
+              'BANK_TRANSFER_CHECKOUT_MESSAGE',
             ],
           },
         },
@@ -477,44 +508,49 @@ export async function sendClientOrderConfirmation(
         {} as Record<string, string>
       );
 
-      bankDetailsHtml =
-        locale === 'de'
-          ? `
+      const bankConfig = parseBankTransferConfig(bankMap, locale);
+
+      const renderRichBankHtml = (rawText: string) => {
+        if (!rawText) return '';
+        const safeEmail = escapeHtml(ctx.storeEmail);
+        return escapeHtml(rawText)
+          .replace(/#\{orderId\}/g, `<strong>#${orderId}</strong>`)
+          .replace(/\{orderId\}/g, `<strong>${orderId}</strong>`)
+          .replace(
+            /\{email\}/g,
+            `<a href="mailto:${safeEmail}" style="color: #be123c; text-decoration: underline;">${safeEmail}</a>`
+          )
+          .replace(/\n/g, '<br/>');
+      };
+
+      const visibleFields = bankConfig.fields.filter(
+        (f) => f.label.trim() && f.value.trim()
+      );
+
+      if (bankConfig.enabledInEmail) {
+        const rowsHtml = visibleFields
+          .map((field) => {
+            const valHtml = escapeHtml(
+              formatBankTransferPlainText(field.value, {
+                orderId,
+                email: ctx.storeEmail,
+              })
+            );
+            const valueStyle = field.monospace
+              ? 'letter-spacing: 1px; font-family: monospace;'
+              : '';
+            return `<tr><td style="width: 160px; color: #881337; vertical-align: top; padding: 3px 8px 3px 0;">${escapeHtml(field.label)} :</td><td style="padding: 3px 0;"><strong style="${valueStyle}">${valHtml}</strong></td></tr>`;
+          })
+          .join('');
+
+        bankDetailsHtml = `
         <div style="background-color: #fff1f2; border: 1px solid #fecdd3; border-radius: 8px; padding: 20px; margin: 24px 0;">
-          <h4 style="margin-top: 0; margin-bottom: 10px; color: #be123c; font-size: 15px; font-weight: bold;">
-            💳 Bankverbindung für Ihre Überweisung
-          </h4>
-          <p style="font-size: 13px; color: #334155; margin-bottom: 12px; line-height: 1.5;">
-            Bitte überweisen Sie den Gesamtbetrag auf das untenstehende Konto und geben Sie unbedingt die Bestellnummer <strong>#${orderId}</strong> als Verwendungszweck an.
-          </p>
-          <table style="width: 100%; font-size: 13px; color: #1e293b; line-height: 1.8;">
-            ${bankMap.BANK_TRANSFER_ACCOUNT_HOLDER ? `<tr><td style="width: 140px; color: #881337;">Kontoinhaber:</td><td><strong>${escapeHtml(bankMap.BANK_TRANSFER_ACCOUNT_HOLDER)}</strong></td></tr>` : ''}
-            ${bankMap.BANK_TRANSFER_IBAN ? `<tr><td style="color: #881337;">IBAN:</td><td><strong style="letter-spacing: 1px; font-family: monospace;">${escapeHtml(bankMap.BANK_TRANSFER_IBAN)}</strong></td></tr>` : ''}
-            ${bankMap.BANK_TRANSFER_BIC ? `<tr><td style="color: #881337;">BIC / SWIFT:</td><td><strong>${escapeHtml(bankMap.BANK_TRANSFER_BIC)}</strong></td></tr>` : ''}
-            ${bankMap.BANK_TRANSFER_BANK_NAME ? `<tr><td style="color: #881337;">Bank:</td><td><strong>${escapeHtml(bankMap.BANK_TRANSFER_BANK_NAME)}</strong></td></tr>` : ''}
-          </table>
-          <p style="font-size: 12px; color: #9f1239; margin-top: 12px; margin-bottom: 0;">
-            Sobald die Zahlung eingegangen ist, wird Ihre Bestellung umgehend vorbereitet und versandt. Sie können uns den Zahlungsbeleg auch direkt an ${escapeHtml(ctx.storeEmail)} senden.
-          </p>
-        </div>`
-          : `
-        <div style="background-color: #fff1f2; border: 1px solid #fecdd3; border-radius: 8px; padding: 20px; margin: 24px 0;">
-          <h4 style="margin-top: 0; margin-bottom: 10px; color: #be123c; font-size: 15px; font-weight: bold;">
-            💳 Coordonnées pour le virement bancaire
-          </h4>
-          <p style="font-size: 13px; color: #334155; margin-bottom: 12px; line-height: 1.5;">
-            Veuillez effectuer le virement du montant total sur le compte ci-dessous en indiquant impérativement le numéro de commande <strong>#${orderId}</strong> comme référence.
-          </p>
-          <table style="width: 100%; font-size: 13px; color: #1e293b; line-height: 1.8;">
-            ${bankMap.BANK_TRANSFER_ACCOUNT_HOLDER ? `<tr><td style="width: 150px; color: #881337;">Titulaire du compte :</td><td><strong>${escapeHtml(bankMap.BANK_TRANSFER_ACCOUNT_HOLDER)}</strong></td></tr>` : ''}
-            ${bankMap.BANK_TRANSFER_IBAN ? `<tr><td style="color: #881337;">IBAN :</td><td><strong style="letter-spacing: 1px; font-family: monospace;">${escapeHtml(bankMap.BANK_TRANSFER_IBAN)}</strong></td></tr>` : ''}
-            ${bankMap.BANK_TRANSFER_BIC ? `<tr><td style="color: #881337;">BIC / SWIFT :</td><td><strong>${escapeHtml(bankMap.BANK_TRANSFER_BIC)}</strong></td></tr>` : ''}
-            ${bankMap.BANK_TRANSFER_BANK_NAME ? `<tr><td style="color: #881337;">Banque :</td><td><strong>${escapeHtml(bankMap.BANK_TRANSFER_BANK_NAME)}</strong></td></tr>` : ''}
-          </table>
-          <p style="font-size: 12px; color: #9f1239; margin-top: 12px; margin-bottom: 0;">
-            Dès réception de votre virement, votre commande sera préparée et expédiée rapidement. Vous pouvez également nous transmettre l'avis de virement à ${escapeHtml(ctx.storeEmail)}.
-          </p>
+          ${bankConfig.title ? `<h4 style="margin-top: 0; margin-bottom: 10px; color: #be123c; font-size: 15px; font-weight: bold;">💳 ${escapeHtml(bankConfig.title)}</h4>` : ''}
+          ${bankConfig.introText ? `<p style="font-size: 13px; color: #334155; margin-bottom: 12px; line-height: 1.5;">${renderRichBankHtml(bankConfig.introText)}</p>` : ''}
+          ${rowsHtml ? `<table style="width: 100%; font-size: 13px; color: #1e293b; line-height: 1.6; margin-bottom: 10px;">${rowsHtml}</table>` : ''}
+          ${bankConfig.footerNote ? `<p style="font-size: 12px; color: #9f1239; margin-top: 10px; margin-bottom: 0; line-height: 1.5;">${renderRichBankHtml(bankConfig.footerNote)}</p>` : ''}
         </div>`;
+      }
     }
 
     const addressesHtml = renderOrderAddressesHtml(metadata, userName, locale, true);
@@ -684,15 +720,14 @@ export async function sendAdminOrderNotification(
         0
       ) ??
       order.total;
+    const shippingCostValue = Number(metadata?.shippingCost) || 0;
     const shippingCostStr =
-      metadata?.shippingCost === 0
-        ? 'Gratuit'
-        : metadata?.shippingCost
-          ? formatMoney(metadata.shippingCost)
-          : formatMoney(0);
-    const shippingMethod = metadata?.shippingMethodName
-      ? `(${escapeHtml(metadata.shippingMethodName)})`
-      : '';
+      shippingCostValue === 0 ? 'Gratuit' : formatMoney(shippingCostValue);
+    const shippingMethod = formatShippingMethodLabel(
+      metadata?.shippingMethodName,
+      shippingCostValue,
+      'fr'
+    );
 
     const b = metadata?.billing || {};
     const billingName = escapeHtml(
@@ -766,7 +801,7 @@ export async function sendAdminOrderNotification(
         ${addressesHtml}
 
         <div style="text-align: center; margin-top: 32px; margin-bottom: 20px;">
-          <a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://waeltishop.com'}/admin/orders/${order.id}" style="background-color: #e11d48; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 13px; display: inline-block;">
+          <a href="${SITE_URL}/admin/orders/${order.id}" style="background-color: #e11d48; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 13px; display: inline-block;">
             Gérer la commande dans l'admin
           </a>
         </div>
@@ -904,15 +939,14 @@ export async function sendOrderStatusUpdate(
       ) ??
       order.total;
     const freeLabel = locale === 'de' ? 'Kostenlos' : 'Gratuit';
+    const shippingCostValue = Number(metadata?.shippingCost) || 0;
     const shippingCostStr =
-      metadata?.shippingCost === 0
-        ? freeLabel
-        : metadata?.shippingCost
-          ? formatMoney(metadata.shippingCost)
-          : formatMoney(0);
-    const shippingMethod = metadata?.shippingMethodName
-      ? `(${escapeHtml(metadata.shippingMethodName)})`
-      : '';
+      shippingCostValue === 0 ? freeLabel : formatMoney(shippingCostValue);
+    const shippingMethod = formatShippingMethodLabel(
+      metadata?.shippingMethodName,
+      shippingCostValue,
+      locale
+    );
     const paymentMethodStr = formatPaymentMethod(order.paymentMethod, locale);
     const itemsHtml = renderOrderItemsRowsHtml(
       order.orderItems || [],
@@ -1871,5 +1905,218 @@ export async function sendAdminAlertEmail({
     });
   } catch (err) {
     console.error('Échec de l’envoi de l’e-mail d’alerte administrateur :', err);
+  }
+}
+
+// 10A. Customer Account Confirmation Email (Double Opt-In FR / DE)
+export async function sendAccountConfirmationEmail(
+  userEmail: string,
+  userName: string,
+  confirmUrl: string,
+  localeInput: string = 'fr'
+) {
+  try {
+    const locale = normalizeLocale(localeInput);
+    const ctx = await getStoreMailContext().catch(() => ({
+      settings: {} as Record<string, string>,
+      storeName: 'WÄLTI SHOP',
+      storeEmail: DEFAULT_ADMIN_EMAIL,
+      storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf',
+      logo: 'https://waeltishop.com/logo.png',
+      baseCurrency: 'CHF' as SupportedCurrency,
+      defaultRate: resolveChfToEurRate(undefined),
+      currencyOptions: defaultCurrencyOptions,
+    }));
+
+    const logoHtml = renderLogoHtml(ctx.logo, ctx.storeName);
+    const safeName = escapeHtml(
+      userName || (locale === 'de' ? 'Kundin / Kunde' : 'Client(e)')
+    );
+
+    const copy =
+      locale === 'de'
+        ? {
+            heading: 'Bitte bestätigen Sie Ihr Kundenkonto',
+            hello: `Hallo ${safeName},`,
+            body: `vielen Dank für Ihre Registrierung bei <strong>${escapeHtml(ctx.storeName)}</strong>! Klicken Sie auf den folgenden Button, um Ihre E-Mail-Adresse zu bestätigen und Ihr Konto zu aktivieren:`,
+            cta: 'Konto jetzt bestätigen',
+            note: 'Dieser Bestätigungslink ist 24 Stunden gültig. Falls Sie kein Konto erstellt haben, können Sie diese E-Mail einfach ignorieren.',
+            subject: `Bestätigen Sie Ihr Kundenkonto - ${ctx.storeName}`,
+          }
+        : {
+            heading: 'Confirmez la création de votre compte',
+            hello: `Bonjour ${safeName},`,
+            body: `merci pour votre inscription sur <strong>${escapeHtml(ctx.storeName)}</strong> ! Cliquez sur le bouton ci-dessous pour valider votre adresse e-mail et activer votre compte client :`,
+            cta: 'Confirmer mon compte',
+            note: 'Ce lien de confirmation est valable pendant 24 heures. Si vous n’êtes pas à l’origine de cette inscription, vous pouvez ignorer cet e-mail.',
+            subject: `Confirmez votre compte client - ${ctx.storeName}`,
+          };
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1e293b; line-height: 1.6; padding: 25px; background: #ffffff;">
+        ${logoHtml}
+        <h1 style="font-size: 22px; color: #0f172a; margin-top: 0; margin-bottom: 14px;">${copy.heading}</h1>
+        <p style="font-size: 14px; color: #475569; margin-bottom: 10px;">${copy.hello}</p>
+        <p style="font-size: 14px; color: #475569; margin-bottom: 24px;">${copy.body}</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="${confirmUrl}" style="background-color: #e11d48; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 14px; display: inline-block;">
+            ${copy.cta}
+          </a>
+        </p>
+        <p style="font-size: 12px; color: #64748b; margin-top: 25px;">${copy.note}</p>
+        <div style="border-top: 1px solid #e2e8f0; margin-top: 28px; padding-top: 18px; text-align: center; font-size: 11px; color: #94a3b8;">
+          <strong style="color: #64748b;">${escapeHtml(ctx.storeName)}</strong><br/>
+          ${escapeHtml(ctx.storeAddress)}<br/>
+          ${escapeHtml(ctx.storeEmail)}
+        </div>
+      </div>
+    `;
+
+    return sendEmail({ to: userEmail, subject: copy.subject, html });
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+// 10B. Customer Account Welcome Email (after confirmation, FR / DE)
+export async function sendAccountWelcomeEmail(
+  userEmail: string,
+  userName: string,
+  localeInput: string = 'fr'
+) {
+  try {
+    const locale = normalizeLocale(localeInput);
+    const ctx = await getStoreMailContext().catch(() => ({
+      settings: {} as Record<string, string>,
+      storeName: 'WÄLTI SHOP',
+      storeEmail: DEFAULT_ADMIN_EMAIL,
+      storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf',
+      logo: 'https://waeltishop.com/logo.png',
+      baseCurrency: 'CHF' as SupportedCurrency,
+      defaultRate: resolveChfToEurRate(undefined),
+      currencyOptions: defaultCurrencyOptions,
+    }));
+
+    const logoHtml = renderLogoHtml(ctx.logo, ctx.storeName);
+    const safeName = escapeHtml(
+      userName || (locale === 'de' ? 'Kundin / Kunde' : 'Client(e)')
+    );
+    const loginUrl = `${SITE_URL}/${locale}/login`;
+
+    const copy =
+      locale === 'de'
+        ? {
+            heading: `Willkommen bei ${escapeHtml(ctx.storeName)}!`,
+            hello: `Hallo ${safeName},`,
+            body: 'Ihr Kundenkonto wurde erfolgreich bestätigt. Sie können sich jetzt anmelden, Ihre Bestellungen verfolgen, Rechnungen herunterladen und Ihre Lieferadressen verwalten.',
+            cta: 'Zu meinem Konto',
+            support: `Bei Fragen hilft Ihnen unser Kundenservice jederzeit unter <a href="mailto:${escapeHtml(ctx.storeEmail)}" style="color: #e11d48; font-weight: bold; text-decoration: none;">${escapeHtml(ctx.storeEmail)}</a> weiter.`,
+            subject: `Willkommen bei ${ctx.storeName} – Ihr Konto ist aktiv!`,
+          }
+        : {
+            heading: `Bienvenue chez ${escapeHtml(ctx.storeName)} !`,
+            hello: `Bonjour ${safeName},`,
+            body: 'Votre compte client est désormais activé. Vous pouvez vous connecter à tout moment pour suivre vos commandes, télécharger vos factures et gérer vos adresses de livraison.',
+            cta: 'Accéder à mon compte',
+            support: `Pour toute question, notre service client reste à votre disposition à l’adresse <a href="mailto:${escapeHtml(ctx.storeEmail)}" style="color: #e11d48; font-weight: bold; text-decoration: none;">${escapeHtml(ctx.storeEmail)}</a>.`,
+            subject: `Bienvenue chez ${ctx.storeName} – Votre compte est activé !`,
+          };
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1e293b; line-height: 1.6; padding: 25px; background: #ffffff;">
+        ${logoHtml}
+        <h1 style="font-size: 22px; color: #0f172a; margin-top: 0; margin-bottom: 12px;">${copy.heading}</h1>
+        <p style="font-size: 14px; color: #475569;">${copy.hello}</p>
+        <p style="font-size: 14px; color: #475569;">${copy.body}</p>
+        <p style="text-align: center; margin: 30px 0;">
+          <a href="${loginUrl}" style="background-color: #e11d48; color: #ffffff; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 14px; display: inline-block;">
+            ${copy.cta}
+          </a>
+        </p>
+        <p style="font-size: 13px; color: #475569;">${copy.support}</p>
+        <div style="border-top: 1px solid #e2e8f0; margin-top: 28px; padding-top: 18px; text-align: center; font-size: 11px; color: #94a3b8;">
+          <strong style="color: #64748b;">${escapeHtml(ctx.storeName)}</strong><br/>
+          ${escapeHtml(ctx.storeAddress)}
+        </div>
+      </div>
+    `;
+
+    return sendEmail({ to: userEmail, subject: copy.subject, html });
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+// 10C. Admin New Account Notification Email (French -> info@waeltishop.com)
+export async function sendAdminNewAccountNotificationEmail({
+  email,
+  username,
+  locale,
+  adminEmail,
+}: {
+  email: string;
+  username: string;
+  locale: AppLocale;
+  adminEmail?: string;
+}) {
+  try {
+    const ctx = await getStoreMailContext().catch(() => ({
+      settings: {} as Record<string, string>,
+      storeName: 'WÄLTI SHOP',
+      storeEmail: DEFAULT_ADMIN_EMAIL,
+      storeAddress: 'Steinstrasse 52, 8106 Adlikon b. Regensdorf',
+      logo: 'https://waeltishop.com/logo.png',
+      baseCurrency: 'CHF' as SupportedCurrency,
+      defaultRate: resolveChfToEurRate(undefined),
+      currencyOptions: defaultCurrencyOptions,
+    }));
+
+    const resolvedAdminEmail =
+      adminEmail && EMAIL_REGEX.test(adminEmail)
+        ? adminEmail
+        : await getAdminNotificationEmail();
+
+    const logoHtml = renderLogoHtml(ctx.logo, ctx.storeName, true);
+
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1e293b; line-height: 1.5; padding: 25px; background: #ffffff;">
+        ${logoHtml}
+        <h1 style="font-size: 20px; color: #0f172a; margin-top: 0; margin-bottom: 14px;">👤 Nouveau compte client confirmé</h1>
+        <p style="font-size: 14px; color: #475569;">Un client vient de confirmer son adresse e-mail et d’activer son compte sur <strong>${escapeHtml(ctx.storeName)}</strong>.</p>
+
+        <table style="width: 100%; border-collapse: collapse; margin-top: 18px; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
+          <tr>
+            <td style="padding: 10px 12px; font-size: 13px; font-weight: bold; width: 120px; color: #64748b;">Nom :</td>
+            <td style="padding: 10px 12px; font-size: 13px; color: #0f172a;">${escapeHtml(username || 'Client')}</td>
+          </tr>
+          <tr style="border-top: 1px solid #e2e8f0;">
+            <td style="padding: 10px 12px; font-size: 13px; font-weight: bold; color: #64748b;">E-mail :</td>
+            <td style="padding: 10px 12px; font-size: 13px;"><a href="mailto:${escapeHtml(email)}" style="color: #e11d48; text-decoration: none; font-weight: 600;">${escapeHtml(email)}</a></td>
+          </tr>
+          <tr style="border-top: 1px solid #e2e8f0;">
+            <td style="padding: 10px 12px; font-size: 13px; font-weight: bold; color: #64748b;">Langue :</td>
+            <td style="padding: 10px 12px; font-size: 13px; color: #0f172a;">${locale.toUpperCase()}</td>
+          </tr>
+          <tr style="border-top: 1px solid #e2e8f0;">
+            <td style="padding: 10px 12px; font-size: 13px; font-weight: bold; color: #64748b;">Date :</td>
+            <td style="padding: 10px 12px; font-size: 13px; color: #0f172a;">${formatDateTimeAdmin(new Date())}</td>
+          </tr>
+        </table>
+
+        <div style="border-top: 1px solid #e2e8f0; margin-top: 28px; padding-top: 18px; text-align: center; font-size: 11px; color: #94a3b8;">
+          <strong style="color: #64748b;">${escapeHtml(ctx.storeName)}</strong><br/>
+          ${escapeHtml(ctx.storeAddress)}
+        </div>
+      </div>
+    `;
+
+    return sendEmail({
+      to: resolvedAdminEmail,
+      replyTo: email,
+      subject: `👤 [Nouveau compte] ${username || email} (${locale.toUpperCase()})`,
+      html,
+    });
+  } catch (e) {
+    console.error(e);
   }
 }

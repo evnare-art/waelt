@@ -1,5 +1,6 @@
 'use server';
 
+import prisma from '@/lib/prisma';
 import { getContactSettings } from './contactSettings';
 import { getTranslations, getLocale } from 'next-intl/server';
 import crypto from 'crypto';
@@ -145,6 +146,45 @@ export async function submitNewsletter(formData: FormData) {
             : 'Adresse e-mail invalide.',
       };
     }
+
+    const existing = await prisma.newsletterSubscriber.findUnique({
+      where: { email },
+    });
+
+    if (existing?.status === 'CONFIRMED') {
+      return {
+        error:
+          locale === 'de'
+            ? 'Diese E-Mail-Adresse ist bereits für unseren Newsletter angemeldet.'
+            : 'Cette adresse e-mail est déjà inscrite à notre newsletter.',
+      };
+    }
+
+    if (
+      existing?.status === 'PENDING' &&
+      Date.now() - existing.updatedAt.getTime() < 10 * 60 * 1000
+    ) {
+      return {
+        error:
+          locale === 'de'
+            ? 'Für diese E-Mail-Adresse liegt bereits eine offene Anmeldung vor. Bitte prüfen Sie Ihr Postfach (auch den Spam-Ordner).'
+            : 'Une demande d’inscription est déjà en attente pour cette adresse. Veuillez vérifier votre boîte de réception (et vos spams).',
+      };
+    }
+
+    await prisma.newsletterSubscriber.upsert({
+      where: { email },
+      update: {
+        locale,
+        status: 'PENDING',
+        updatedAt: new Date(),
+      },
+      create: {
+        email,
+        locale,
+        status: 'PENDING',
+      },
+    });
 
     const secret =
       process.env.NEWSLETTER_SECRET ||

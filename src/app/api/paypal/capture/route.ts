@@ -6,6 +6,7 @@ import {
   convertFromChf,
 } from '@/lib/currency';
 import { normalizeLocale } from '@/lib/i18nRouting';
+import { SITE_URL } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 
@@ -60,9 +61,8 @@ export async function GET(request: Request) {
 
     if (order.status !== 'PENDING') {
       // Already processed (idempotency)
-      const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://waeltishop.com';
       return NextResponse.redirect(
-        new URL(`/${orderLocale}/checkout/success?orderId=${orderId}`, baseUrl)
+        new URL(`/${orderLocale}/checkout/success?orderId=${orderId}`, SITE_URL)
       );
     }
 
@@ -184,9 +184,8 @@ export async function GET(request: Request) {
         await finalizeOrder(orderId);
       }
 
-      const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://waeltishop.com';
       return NextResponse.redirect(
-        new URL(`/${orderLocale}/checkout/success?orderId=${orderId}`, baseUrl)
+        new URL(`/${orderLocale}/checkout/success?orderId=${orderId}`, SITE_URL)
       );
     } else {
       console.error(

@@ -11,6 +11,7 @@ import {
   convertFromChf,
 } from '@/lib/currency';
 import { LOCALE_COOKIE_NAME, normalizeLocale } from '@/lib/i18nRouting';
+import { SITE_URL } from '@/lib/site';
 
 const ALLOWED_PAYMENT_METHODS = ['STRIPE', 'PAYPAL', 'BANK_TRANSFER'] as const;
 const MAX_CART_LINES = 50;
@@ -295,7 +296,7 @@ export async function processCheckout(formData: FormData, cartItems: any[], fina
       paidAmount: convertedTotal,
     };
 
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || 'https://waeltishop.com';
+    const baseUrl = SITE_URL;
 
     // Helper to determine the best active fallback payment method
     const getFallbackPayment = () => {

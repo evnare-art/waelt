@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import prisma from '@/lib/prisma';
 import { v2 as cloudinary } from 'cloudinary';
 import { requireAdmin } from '@/lib/auth';
+import { SITE_URL } from '@/lib/site';
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME || process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
@@ -973,7 +974,7 @@ export async function sendRecoveryEmail(id: string) {
     if (!cart.email) return { error: "Aucune adresse e-mail renseignée pour ce panier." };
 
     const { sendAbandonedCartRecoveryEmail } = await import('@/lib/mailer');
-    const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://waeltishop.com').replace(/\/$/, '');
+    const baseUrl = SITE_URL;
     const cartLocale = Array.isArray(cart.cartData) && (cart.cartData as any[])[0]?.locale === 'de' ? 'de' : 'fr';
     const checkoutUrl = `${baseUrl}/${cartLocale}/checkout`;
 

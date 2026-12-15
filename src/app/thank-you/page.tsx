@@ -54,6 +54,11 @@ export default async function ThankYouPage({
       locale === 'de'
         ? 'Ihre E-Mail-Adresse wurde bestätigt. Ihr Willkommensgeschenk wurde ebenfalls per E-Mail an Sie versendet!'
         : 'Votre adresse e-mail est confirmée. Votre cadeau de bienvenue vient également de vous être envoyé par e-mail !';
+  } else if (params.already_subscribed === '1') {
+    statusBanner =
+      locale === 'de'
+        ? 'Ihre E-Mail-Adresse ist bereits bestätigt und für unseren Newsletter angemeldet.'
+        : 'Votre adresse e-mail est déjà confirmée et inscrite à notre newsletter.';
   } else if (params.pending === '1') {
     statusBanner =
       locale === 'de'

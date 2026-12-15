@@ -274,7 +274,9 @@
     "account_holder": "Titular de cuenta:",
     "iban": "IBAN:",
     "bic": "BIC:",
-    "bank": "Banco:"
+    "bank": "Banco:",
+    "empty_cart_title": "Tu carrito está vacío",
+    "browse_shop": "Explorar la tienda"
   },
   "AccountAddresses": {
     "addresses_intro": "Las siguientes direcciones se utilizarán en la página de pago por defecto.",

@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
+import prisma from '@/lib/prisma';
 import {
   getAdminNotificationEmail,
   sendAdminNewsletterNotificationEmail,
   sendNewsletterWelcomeEmail,
 } from '@/lib/mailer';
 import { normalizeLocale, type AppLocale } from '@/lib/i18nRouting';
+import { SITE_URL } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,21 +69,67 @@ export async function GET(request: Request) {
     }
 
     const locale: AppLocale = normalizeLocale(localeStr);
+    const normalizedEmail = email.trim().toLowerCase();
+    const existing = await prisma.newsletterSubscriber.findUnique({
+      where: { email: normalizedEmail },
+    });
+
+    if (existing?.status === 'CONFIRMED') {
+      return NextResponse.redirect(
+        `${SITE_URL}/${locale}/thank-you?already_subscribed=1`
+      );
+    }
+
+    let shouldSendWelcome = false;
+    if (existing) {
+      const updated = await prisma.newsletterSubscriber.updateMany({
+        where: { email: normalizedEmail, status: { not: 'CONFIRMED' } },
+        data: {
+          status: 'CONFIRMED',
+          locale,
+          confirmedAt: new Date(),
+        },
+      });
+      shouldSendWelcome = updated.count === 1;
+    } else {
+      try {
+        await prisma.newsletterSubscriber.create({
+          data: {
+            email: normalizedEmail,
+            locale,
+            status: 'CONFIRMED',
+            confirmedAt: new Date(),
+          },
+        });
+        shouldSendWelcome = true;
+      } catch {
+        // Concurrent request inserted first; treat as already confirmed
+        return NextResponse.redirect(
+          `${SITE_URL}/${locale}/thank-you?already_subscribed=1`
+        );
+      }
+    }
+
+    if (!shouldSendWelcome) {
+      return NextResponse.redirect(
+        `${SITE_URL}/${locale}/thank-you?already_subscribed=1`
+      );
+    }
+
     const adminEmail = await getAdminNotificationEmail();
 
     // 1. Notify admin (info@waeltishop.com) & 2. Send localized welcome email to client
     await Promise.all([
       sendAdminNewsletterNotificationEmail({
-        email,
+        email: normalizedEmail,
         locale,
         adminEmail,
       }).catch(console.error),
-      sendNewsletterWelcomeEmail(email, locale).catch(console.error),
+      sendNewsletterWelcomeEmail(normalizedEmail, locale).catch(console.error),
     ]);
 
     // 3. Redirect directly to the localized Thank You page
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://waeltishop.com';
-    return NextResponse.redirect(`${baseUrl}/${locale}/thank-you?confirmed=1`);
+    return NextResponse.redirect(`${SITE_URL}/${locale}/thank-you?confirmed=1`);
   } catch (err) {
     console.error('Confirm newsletter error:', err);
     return new NextResponse('Internal server error', { status: 500 });
