@@ -14,27 +14,44 @@ export default function AdminChatClient({ initialSessions }: { initialSessions: 
   const [newMessage, setNewMessage] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Poll for sessions (left sidebar)
+  // Poll for sessions (left sidebar, paused when tab is hidden)
   useEffect(() => {
-    const interval = setInterval(async () => {
+    const pollSessions = async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       const freshSessions = await getAdminSessions();
       setSessions(freshSessions);
-    }, 5000);
-    return () => clearInterval(interval);
+    };
+    const interval = setInterval(pollSessions, 15000);
+    const onVisibility = () => {
+      if (!document.hidden) pollSessions();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
 
-  // Fetch and poll messages for active session
+  // Fetch and poll messages for active session (paused when tab is hidden)
   useEffect(() => {
     if (!activeSessionId) return;
 
-    const fetchMessages = async () => {
+    const fetchMessages = async (force = false) => {
+      if (!force && typeof document !== 'undefined' && document.hidden) return;
       const msgs = await getAdminSessionMessages(activeSessionId);
       setMessages(msgs);
     };
 
-    fetchMessages();
-    const interval = setInterval(fetchMessages, 3000);
-    return () => clearInterval(interval);
+    fetchMessages(true);
+    const interval = setInterval(() => fetchMessages(false), 6000);
+    const onVisibility = () => {
+      if (!document.hidden) fetchMessages(true);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [activeSessionId]);
 
   useEffect(() => {

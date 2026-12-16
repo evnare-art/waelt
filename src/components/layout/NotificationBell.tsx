@@ -70,9 +70,23 @@ export default function NotificationBell({ isAdmin = false, userId }: Notificati
   };
 
   useEffect(() => {
-    fetchNotifications();
-    const interval = setInterval(fetchNotifications, 10000);
-    return () => clearInterval(interval);
+    if (!isAdmin && !userId && !guestId) return;
+
+    const run = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      fetchNotifications();
+    };
+
+    run();
+    const interval = setInterval(run, 60000);
+    const onVisibility = () => {
+      if (!document.hidden) fetchNotifications();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [isAdmin, userId, guestId]);
 
   useEffect(() => {

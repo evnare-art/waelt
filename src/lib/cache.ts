@@ -133,16 +133,36 @@ export const getCachedProductBySlug = async (slug: string) => {
   )();
 };
 
+// Lean select for product cards/listings (avoids heavy HTML description / variations blobs)
+export const PRODUCT_CARD_SELECT = {
+  id: true,
+  title: true,
+  slug: true,
+  price: true,
+  compareAtPrice: true,
+  images: true,
+  discountLabel: true,
+  isBestSeller: true,
+  isDealOfTheDay: true,
+  stock: true,
+  type: true,
+  shortDescription: true,
+  createdAt: true,
+  categories: { select: { id: true, name: true, slug: true } },
+  reviews: { where: { isApproved: true }, select: { rating: true } },
+} as const;
+
 export const getCachedRelatedProducts = async (categoryIds: string[], excludeProductId: string) => {
   // Sort IDs so the cache key is consistent
   const sortedIds = [...categoryIds].sort();
   return unstable_cache(
     async () => prisma.product.findMany({
-      where: { 
-        categories: { some: { id: { in: categoryIds } } }, 
-        id: { not: excludeProductId } 
+      where: {
+        isDeleted: false,
+        categories: { some: { id: { in: categoryIds } } },
+        id: { not: excludeProductId }
       },
-      include: { categories: true },
+      select: PRODUCT_CARD_SELECT,
       take: 4,
     }),
     ['related-products', sortedIds.join(','), excludeProductId],
@@ -155,7 +175,7 @@ export const getCachedBestSellers = unstable_cache(
   async () => prisma.product.findMany({
     where: { isBestSeller: true, isDeleted: false },
     take: 8,
-    include: { categories: true }
+    select: PRODUCT_CARD_SELECT,
   }),
   ['home-best-sellers'],
   { tags: ['products'], revalidate: 3600 }
@@ -167,11 +187,101 @@ export const getCachedLatestProducts = unstable_cache(
     where: { isDeleted: false },
     take: 8,
     orderBy: { createdAt: 'desc' },
-    include: { categories: true }
+    select: PRODUCT_CARD_SELECT,
   }),
   ['home-latest-products'],
   { tags: ['products'], revalidate: 3600 }
 );
+
+// Caching for Shop filter sidebar (categories, brands, global price bounds)
+export const getCachedShopSidebarData = unstable_cache(
+  async () => {
+    const [allCategories, priceAgg, allBrands] = await Promise.all([
+      prisma.category.findMany({
+        include: {
+          _count: {
+            select: { products: { where: { isDeleted: false } } },
+          },
+        },
+        orderBy: { name: 'asc' },
+      }),
+      prisma.product.aggregate({
+        where: { isDeleted: false },
+        _min: { price: true },
+        _max: { price: true },
+      }),
+      prisma.brand.findMany({
+        include: {
+          _count: {
+            select: { products: { where: { isDeleted: false } } },
+          },
+        },
+        orderBy: { name: 'asc' },
+      }),
+    ]);
+
+    return {
+      allCategories,
+      globalMinPrice: Math.floor(priceAgg._min?.price || 0),
+      globalMaxPrice: Math.ceil(priceAgg._max?.price || 1000),
+      allBrands,
+    };
+  },
+  ['shop-sidebar-data'],
+  { tags: ['products', 'categories', 'brands'], revalidate: 3600 }
+);
+
+// Caching for /sale page
+export const getCachedSaleProducts = async (limit: number = 50) => {
+  return unstable_cache(
+    async () =>
+      prisma.product.findMany({
+        where: {
+          isDeleted: false,
+          compareAtPrice: { not: null },
+        },
+        select: PRODUCT_CARD_SELECT,
+        orderBy: { updatedAt: 'desc' },
+        take: limit,
+      }),
+    ['sale-products', String(limit)],
+    { tags: ['products'], revalidate: 3600 }
+  )();
+};
+
+// Caching for /hot page
+export const getCachedHotProducts = async (limit: number = 40) => {
+  return unstable_cache(
+    async () =>
+      prisma.product.findMany({
+        where: { isDeleted: false },
+        select: PRODUCT_CARD_SELECT,
+        orderBy: {
+          orderItems: {
+            _count: 'desc',
+          },
+        },
+        take: limit,
+      }),
+    ['hot-products', String(limit)],
+    { tags: ['products'], revalidate: 3600 }
+  )();
+};
+
+// Caching for /new page
+export const getCachedNewProducts = async (limit: number = 12) => {
+  return unstable_cache(
+    async () =>
+      prisma.product.findMany({
+        where: { isDeleted: false },
+        select: PRODUCT_CARD_SELECT,
+        orderBy: { createdAt: 'desc' },
+        take: limit,
+      }),
+    ['new-products', String(limit)],
+    { tags: ['products'], revalidate: 3600 }
+  )();
+};
 
 // Caching categories tree (only categories with >0 products, structured hierarchically)
 export const getCachedCategoriesTree = unstable_cache(

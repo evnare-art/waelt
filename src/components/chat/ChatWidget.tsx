@@ -99,18 +99,28 @@ export default function ChatWidget({ enabled, storeName, storeIcon }: ChatWidget
     }
   };
 
-  // Polling for new messages when open
+  // Polling for new messages when open (paused when tab is hidden)
   useEffect(() => {
     if (!isOpen || !sessionId) return;
 
-    const interval = setInterval(async () => {
+    const poll = async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       const msgs = await getSessionMessages(sessionId, guestId as string);
       if (msgs.length > messages.length) {
         setMessages(msgs);
       }
-    }, 3000);
+    };
 
-    return () => clearInterval(interval);
+    const interval = setInterval(poll, 8000);
+    const onVisibility = () => {
+      if (!document.hidden) poll();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [isOpen, sessionId, messages.length, guestId]);
 
   useEffect(() => {

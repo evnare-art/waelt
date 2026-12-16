@@ -2,8 +2,28 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import prisma from '@/lib/prisma';
+import { unstable_cache } from 'next/cache';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { localizeArticle } from '@/lib/catalogTranslation';
+
+const getCachedGuideArticles = unstable_cache(
+  async () =>
+    prisma.article.findMany({
+      where: { isPublished: true },
+      orderBy: { createdAt: 'desc' },
+      take: 3,
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        category: true,
+        excerpt: true,
+        image: true,
+      },
+    }),
+  ['heating-guide-blogs'],
+  { tags: ['articles'], revalidate: 3600 }
+);
 
 function getArticleTopicIcon(slug?: string, title?: string) {
   const s = `${slug || ''} ${title || ''}`.toLowerCase();
@@ -70,19 +90,7 @@ export default async function HeatingGuideBlogs() {
   }> = [];
 
   try {
-    articles = await prisma.article.findMany({
-      where: { isPublished: true },
-      orderBy: { createdAt: 'desc' },
-      take: 3,
-      select: {
-        id: true,
-        title: true,
-        slug: true,
-        category: true,
-        excerpt: true,
-        image: true,
-      },
-    });
+    articles = await getCachedGuideArticles();
   } catch (e) {
     console.error('Error fetching articles for HeatingGuideBlogs', e);
   }

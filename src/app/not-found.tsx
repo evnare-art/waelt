@@ -1,13 +1,12 @@
 import Link from 'next/link';
-import prisma from '@/lib/prisma';
 import { getTranslations } from 'next-intl/server';
+import { getCachedSettings } from '@/lib/cache';
 
 export default async function NotFound() {
-  const [settingsDb, t] = await Promise.all([
-    prisma.setting.findMany(),
+  const [settings, t] = await Promise.all([
+    getCachedSettings(),
     getTranslations('Common'),
   ]);
-  const settings = settingsDb.reduce((acc, s) => ({ ...acc, [s.key]: s.value }), {} as Record<string, string>);
   
   const title = t('not_found_title');
   const text = t('not_found_text');

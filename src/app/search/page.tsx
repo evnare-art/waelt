@@ -1,9 +1,9 @@
 import prisma from '@/lib/prisma';
 import Link from 'next/link';
 import { getTranslations, getLocale } from 'next-intl/server';
-import Price from '@/components/Price';
 import ProductCard from '@/components/shop/ProductCard';
 import { localizeProduct } from '@/lib/catalogTranslation';
+import { getCachedSettings, PRODUCT_CARD_SELECT } from '@/lib/cache';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +16,9 @@ export default async function SearchPage({
   const q = typeof resolvedParams.q === 'string' ? resolvedParams.q : '';
   const category = typeof resolvedParams.category === 'string' ? resolvedParams.category : 'all';
 
-  let where: any = {};
+  let where: any = {
+    isDeleted: false,
+  };
   
   if (q) {
     where.OR = [
@@ -29,26 +31,20 @@ export default async function SearchPage({
     where.categories = { some: { id: category } };
   }
 
-  const products = await prisma.product.findMany({
-    where,
-    include: { 
-      categories: true,
-      reviews: { select: { rating: true } }
-    },
-    orderBy: { createdAt: 'desc' }
-  });
-
-  const settingsDb = await prisma.setting.findMany({
-    where: { key: { in: ['SHOP_CARD_STYLE', 'SHOP_CARD_BORDER_COLOR'] } }
-  });
-  const settingsMap = settingsDb.reduce((acc, s) => ({ ...acc, [s.key]: s.value }), {} as Record<string, string>);
-  const cardStyle = (settingsMap.SHOP_CARD_STYLE as 'design1' | 'design2') || 'design2';
-  const borderColor = settingsMap.SHOP_CARD_BORDER_COLOR || '';
-
-  const [t, locale] = await Promise.all([
+  const [products, settingsMap, t, locale] = await Promise.all([
+    prisma.product.findMany({
+      where,
+      select: PRODUCT_CARD_SELECT,
+      orderBy: { createdAt: 'desc' },
+      take: 48,
+    }),
+    getCachedSettings(),
     getTranslations('Search'),
     getLocale(),
   ]);
+
+  const cardStyle = (settingsMap.SHOP_CARD_STYLE as 'design1' | 'design2') || 'design2';
+  const borderColor = settingsMap.SHOP_CARD_BORDER_COLOR || '';
   const localizedProducts = products.map((p: any) => localizeProduct(p, locale));
 
   return (

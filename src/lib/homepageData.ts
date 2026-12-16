@@ -1,4 +1,5 @@
 import prisma from '@/lib/prisma';
+import { unstable_cache } from 'next/cache';
 import { decodeHtmlEntities } from '@/lib/text';
 import { localizeCategoryName, localizeProductTitle, isGerman } from '@/lib/catalogTranslation';
 import { getCategoryCanonicalPath } from '@/lib/categories';
@@ -262,10 +263,9 @@ const PRIORITY_BRAND_SPECS: Array<{ slug: string; label: string }> = [
   { slug: 'crosscall', label: 'Crosscall' },
 ];
 
-export async function getHomepageCatalogData(locale: string = 'fr'): Promise<HomepageCatalogData> {
-  const de = isGerman(locale);
-  try {
-    const [rawCategories, allDbProds] = await Promise.all([
+const getCachedRawHomepageCatalog = unstable_cache(
+  async () => {
+    return Promise.all([
       prisma.category.findMany({
         include: {
           _count: {
@@ -300,6 +300,15 @@ export async function getHomepageCatalogData(locale: string = 'fr'): Promise<Hom
         orderBy: { createdAt: 'desc' },
       }),
     ]);
+  },
+  ['homepage-catalog-raw'],
+  { tags: ['products', 'categories'], revalidate: 3600 }
+);
+
+export async function getHomepageCatalogData(locale: string = 'fr'): Promise<HomepageCatalogData> {
+  const de = isGerman(locale);
+  try {
+    const [rawCategories, allDbProds] = await getCachedRawHomepageCatalog();
 
     const nonEmptyCategories = rawCategories.filter(
       (c) => c._count.products > 0 && Boolean(c.slug)

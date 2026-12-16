@@ -1,8 +1,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
-import prisma from '@/lib/prisma';
 import { getTranslations } from 'next-intl/server';
+import { getCachedSettings } from '@/lib/cache';
 
 export default async function PromoBanners({ config }: { config?: any }) {
   // Only render if at least one title is configured
@@ -10,8 +10,7 @@ export default async function PromoBanners({ config }: { config?: any }) {
     return null;
   }
 
-  const settingsDb = await prisma.setting.findMany();
-  const settings = settingsDb.reduce((acc: any, s: any) => ({ ...acc, [s.key]: s.value }), {} as Record<string, string>);
+  const settings: Record<string, string> = { ...(await getCachedSettings()) };
   
   if (config) {
     Object.assign(settings, config);

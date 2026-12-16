@@ -105,3 +105,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [...staticPages, ...productPages, ...articlePages, ...categoryPages, ...cmsPages];
 }
+
+export const revalidate = 3600;

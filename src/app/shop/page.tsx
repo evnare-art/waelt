@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { getTranslations, getLocale } from 'next-intl/server';
 import { localizeProduct, localizeCategoryName } from '@/lib/catalogTranslation';
 import { localizePath, buildHreflangLanguages } from '@/lib/i18nRouting';
+import { getCachedSettings, getCachedShopSidebarData, PRODUCT_CARD_SELECT } from '@/lib/cache';
 
 const storeName = process.env.NEXT_PUBLIC_STORE_NAME || "WÄLTI SHOP";
 
@@ -144,81 +145,58 @@ export default async function ShopPage({
     if (maxPrice !== undefined && !isNaN(maxPrice)) where.price.lte = maxPrice;
   }
 
-  // Fetch all categories for the filter sidebar with product counts
-  const allCategories = await prisma.category.findMany({
-    include: {
-      _count: {
-        select: { products: { where: { isDeleted: false } } }
-      }
-    },
-    orderBy: { name: 'asc' }
-  });
-
-  // Get global min/max price for the slider
-  const priceAgg = await prisma.product.aggregate({
-    where: { isDeleted: false },
-    _min: { price: true },
-    _max: { price: true }
-  });
-  const globalMinPrice = Math.floor(priceAgg._min?.price || 0);
-  const globalMaxPrice = Math.ceil(priceAgg._max?.price || 1000);
-
-  // Fetch all brands for the filter sidebar with product counts
-  const allBrands = await prisma.brand.findMany({
-    include: {
-      _count: {
-        select: { products: { where: { isDeleted: false } } }
-      }
-    },
-    orderBy: { name: 'asc' }
-  });
-
-  // Fetch shop specific settings
-  const settingsDb = await prisma.setting.findMany({
-    where: { key: { in: ['SHOP_CARD_STYLE', 'SHOP_CARD_BORDER_COLOR'] } }
-  });
-  const settingsMap = settingsDb.reduce((acc, s) => ({ ...acc, [s.key]: s.value }), {} as Record<string, string>);
+  // Cached filter sidebar data + store settings (avoids repeating 4 DB queries per page view)
+  const [{ allCategories, globalMinPrice, globalMaxPrice, allBrands }, settingsMap] = await Promise.all([
+    getCachedShopSidebarData(),
+    getCachedSettings(),
+  ]);
   const cardStyle = (settingsMap.SHOP_CARD_STYLE as 'design1' | 'design2') || 'design2';
   const borderColor = settingsMap.SHOP_CARD_BORDER_COLOR || '';
 
-  // Since filtering by average rating requires relation aggregation not directly supported 
-  // in a simple where clause, we fetch products and filter in memory if ratings filter is active.
   // For sorting, we can do it in Prisma.
   let orderBy: any = { createdAt: 'desc' }; // default 'newest'
   if (sort === 'price_asc') orderBy = { price: 'asc' };
   if (sort === 'price_desc') orderBy = { price: 'desc' };
 
-  // Fetch products
-  const products = await prisma.product.findMany({
-    where,
-    include: {
-      categories: { select: { name: true, slug: true } },
-      reviews: { select: { rating: true } }
-    },
-    orderBy
-  });
+  let totalResults = 0;
+  let paginatedRaw: any[] = [];
 
-  // Filter by rating in memory if needed
-  let filteredProducts = products;
-  if (ratings.length > 0) {
-    filteredProducts = products.filter(p => {
-      const avg = p.reviews.length > 0 
-        ? p.reviews.reduce((acc, curr) => acc + curr.rating, 0) / p.reviews.length 
+  if (ratings.length === 0) {
+    const [count, rows] = await Promise.all([
+      prisma.product.count({ where }),
+      prisma.product.findMany({
+        where,
+        select: PRODUCT_CARD_SELECT,
+        orderBy,
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+    ]);
+    totalResults = count;
+    paginatedRaw = rows;
+  } else {
+    const products = await prisma.product.findMany({
+      where,
+      select: PRODUCT_CARD_SELECT,
+      orderBy,
+    });
+    const filteredProducts = products.filter(p => {
+      const avg = p.reviews.length > 0
+        ? p.reviews.reduce((acc, curr) => acc + curr.rating, 0) / p.reviews.length
         : 0;
       const roundedAvg = Math.round(avg);
-      // We check if the rounded average rating is within the selected ratings
       return ratings.includes(roundedAvg) || (ratings.includes(0) && p.reviews.length === 0);
     });
+    totalResults = filteredProducts.length;
+    const ratingStart = (page - 1) * limit;
+    paginatedRaw = filteredProducts.slice(ratingStart, ratingStart + limit);
   }
 
-  const totalResults = filteredProducts.length;
   const totalPages = Math.ceil(totalResults / limit);
   const startIndex = (page - 1) * limit;
   const endIndex = Math.min(startIndex + limit, totalResults);
-  
-  // Paginate in memory (since we might have filtered in memory)
-  const paginatedProducts = filteredProducts
-    .slice(startIndex, startIndex + limit)
+
+  const paginatedProducts = paginatedRaw
     .map((p) => localizeProduct(p, locale));
 
   const currentRange = `${totalResults > 0 ? startIndex + 1 : 0}-${endIndex}`;
